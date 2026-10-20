@@ -139,7 +139,7 @@ Die Tests verwenden synthetische Vektoren und einen simulierten Ollama-Client.
 Sie prüfen Implementierungsverhalten, keine semantische Qualität von
 embeddinggemma. Ein echter Modell- und Benchmarklauf bleibt erforderlich.
 
-Verifikation am 20. Oktober 2026: **34 Tests bestanden**, darunter vier
+Verifikation am 20. Oktober 2026: **43 Tests bestanden**, darunter fünf
 Integrationstests gegen PostgreSQL 18.4 im Image `pgvector/pgvector:0.8.2-pg18`.
 Geprüft wurden unter anderem Transaktionsrollback, Wiederholungsimport,
 Quelltextschutz, Cosine-Rangfolge, fünf Treffer und der Verzicht auf

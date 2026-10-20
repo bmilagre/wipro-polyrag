@@ -1,6 +1,6 @@
 # Entscheidungen und offene Punkte
 
-Stand: 20. Oktober 2026. Quellenlage und Einschränkung zum fehlenden PDF v1: [README](../README.md#quellenstatus).
+Stand: 20. Oktober 2026. Quellenlage und Einschränkung zum fehlenden PDF v1: [Projektkontext](projekt.md#quellenstatus).
 
 ## Festlegungen aus Nutzerauftrag und lesbarem Gespräch
 
