@@ -1,0 +1,28 @@
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[project]
+name = "wipro-polyrag"
+version = "0.1.0"
+description = "Local WIPRO vector-only retrieval baseline"
+requires-python = ">=3.11"
+dependencies = [
+  "httpx>=0.28,<0.29",
+  "psycopg[binary]>=3.2,<4",
+  "tiktoken>=0.9,<1",
+  "tokenizers>=0.21,<1",
+]
+
+[project.optional-dependencies]
+dev = ["pytest>=8,<10"]
+
+[project.scripts]
+wipro = "wipro.cli:main"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/wipro"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+markers = ["integration: requires a disposable PostgreSQL database"]

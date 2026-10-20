@@ -1,0 +1,88 @@
+# Evaluation
+
+## Ziel und Bezug zur Aufgabenstellung
+
+Zu prüfen ist, ob dokumenten- und graphgestützte Aufbereitung fachlich und zeitlich passende Quellen besser auswählt als rein vektorbasiertes RAG, und welcher Aufwand dadurch entsteht.
+
+Die lokal gelesene Aufgabenstellung v2, Seiten 1–2, verlangt den Vergleich hinsichtlich Abfragequalität, Latenz und Pflegbarkeit sowie einen Vergleich von Informationsextraktionsverfahren. Der abschliessende Abgleich mit der angeforderten v1 bleibt offen; siehe [Quellenstatus](../README.md#quellenstatus).
+
+## Versuchsgruppen
+
+| Kennung | Verfahren | Zweck |
+|---|---|---|
+| V1 | Vektor-only, Cosine, top-k 5 | Hauptbaseline |
+| B | BM25-only, top-k 5 | Lexikalische Kontrolle |
+| V2 | Vektor + BM25, RRF, final top-k 5 | Nutzen hybrider Suche |
+| V3 | V2 + bestätigte Dokumentattribute + KG | Gesamtsystem |
+| A1 | V2 + Attribute ohne KG | Zusätzlicher Vorschlag: Attributbeitrag isolieren |
+| A2 | V2 + KG ohne Attributfilter | Zusätzlicher Vorschlag: Graphbeitrag isolieren |
+
+Für V3 müssen Graphkandidatenbildung und Ranking vor dem Test fertig spezifiziert sein. Eine Messung ohne KG ist nicht als vollständiges V3-Ergebnis auszuweisen.
+
+Für die Extraktion mindestens das gewählte GLiNER-/GLiNER2-Verfahren mit einem lokal ausführbaren LLM-/SLM-Verfahren vergleichen. Labels, Zielattribute, Goldstandard und Eingabedokumente bleiben gleich. Falls eine regelbasierte Kontrolle hinzukommt, separat ausweisen.
+
+## Daten, Goldstandard und Trennung
+
+1. Öffentliches Enterprise-RAG-Benchmark, Revision und Subset festlegen; keine nicht überprüften Benchmarkeigenschaften behaupten.
+2. Entwicklungs- und Testfragen trennen. Verwandte Dokumentversionen und duplizierte Fragen nach Möglichkeit gruppiert zuordnen, damit Parameterwahl keine Testinformation nutzt.
+3. Goldstandard mit ursprünglichen `doc_id`-Werten und optional relevanten Textspannen annotieren. `logical_doc_id` ersetzt keine Ground-Truth-ID.
+4. Fachlich/zeitlich relevante Fälle gesondert markieren: gültige Version, veraltete Version, zukünftige Version, offene/fehlende Gültigkeit, widersprüchliche Angaben, Versionsbeziehungen und mehrere gleichzeitig gültige Dokumente.
+5. Zwei Personen annotieren mindestens eine gemeinsame Teilmenge; Uneinigkeiten und Auflösung dokumentieren.
+6. Falls das Benchmark keine belastbaren zeitlichen Fälle enthält, einen separat gekennzeichneten Zusatzdatensatz anlegen. Synthetische und originale Fälle getrennt auswerten.
+
+Die annotierte Wahrheit darf nicht aus denselben ungeprüften GLiNER-Ausgaben übernommen werden, die evaluiert werden. Referenzdatum und Begründung jeder zeitlichen Ground Truth müssen nachvollziehbar sein.
+
+## Gleiche Bedingungen
+
+- Derselbe Korpusstand, identische Originaltexte, Chunks und IDs.
+- Dieselben Embeddings in allen gemeinsamen Vektorkomponenten.
+- Dasselbe lokale Antwortmodell inklusive Revision, Prompt, Generierungsparametern und Kontextbudget.
+- Gleiches Verfahren zur Kontextzusammenstellung; Titel, IDs, Attribute und Graphfakten zählen zum Budget.
+- Dieselben Fragen, Hardware, Parallelität und dokumentierte Cachebedingungen.
+- Keine Attribute oder Zeitfilter in V1/V2, auch nicht indirekt durch eine vorab bereinigte Dokumentauswahl.
+- Alle Hyperparameter auf Entwicklungsdaten bestimmen; vor Testbeginn einfrieren.
+
+Die Baselineparameter 500/100, top-k 5 und embeddinggemma sind Projektfestlegungen. Falls eine Sensitivitätsanalyse, etwa k = 10, durchgeführt wird, ist sie als Zusatzexperiment auszuweisen.
+
+## Metriken
+
+| Bereich | Messung | Definition / Auswertung |
+|---|---|---|
+| Retrieval | Recall@5 | Anteil relevanter Quellen, die unter den ersten fünf Chunktreffern vorkommen; bei Dokumentlabels nach `doc_id` deduplizieren |
+| Retrieval | Precision@5 | Anteil relevanter Chunktreffer; bei dokumentbasierter Auswertung Nenner separat definieren und nicht vermischen |
+| Rangfolge | MRR@5 | Reziproker Rang des ersten relevanten Treffers, sonst 0 |
+| Rangfolge | nDCG@5 | Ranggewichtete Relevanz, sofern abgestufte Relevanzlabels vorhanden sind |
+| Antwort | Korrektheit und Quellenstützung | Vorgegebene Rubrik, blind gegenüber Systemvariante bewerten |
+| Zeitliche Auswahl | Korrekte Versionsauswahl | Anteil zeitlich annotierter Fragen mit korrekter Version gemäss explizitem Datum |
+| Zeitliche Auswahl | Ungültige Quellenquote | Ungültige Quellen unter ausgewählten Quellen bei auswertbarer Gültigkeit |
+| Unsicherheit | Abdeckung / Enthaltung | Fragen mit beantwortbarer, bestätigter Grundlage und begründete Enthaltungen getrennt berichten |
+| Extraktion | Precision, Recall, F1 pro Feld | Wert und Kontextbezug; striktes Spanmatching und normalisiertes Wertmatching getrennt |
+| Versionierung | Korrekte Gruppierung / Kanten | Falsche Zusammenführungen, übersehene Beziehungen und Richtung prüfen |
+| Latenz | p50 und p95 | Queryembedding, Suchkomponenten, Fusion, Graph, Kontext und Generierung getrennt |
+| Ressourcen | Speicher, RAM/VRAM, Laufzeit | Import, Embedding, Extraktion, Indexbau und Querybetrieb getrennt |
+| Pflegbarkeit | Aufwand für definierte Änderungen | Zeit, manuelle Schritte, Fehler, Nachindexierung und Nachvollziehbarkeit |
+
+Bei Dokument-Ground-Truth werden mehrere Chunks desselben Dokuments beim Recall nicht mehrfach gezählt. Fragen ohne relevante Quelle erhalten eine eigene Kategorie; undefinierter Recall darf nicht als 0 oder 1 versteckt werden. Metrikdefinitionen und Aggregation werden vor der Messung festgehalten.
+
+Zusätzliche Qualitätsrubrik als Vorschlag: `0 = falsch/unbelegt`, `1 = teilweise korrekt`, `2 = korrekt und belegt`. Falls ein lokales Modell Bewertungen unterstützt, eine menschliche Kontrollstichprobe und Modell-/Promptversion dokumentieren.
+
+## Durchführung
+
+1. Pipeline-Smoketest mit wenigen Dokumenten; Tokenlimits, Dimension und Quellenrückführung prüfen.
+2. Entwicklungsdaten für BM25, RRF, Gültigkeit und Graphregeln nutzen.
+3. Experimentmanifest einfrieren: Codeversion, Datenhashes, Modelle, Dimension, Tokenizer, Präfixe, Erweiterungen, Indizes, Parameter, Hardware, Prompt, Budget und Seeds.
+4. Testfragen in vorab festgelegter Reihenfolge bzw. reproduzierbar randomisiert ausführen.
+5. Warm-up getrennt erfassen. Mehrere Wiederholungen für Laufzeitmessungen; Anzahl vorab festlegen. Kalte und warme Caches separat berichten.
+6. Pro Query Kandidaten, Scores/Ränge, Filtergründe, Graphpfade, finale Chunk-IDs, tatsächlichen Kontext und Antwort speichern.
+7. Gepaarte Qualitätsdifferenzen über dieselben Fragen berichten; Unsicherheit beispielsweise durch Bootstrap-Konfidenzintervalle über Fragen, nicht über duplizierte Chunks, darstellen.
+8. Fehlerfälle nach Ursache analysieren: Extraktion, Gruppierung, Zeitnormalisierung, Retrieval, Graph oder Antwortgenerierung.
+
+Für Pflegbarkeit dieselben Aufgaben je Variante durchführen: neues Dokument importieren, belegte neue Version hinzufügen, falsches Attribut korrigieren und Index/Graph aktualisieren. Arbeitszeit und technische Laufzeit getrennt erfassen. Das im Zeitplan vorgesehene Experteninterview ergänzt diese Messungen, ersetzt sie aber nicht.
+
+## Abnahmekriterien und Grenzen
+
+Vor einem gültigen Vergleich müssen Importkonsistenz, Tokenizerprüfung, einheitlicher Modellstand, vollständige Provenienz und eingefrorene Parameter nachgewiesen sein. Der dokumentierte SQL-Entwurf allein erfüllt diese Kriterien noch nicht.
+
+Ein Qualitätsgewinn ist erst nach Messung zu behaupten. Höhere Antwortqualität mit grösserem Kontextbudget ist kein fairer Hauptvergleich. Ein besserer allgemeiner Recall belegt noch keine korrekte zeitliche Versionsauswahl. V3 muss seine zusätzlichen Laufzeit- und Pflegekosten ausweisen.
+
+Zeitplanbezug: Experiment und Metriken in KW 43 (`Tabelle1!D10`), erste Messung in KW 45 (`D12`), Feature Freeze in KW 48 (`D15`), Hauptbenchmark in KW 49 (`D16`). Aufgabenstellung v1, Benchmarkauswahl und Zielkompatibilität bleiben offene Voraussetzungen.

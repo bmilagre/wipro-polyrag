@@ -1,0 +1,18 @@
+services:
+  db:
+    image: pgvector/pgvector:0.8.2-pg18
+    environment:
+      POSTGRES_DB: wipro
+      POSTGRES_USER: wipro
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}
+    ports:
+      - "127.0.0.1:55432:5432"
+    volumes:
+      - wipro_pgdata:/var/lib/postgresql
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U wipro -d wipro"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+volumes:
+  wipro_pgdata:

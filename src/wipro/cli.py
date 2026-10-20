@@ -1,0 +1,112 @@
+import argparse
+from hashlib import sha256
+import json
+import os
+from pathlib import Path
+import sys
+import time
+
+import httpx
+
+from .config import Config, digest
+from .corpus import read_jsonl
+from .embedding import OllamaEmbedder
+from .evaluation import retrieval_metrics
+from .store import Store
+
+
+def emit(value):
+    print(json.dumps(value, ensure_ascii=False, allow_nan=False))
+
+
+def main():
+    parser = argparse.ArgumentParser(description="WIPRO V1: exact local vector retrieval")
+    parser.add_argument("--config", type=Path, default=Path("wipro.toml"))
+    sub = parser.add_subparsers(dest="command", required=True)
+    sub.add_parser("inspect-model", help="Read installed local Ollama model names/digests")
+    sub.add_parser("preflight", help="Verify tokenizer, model digest, limits and vector dimension")
+    init = sub.add_parser("init-db", help="Create schema in a fresh database")
+    init.add_argument("--schema", type=Path, default=Path("database/schema.sql"))
+    ingest = sub.add_parser("ingest", help="Import a frozen JSONL corpus, transaction per document")
+    ingest.add_argument("corpus", type=Path)
+    search = sub.add_parser("search", help="Return five chunks, no filters or reranker")
+    search.add_argument("query")
+    evaluate = sub.add_parser("evaluate", help="Evaluate retrieval against document-level labels")
+    evaluate.add_argument("questions", type=Path)
+    args = parser.parse_args()
+    if args.command == "inspect-model":
+        with httpx.Client(timeout=10, trust_env=False) as client:
+            response = client.get("http://localhost:11434/api/tags")
+            response.raise_for_status()
+            emit([{"name": m["name"], "digest": m["digest"]} for m in response.json()["models"]])
+        return
+
+    cfg = Config.load(args.config)
+    embedder = OllamaEmbedder(cfg)
+    store = None
+    try:
+        manifest = {**cfg.manifest(), **embedder.preflight(), "pipeline_version": "v1.0"}
+        if args.command == "preflight":
+            emit({"config_id": digest(manifest), "manifest": manifest})
+            return
+        dsn = os.environ.get("DATABASE_URL")
+        if not dsn:
+            raise ValueError("Set DATABASE_URL to the local experiment database.")
+        store = Store(dsn)
+        if args.command == "init-db":
+            store.initialize(args.schema, manifest)
+            emit({"initialized": True, "dimension": manifest["dimension"], "config_id": digest(manifest)})
+        elif args.command == "ingest":
+            documents = list(read_jsonl(args.corpus))
+            if not documents:
+                raise ValueError("Corpus contains no documents.")
+            corpus_hash = sha256(args.corpus.read_bytes()).hexdigest()
+            store.begin_corpus(manifest, corpus_hash)
+            counts = {"inserted": 0, "unchanged": 0}
+            for doc in documents:
+                counts[store.ingest(doc, manifest, embedder)] += 1
+            store.finish_corpus()
+            emit({**counts, "corpus_sha256": corpus_hash, "ready": True})
+        elif args.command == "search":
+            started = time.perf_counter()
+            hits = store.search(embedder.embed(args.query, query=True).vector, manifest)
+            emit({"query": args.query, "hits": hits, "elapsed_seconds": time.perf_counter() - started,
+                  "config_id": digest(manifest)})
+        elif args.command == "evaluate":
+            rows = [json.loads(line) for line in args.questions.read_text().splitlines() if line.strip()]
+            if not rows:
+                raise ValueError("No evaluation questions.")
+            ids = set()
+            for row in rows:
+                if (not isinstance(row.get("query_id"), str) or not row["query_id"]
+                        or row["query_id"] in ids or not isinstance(row.get("query"), str)
+                        or not row["query"].strip() or not isinstance(row.get("relevant_doc_ids"), list)
+                        or any(not isinstance(x, str) for x in row["relevant_doc_ids"])):
+                    raise ValueError("Invalid question or duplicate query_id.")
+                ids.add(row["query_id"])
+            scores = []
+            for row in rows:
+                started = time.perf_counter()
+                hits = store.search(embedder.embed(row["query"], query=True).vector, manifest)
+                metrics = retrieval_metrics(hits, row["relevant_doc_ids"])
+                scores.append(metrics)
+                emit({"query_id": row["query_id"], "metrics": metrics, "hits": hits,
+                      "elapsed_seconds": time.perf_counter() - started, "config_id": digest(manifest)})
+            eligible = [s for s in scores if s["relevant_documents"]]
+            emit({"summary": {
+                "questions": len(rows), "questions_without_relevance_labels": len(rows) - len(eligible),
+                **{key: sum(s[key] for s in eligible) / len(eligible) if eligible else None
+                   for key in ("recall_at_5", "mrr_at_5")},
+            }})
+    finally:
+        embedder.close()
+        if store:
+            store.close()
+
+
+if __name__ == "__main__":
+    try:
+        main()
+    except (ValueError, OSError, httpx.HTTPError) as exc:
+        print(f"V1 stopped: {exc}", file=sys.stderr)
+        sys.exit(1)

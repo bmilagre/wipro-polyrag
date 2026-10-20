@@ -1,0 +1,15 @@
+# Copy to wipro.toml. Relative paths are resolved beside this file.
+# Secrets are supplied through DATABASE_URL, not committed here.
+ollama_url = "http://localhost:11434"
+model = "embeddinggemma:latest"
+# Obtain the installed digest via: wipro inspect-model
+model_digest = "REPLACE_WITH_INSTALLED_DIGEST"
+# Use tokenizer.json from the exact model revision; no automatic downloads.
+tokenizer_path = "models/embeddinggemma/tokenizer.json"
+model_token_limit = 2048
+# Set after checking the runtime's special-token behaviour.
+add_special_tokens = true
+# Match the model's retrieval formatting; prefixes are hashed into config identity.
+document_prefix = "title: none | text: "
+query_prefix = "task: search result | query: "
+# Dimension is measured by `wipro preflight` and registered by `wipro init-db`.
