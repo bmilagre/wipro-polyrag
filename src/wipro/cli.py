@@ -1,5 +1,4 @@
 import argparse
-from hashlib import sha256
 import json
 import os
 from pathlib import Path
@@ -23,6 +22,11 @@ def main():
     parser = argparse.ArgumentParser(description="WIPRO V1: exact local vector retrieval")
     parser.add_argument("--config", type=Path, default=Path("wipro.toml"))
     sub = parser.add_subparsers(dest="command", required=True)
+    fetch = sub.add_parser("download-benchmark", help="Download EnterpriseRAG-Bench and export V1 JSONL")
+    fetch.add_argument("--out", type=Path, default=Path("data/enterpriserag"))
+    fetch.add_argument("--revision", default="main", help="Hub revision, resolved to an immutable commit")
+    fetch.add_argument("--sample-size", type=int, help="Approximate distractor sample plus all gold documents")
+    fetch.add_argument("--cache-dir", type=Path)
     sub.add_parser("inspect-model", help="Read installed local Ollama model names/digests")
     sub.add_parser("preflight", help="Verify tokenizer, model digest, limits and vector dimension")
     init = sub.add_parser("init-db", help="Create schema in a fresh database")
@@ -34,6 +38,11 @@ def main():
     evaluate = sub.add_parser("evaluate", help="Evaluate retrieval against document-level labels")
     evaluate.add_argument("questions", type=Path)
     args = parser.parse_args()
+    if args.command == "download-benchmark":
+        from .benchmark import download_benchmark
+        emit(download_benchmark(args.out, revision=args.revision,
+                                sample_size=args.sample_size, cache_dir=args.cache_dir))
+        return
     if args.command == "inspect-model":
         with httpx.Client(timeout=10, trust_env=False) as client:
             response = client.get("http://localhost:11434/api/tags")
@@ -57,14 +66,19 @@ def main():
             store.initialize(args.schema, manifest)
             emit({"initialized": True, "dimension": manifest["dimension"], "config_id": digest(manifest)})
         elif args.command == "ingest":
-            documents = list(read_jsonl(args.corpus))
-            if not documents:
+            from .benchmark import file_hash
+            corpus_hash = file_hash(args.corpus)
+            document_count = sum(1 for _ in read_jsonl(args.corpus))
+            if not document_count:
                 raise ValueError("Corpus contains no documents.")
-            corpus_hash = sha256(args.corpus.read_bytes()).hexdigest()
+            if file_hash(args.corpus) != corpus_hash:
+                raise ValueError("Corpus changed during validation.")
             store.begin_corpus(manifest, corpus_hash)
             counts = {"inserted": 0, "unchanged": 0}
-            for doc in documents:
+            for doc in read_jsonl(args.corpus):
                 counts[store.ingest(doc, manifest, embedder)] += 1
+            if file_hash(args.corpus) != corpus_hash:
+                raise ValueError("Corpus changed during import; retrieval remains disabled.")
             store.finish_corpus()
             emit({**counts, "corpus_sha256": corpus_hash, "ready": True})
         elif args.command == "search":

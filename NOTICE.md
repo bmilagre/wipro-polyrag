@@ -12,6 +12,9 @@ SHA-256 des erhaltenen Archivs:
 - `src/wipro/embedding.py`: Ollama-Client aus `backend/app/rag/embedder.py`
   als Grundlage; synchrone Einzelaufrufe für Tokenzählprüfung, Modellbindung und
   strikte Validierung ergänzt.
+- `src/wipro/benchmark.py`: Dataset-Mapping und Hash-Stichprobe aus
+  `backend/eval/public/fetch_enterpriserag.py` adaptiert. Originaltexte und IDs
+  bleiben erhalten; Export als JSONL mit Revision und Dateihashes ergänzt.
 
 Die Original-Lizenz liegt unverändert in
 [licenses/public_arm-LICENSE.txt](licenses/public_arm-LICENSE.txt).

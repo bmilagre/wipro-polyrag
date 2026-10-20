@@ -89,6 +89,18 @@ def test_empty_source_preserved_without_chunks(store):
 
 
 @pytest.mark.integration
+def test_source_metadata_is_saved_and_immutable_on_reimport(store):
+    s,manifest = store
+    metadata = {"source_type":"gmail","wipro_provenance":{"revision":"commit"}}
+    doc = Document("meta","Original",source_metadata=metadata)
+    assert s.ingest(doc,manifest,FakeEmbedder()) == "inserted"
+    assert s.conn.execute("SELECT source_metadata FROM documents").fetchone()["source_metadata"] == metadata
+    assert s.ingest(doc,manifest,FakeEmbedder()) == "unchanged"
+    with pytest.raises(ValueError,match="different source"):
+        s.ingest(Document("meta","Original",source_metadata={}),manifest,FakeEmbedder())
+
+
+@pytest.mark.integration
 def test_exact_cosine_order_and_no_validity_filter(store):
     s,manifest = store
     class DirectionEmbedder:

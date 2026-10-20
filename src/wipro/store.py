@@ -86,7 +86,8 @@ class Store:
             old = self.conn.execute("SELECT * FROM documents WHERE doc_id=%s", (doc.doc_id,)).fetchone()
             if old:
                 if (old["original_text"] != doc.text or old["title"] != doc.title
-                        or old["source_uri"] != doc.source_uri):
+                        or old["source_uri"] != doc.source_uri
+                        or old["source_metadata"] != doc.source_metadata):
                     raise ValueError("Existing benchmark ID has different source content.")
                 ids = self.conn.execute(
                     "SELECT chunk_id FROM chunks WHERE doc_id=%s ORDER BY chunk_index",
@@ -100,9 +101,10 @@ class Store:
                 validate_vector(embedding.vector, manifest["dimension"])
             self.conn.execute("""
                 INSERT INTO documents(doc_id,logical_doc_id,title,source_uri,
-                                      original_text,original_text_sha256)
-                VALUES (%s,%s,%s,%s,%s,%s)
-            """, (doc.doc_id, doc.doc_id, doc.title, doc.source_uri, doc.text, text_hash(doc.text)))
+                                      original_text,original_text_sha256,source_metadata)
+                VALUES (%s,%s,%s,%s,%s,%s,%s)
+            """, (doc.doc_id, doc.doc_id, doc.title, doc.source_uri, doc.text, text_hash(doc.text),
+                  Jsonb(doc.source_metadata)))
             for c, e in zip(chunks, embeddings, strict=True):
                 self.conn.execute("""
                     INSERT INTO chunks(

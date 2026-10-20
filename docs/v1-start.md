@@ -99,6 +99,9 @@ Importformat: eine JSON-Zeile je Dokument, nur folgende Felder:
 {"doc_id":"original-benchmark-id","text":"Originaltext\nmit Zeilenumbrüchen","title":"Optionaler Titel","source_uri":"optional"}
 ```
 
+Optional ist ausserdem `source_metadata` als JSON-Objekt für unveränderte
+Benchmarkattribute und Herkunftsangaben erlaubt.
+
 `doc_id` und `text` sind Pflicht. IDs müssen Strings sein; sie werden nicht
 umgeschrieben oder in interne UUIDs umgewandelt. Der Import verändert weder
 Whitespace noch Unicode. NUL und ungültige Unicode-Surrogate werden abgelehnt.
@@ -107,12 +110,13 @@ Leere Texte bleiben als Dokument ohne Chunks erhalten.
 Ein identischer Wiederholungsimport überspringt unveränderte Dokumente.
 Andere Inhalte unter derselben ID sowie ein anderer Korpus-Hash werden
 zurückgewiesen. Kein verstecktes Überschreiben, keine Reset-Option.
-Das gesamte JSONL wird für diesen ersten Stand vorab im Speicher validiert;
-für sehr grosse Korpora ist später ein zweiphasiger Streamingimport sinnvoll.
+Das JSONL wird vorab zeilenweise validiert und danach zeilenweise importiert.
+Die ID-Menge bleibt zur Dublettenprüfung im Speicher; die Dokumenttexte werden
+nicht gemeinsam im Speicher gehalten.
 
-Für vorhandene Benchmark-Downloads ist zunächst ein Adapter in dieses Format
-nötig. Der alte Loader wird nicht unverändert ausgeführt, da er IDs und Text
-anders aufbereitet.
+Für EnterpriseRAG-Bench steht `wipro download-benchmark` bereit. Download,
+Stichprobe und Dateiformate beschreibt die [Benchmark-Anleitung](benchmark.md).
+Der alte Vespa-Loader wird durch `wipro ingest` ersetzt.
 
 ## 4. Tests
 
