@@ -24,7 +24,7 @@ V2/BM25 und V3/KG sind nicht Teil dieses Implementierungsstands.
 Im Projektordner, mit Python >= 3.11 und `uv`:
 
 ```sh
-uv sync --frozen --extra dev
+uv sync --frozen --extra benchmark --extra dev
 cp wipro.example.toml wipro.toml
 ```
 
@@ -55,9 +55,51 @@ uv run wipro inspect-model
 ```
 
 Den exakten installierten Namen und Digest nach `wipro.toml` übernehmen.
-`tokenizer_path` muss auf die lokale `tokenizer.json` derselben Modellrevision
-zeigen. Die Anwendung lädt weder Modelle noch Tokenizer automatisch herunter.
-Der Modelltokenizer muss zur verwendeten Ollama-Modellfassung passen.
+Der Digest gehört in das Feld `model_digest`; der Name in `model`.
+
+### Tokenizer installieren
+
+Für das Chunking wird `cl100k_base` beim ersten Gebrauch automatisch geladen.
+Für die Modell-Limitprüfung benötigen wir zusätzlich die lokale Tokenizerdatei
+von embeddinggemma. Die Bibliotheken und die Hugging-Face-CLI werden durch
+`uv sync --frozen --extra benchmark --extra dev` aus Schritt 1 installiert.
+
+1. Auf der [EmbeddingGemma-Modellseite](https://huggingface.co/google/embeddinggemma-300m)
+   bei Hugging Face anmelden und die Nutzungsbedingungen von Google akzeptieren.
+2. Im Projektordner im Terminal anmelden. Für den Login einen eigenen
+   Hugging-Face-Token mit Leseberechtigung verwenden; nicht in `wipro.toml` eintragen.
+
+   ```sh
+   uv run hf auth login
+   ```
+
+3. Die Tokenizerdatei herunterladen:
+
+   ```sh
+   uv run hf download google/embeddinggemma-300m \
+     --include tokenizer.json \
+     --local-dir models/embeddinggemma
+   ```
+
+   Dieser Aufruf lädt die Tokenizerdatei, keine Modellgewichte. Bei einem
+   Zugriffsfehler prüfen, ob Login und Freigabe der Nutzungsbedingungen mit
+   demselben Hugging-Face-Konto erfolgt sind.
+
+4. In `wipro.toml` den Pfad setzen:
+
+   ```toml
+   tokenizer_path = "models/embeddinggemma/tokenizer.json"
+   ```
+
+Der Pfad wird relativ zu `wipro.toml` aufgelöst. Die Anwendung lädt die Datei
+nicht selbst herunter. Der Modelltokenizer muss zur verwendeten
+Ollama-Modellfassung passen. Der Download verwendet standardmässig `main`;
+für einen reproduzierbaren Experimentstand die passende feste Hub-Revision
+ermitteln und mit `--revision COMMIT_ID` angeben. Der Ollama-Digest ist nicht
+mit einer Hugging-Face-Commit-ID gleichzusetzen. Der Hash der verwendeten
+Tokenizerdatei wird im Experimentmanifest erfasst.
+
+### Konfiguration prüfen
 
 Die Vorlage enthält die Retrieval-Präfixe als explizite Konfiguration.
 Sie werden nur für Embeddingeingaben verwendet und verändern den gespeicherten
