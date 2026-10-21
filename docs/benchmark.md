@@ -155,6 +155,24 @@ uv run wipro search "What are the file upload size limits?"
 uv run wipro evaluate data/enterpriserag-pilot/questions.jsonl
 ```
 
+Für einen bereits exportierten Vollkorpus und eine eingerichtete Datenbank:
+
+```sh
+uv run wipro ingest data/enterpriserag-full/corpus.jsonl --batch-size 32
+```
+
+Der Fortschrittsbalken ist automatisch aktiv. Er zeigt Dokumentzahl, Prozent,
+Geschwindigkeit, Laufzeit und Restzeitschätzung. Neu gespeicherte und bereits
+vorhandene Dokumente werden getrennt gezählt; zusätzlich wird der aktuelle
+Embedding-Batch beziehungsweise der Speichervorgang angezeigt. Die abschliessende
+Prüfsumme folgt nach dem Dokumentbalken. Erst `ready: true` bestätigt den Abschluss.
+Mit `--no-progress` lässt sich die Anzeige abschalten.
+
+Bei einem Update des Importcodes den laufenden Prozess zuerst beenden und
+anschliessend denselben Import erneut starten. Die konkreten Schritte stehen
+unter [Aktualisieren und Import fortsetzen](v1-start.md#aktualisieren-und-einen-laufenden-import-fortsetzen).
+Für diesen Neustart ist kein erneutes `init-db` erforderlich.
+
 Pilot und Vollkorpus benötigen getrennte Experimentdatenbanken. Der Import bindet
 seinen Bestand an den Hash der gesamten `corpus.jsonl` und die Modellkonfiguration.
 Ein identischer Lauf kann nach einem Fehler wiederholt werden. Erfolgreich

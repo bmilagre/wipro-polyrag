@@ -161,6 +161,40 @@ Für Skripte oder einen stillen Lauf kann sie abgeschaltet werden:
 uv run wipro ingest data/enterpriserag-full/corpus.jsonl --no-progress
 ```
 
+### Aktualisieren und einen laufenden Import fortsetzen
+
+1. Den laufenden Import im Terminal mit Strg+C beenden und auf die Rückkehr der
+   Eingabeaufforderung warten. Ein noch nicht vollständig gespeichertes Dokument
+   wird beim nächsten Lauf erneut verarbeitet.
+2. Sobald die Änderungen auf dem Git-Remote verfügbar sind, im Projektordner
+   den Code aktualisieren und die festgeschriebenen Abhängigkeiten installieren:
+
+   ```sh
+   git pull --ff-only
+   uv sync --frozen --extra benchmark --extra dev
+   ```
+
+   Ein nur lokal erstellter Commit muss zuerst auf das Remote gepusht werden,
+   bevor ein anderer Rechner ihn mit `git pull` erhalten kann.
+3. Ollama und PostgreSQL müssen laufen. `DATABASE_URL` muss im verwendeten
+   Terminal weiterhin auf die bisherige Importdatenbank zeigen. `wipro.toml`,
+   Modell, Tokenizer und die heruntergeladene `corpus.jsonl` unverändert lassen.
+4. Den Import erneut starten, beispielsweise für den Vollkorpus:
+
+   ```sh
+   uv run wipro ingest data/enterpriserag-full/corpus.jsonl --batch-size 32
+   ```
+
+Die neue Anzeige ist automatisch aktiv. Die Vorabprüfung liest die gesamte
+Datei erneut; danach werden bereits gespeicherte Dokumente geprüft und als
+`vorhanden` gezählt. Das ist kein erneutes Embedden dieser Dokumente. Erst bei
+noch fehlenden Dokumenten werden neue Embeddings berechnet.
+
+Für das Aktivieren von Batching oder der Fortschrittsanzeige die Datenbank
+weder löschen noch leeren und `init-db` nicht nochmals ausführen. Wenn der
+Korpus-Hash nicht übereinstimmt, wurde eine andere Datei beziehungsweise ein
+anderer Export gewählt; dann gilt die Anleitung für einen separaten Bestand.
+
 ### Embeddings in Batches berechnen
 
 `ingest` sendet standardmässig bis zu 32 Chunks eines Dokuments gemeinsam an
@@ -184,11 +218,8 @@ Einzelanfragen für die Dokument- und Queryprobe. Anzahl, Reihenfolge und Dimens
 der zurückgegebenen Vektoren werden geprüft und den jeweiligen Chunks zugeordnet.
 
 Die Speicherung bleibt pro Dokument transaktional. Schlägt ein Batch fehl, wird
-dieses Dokument nicht teilweise gespeichert. Für den Wechsel auf Batching:
-einen laufenden Import mit Strg+C beenden, den aktualisierten Code übernehmen
-und denselben Importbefehl mit derselben Datei und Datenbank erneut starten.
-Bereits vollständig importierte Dokumente werden übersprungen. `init-db` oder
-das Löschen der Datenbank sind dafür nicht erforderlich.
+dieses Dokument nicht teilweise gespeichert. Das Vorgehen zum Aktualisieren und
+Fortsetzen steht im [Abschnitt zur Wiederaufnahme](#aktualisieren-und-einen-laufenden-import-fortsetzen).
 
 Die Batchgrösse ist ein Laufparameter und wird in der abschliessenden
 Importzusammenfassung als `embedding_batch_size` ausgegeben. Sie verändert weder
