@@ -160,3 +160,19 @@ def test_later_batch_failure_is_not_returned_as_partial_success():
     with pytest.raises(httpx.HTTPStatusError):
         e.embed_batch(["a","bb","ccc"],batch_size=2)
     assert len(requests) == 2
+
+
+def test_batch_progress_reports_completed_chunks_only_after_valid_response():
+    e,_=make_embedder()
+    messages=[]
+    e.embed_batch(["a","bb","ccc"],batch_size=2,progress=messages.append)
+    assert "Batch 1/2" in messages[0] and "0/3" in messages[0]
+    assert "2/3" in messages[1]
+    assert "Batch 2/2" in messages[2]
+    assert "3/3" in messages[-1]
+    e,_=make_embedder(response={"embeddings":[],"prompt_eval_count":7})
+    failed=[]
+    with pytest.raises(ValueError):
+        e.embed_batch(["a","bb"],progress=failed.append)
+    assert len(failed) == 1
+    assert "0/2" in failed[0]

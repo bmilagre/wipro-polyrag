@@ -864,6 +864,7 @@ dependencies = [
     { name = "psycopg", extra = ["binary"] },
     { name = "tiktoken" },
     { name = "tokenizers" },
+    { name = "tqdm" },
 ]
 
 [package.optional-dependencies]
@@ -884,5 +885,6 @@ requires-dist = [
     { name = "pytest", marker = "extra == 'dev'", specifier = ">=8,<10" },
     { name = "tiktoken", specifier = ">=0.9,<1" },
     { name = "tokenizers", specifier = ">=0.21,<1" },
+    { name = "tqdm", specifier = ">=4.67,<5" },
 ]
 provides-extras = ["dev", "benchmark"]

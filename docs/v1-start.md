@@ -135,6 +135,32 @@ uv run wipro evaluate examples/questions.jsonl
 Die Beispiele sind kleine, eigens erstellte Funktionsproben, kein Benchmark.
 Vor einem echten Benchmark eine separate leere Datenbank verwenden.
 
+### Fortschritt im Terminal
+
+Die Anzeige ist bei `ingest` automatisch aktiv. Zuerst erscheinen die Modellprüfung,
+die Dateiprüfsummen und ein Zähler für die Vorabprüfung. Anschliessend zeigt ein
+Fortschrittsbalken die verarbeiteten Dokumente, Prozent, Laufzeit, Dokumente pro
+Sekunde und eine geschätzte Restzeit. Zusätzlich werden neu gespeicherte und
+bereits vorhandene Dokumente sowie die aktuelle Phase angezeigt, etwa
+`Embedding Batch 2/4; 32/100 Chunks fertig` oder das Speichern in PostgreSQL.
+
+Ein Dokument zählt erst nach erfolgreichem Abschluss seiner Datenbanktransaktion
+als verarbeitet. Bei einem Neustart werden bereits vorhandene Dokumente separat
+gezählt. Die Restzeit ist eine Schätzung anhand der bisherigen Geschwindigkeit;
+unterschiedliche Dokumentgrössen und viele übersprungene Dokumente beeinflussen sie.
+
+Wenn der Dokumentbalken 100 % erreicht, folgt noch die abschliessende
+Dateiprüfsumme. Erst `Import abgeschlossen. Retrieval ist freigegeben.` und die
+JSON-Zusammenfassung mit `ready: true` bestätigen den vollständigen Import.
+Während einer laufenden Modellanfrage zeigt die Anzeige den zuletzt gemeldeten Batch.
+
+Die Anzeige steht auf stderr; stdout enthält weiterhin nur die JSON-Ergebnisse.
+Für Skripte oder einen stillen Lauf kann sie abgeschaltet werden:
+
+```sh
+uv run wipro ingest data/enterpriserag-full/corpus.jsonl --no-progress
+```
+
 ### Embeddings in Batches berechnen
 
 `ingest` sendet standardmässig bis zu 32 Chunks eines Dokuments gemeinsam an

@@ -77,13 +77,17 @@ class Store:
         self.conn.execute("UPDATE v1_manifest SET corpus_ready=true")
 
     def ingest(self, doc: Document, manifest: dict, embedder, *,
-               batch_size: int = DEFAULT_BATCH_SIZE) -> str:
+               batch_size: int = DEFAULT_BATCH_SIZE, progress=None) -> str:
         validate_batch_size(batch_size)
+        if progress:
+            progress(f"Dokument {doc.doc_id}: Datenbank pruefen und Chunks vorbereiten")
         self.verify(manifest)
         config_id = digest(manifest)
         chunks = chunk_text(doc.doc_id, doc.text, digest(manifest["chunking"]))
         # Lock the experiment while checking/inserting a document, serializing imports.
         with self.conn.transaction():
+            if progress:
+                progress(f"Dokument {doc.doc_id}: Importsperre anfordern")
             self.conn.execute("SELECT singleton FROM v1_manifest FOR UPDATE")
             old = self.conn.execute("SELECT * FROM documents WHERE doc_id=%s", (doc.doc_id,)).fetchone()
             if old:
@@ -98,11 +102,16 @@ class Store:
                 if [r["chunk_id"] for r in ids] != [c.chunk_id for c in chunks]:
                     raise ValueError("Existing document has an incomplete/different chunk set.")
                 return "unchanged"
-            embeddings = embedder.embed_batch([c.chunk_text for c in chunks], batch_size=batch_size)
+            options = {"batch_size": batch_size}
+            if progress:
+                options["progress"] = progress
+            embeddings = embedder.embed_batch([c.chunk_text for c in chunks], **options)
             if len(embeddings) != len(chunks):
                 raise ValueError("Embedding count does not match the document's chunk count.")
             for embedding in embeddings:
                 validate_vector(embedding.vector, manifest["dimension"])
+            if progress:
+                progress(f"Dokument {doc.doc_id}: {len(chunks)} Chunks in PostgreSQL speichern")
             self.conn.execute("""
                 INSERT INTO documents(doc_id,logical_doc_id,title,source_uri,
                                       original_text,original_text_sha256,source_metadata)

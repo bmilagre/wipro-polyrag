@@ -42,7 +42,9 @@ class FakeEmbedder:
     def embed(self,text):
         return Embedding([1.0,0.0,0.0],5,text_hash(text))
 
-    def embed_batch(self,texts,*,batch_size):
+    def embed_batch(self,texts,*,batch_size,progress=None):
+        if progress:
+            progress(f"Embedding Batch 1/1; {len(texts)} Chunks")
         return [self.embed(text) for text in texts]
 
 
@@ -127,7 +129,7 @@ def test_store_uses_batch_interface_and_idempotent_resume_skips_embeddings(store
     s,manifest=store
     calls=[]
     class TrackingEmbedder(FakeEmbedder):
-        def embed_batch(self,texts,*,batch_size):
+        def embed_batch(self,texts,*,batch_size,progress=None):
             calls.append((texts,batch_size))
             return [Embedding([1.0,float(i+1),0.0],5,text_hash(text))
                     for i,text in enumerate(texts)]
@@ -150,9 +152,23 @@ def test_store_uses_batch_interface_and_idempotent_resume_skips_embeddings(store
 def test_store_rejects_partial_batch_without_inserting_document(store):
     s,manifest=store
     class IncompleteEmbedder(FakeEmbedder):
-        def embed_batch(self,texts,*,batch_size):
-            return super().embed_batch(texts[:-1],batch_size=batch_size)
+        def embed_batch(self,texts,*,batch_size,progress=None):
+            return super().embed_batch(texts[:-1],batch_size=batch_size,progress=progress)
     with pytest.raises(ValueError,match="count does not match"):
         s.ingest(Document("multi"," hello" * 901),manifest,IncompleteEmbedder())
     assert s.conn.execute("SELECT count(*) AS n FROM documents").fetchone()["n"] == 0
     assert s.conn.execute("SELECT count(*) AS n FROM chunks").fetchone()["n"] == 0
+
+
+@pytest.mark.integration
+def test_store_progress_reaches_embedding_and_saving_but_skips_existing_embeddings(store):
+    s,manifest=store
+    messages=[]
+    doc=Document("progress","Originaltext")
+    assert s.ingest(doc,manifest,FakeEmbedder(),progress=messages.append) == "inserted"
+    batch_index=next(i for i,message in enumerate(messages) if "Embedding Batch" in message)
+    save_index=next(i for i,message in enumerate(messages) if "PostgreSQL speichern" in message)
+    assert batch_index < save_index
+    messages.clear()
+    assert s.ingest(doc,manifest,FakeEmbedder(),progress=messages.append) == "unchanged"
+    assert not any("Embedding Batch" in message for message in messages)

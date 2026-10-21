@@ -11,6 +11,7 @@ from .config import Config, digest
 from .corpus import read_jsonl
 from .embedding import DEFAULT_BATCH_SIZE, OllamaEmbedder, validate_batch_size
 from .evaluation import retrieval_metrics
+from .progress import IngestProgress
 from .store import Store
 
 
@@ -39,6 +40,8 @@ def main():
     ingest.add_argument("corpus", type=Path)
     ingest.add_argument("--batch-size", type=int, default=DEFAULT_BATCH_SIZE,
                         help="Maximum chunks per Ollama request within each document (default: 32)")
+    ingest.add_argument("--no-progress", action="store_true",
+                        help="Disable terminal progress on stderr (JSON summary is unchanged)")
     search = sub.add_parser("search", help="Return five chunks, no filters or reranker")
     search.add_argument("query")
     evaluate = sub.add_parser("evaluate", help="Evaluate retrieval against document-level labels")
@@ -65,7 +68,10 @@ def main():
     cfg = Config.load(args.config)
     embedder = OllamaEmbedder(cfg)
     store = None
+    progress = IngestProgress(enabled=not args.no_progress) if args.command == "ingest" else None
     try:
+        if progress:
+            progress.message("Import: Modell, Tokenizer und Embedding-Dimension pruefen ...")
         manifest = {**cfg.manifest(), **embedder.preflight(), "pipeline_version": "v1.0"}
         if args.command == "preflight":
             emit({"config_id": digest(manifest), "manifest": manifest})
@@ -73,25 +79,34 @@ def main():
         dsn = os.environ.get("DATABASE_URL")
         if not dsn:
             raise ValueError("Set DATABASE_URL to the local experiment database.")
+        if progress:
+            progress.message("Import: PostgreSQL-Verbindung herstellen ...")
         store = Store(dsn)
         if args.command == "init-db":
             store.initialize(args.schema, manifest)
             emit({"initialized": True, "dimension": manifest["dimension"], "config_id": digest(manifest)})
         elif args.command == "ingest":
             from .benchmark import file_hash
-            corpus_hash = file_hash(args.corpus)
-            document_count = sum(1 for _ in read_jsonl(args.corpus))
+            corpus_hash = file_hash(args.corpus, progress=progress.message)
+            document_count = progress.validation(read_jsonl(args.corpus))
             if not document_count:
                 raise ValueError("Corpus contains no documents.")
-            if file_hash(args.corpus) != corpus_hash:
+            if file_hash(args.corpus, progress=progress.message) != corpus_hash:
                 raise ValueError("Corpus changed during validation.")
             store.begin_corpus(manifest, corpus_hash)
             counts = {"inserted": 0, "unchanged": 0}
+            progress.start(document_count)
             for doc in read_jsonl(args.corpus):
-                counts[store.ingest(doc, manifest, embedder, batch_size=args.batch_size)] += 1
-            if file_hash(args.corpus) != corpus_hash:
+                result = store.ingest(doc, manifest, embedder, batch_size=args.batch_size,
+                                      progress=progress.status)
+                counts[result] += 1
+                progress.advance(result)
+            progress.close()
+            progress.message("Import: Abschliessende Dateipruefsumme berechnen ...")
+            if file_hash(args.corpus, progress=progress.message) != corpus_hash:
                 raise ValueError("Corpus changed during import; retrieval remains disabled.")
             store.finish_corpus()
+            progress.message("Import abgeschlossen. Retrieval ist freigegeben.")
             emit({**counts, "corpus_sha256": corpus_hash, "ready": True,
                   "embedding_batch_size": args.batch_size})
         elif args.command == "search":
@@ -126,6 +141,8 @@ def main():
                    for key in ("recall_at_5", "mrr_at_5")},
             }})
     finally:
+        if progress:
+            progress.close()
         embedder.close()
         if store:
             store.close()

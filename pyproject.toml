@@ -12,6 +12,7 @@ dependencies = [
   "psycopg[binary]>=3.2,<4",
   "tiktoken>=0.9,<1",
   "tokenizers>=0.21,<1",
+  "tqdm>=4.67,<5",
 ]
 
 [project.optional-dependencies]

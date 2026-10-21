@@ -99,13 +99,19 @@ class OllamaEmbedder:
         return self._request([self._prepare(text, query=query)], batch=False)[0]
 
     def embed_batch(self, texts: list[str], *, batch_size: int = DEFAULT_BATCH_SIZE,
-                    query: bool = False) -> list[Embedding]:
+                    query: bool = False, progress=None) -> list[Embedding]:
         validate_batch_size(batch_size)
         # Validate every input before the first request, including later batches.
         inputs = [self._prepare(text, query=query) for text in texts]
         result = []
         for start in range(0, len(inputs), batch_size):
+            if progress:
+                progress(f"Embedding Batch {start // batch_size + 1}/"
+                         f"{(len(inputs) + batch_size - 1) // batch_size}; "
+                         f"{start}/{len(inputs)} Chunks fertig")
             result.extend(self._request(inputs[start:start + batch_size], batch=True))
+            if progress:
+                progress(f"Embedding: {len(result)}/{len(inputs)} Chunks fertig")
         return result
 
     def preflight(self) -> dict:
