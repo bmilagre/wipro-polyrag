@@ -8,7 +8,7 @@ import pytest
 from wipro.config import digest, text_hash
 from wipro.corpus import Document
 from wipro.embedding import Embedding
-from wipro.store import Store, schema_sql
+from wipro.store import IngestStats, Store, schema_sql
 
 
 def test_schema_renderer():
@@ -172,3 +172,164 @@ def test_store_progress_reaches_embedding_and_saving_but_skips_existing_embeddin
     messages.clear()
     assert s.ingest(doc,manifest,FakeEmbedder(),progress=messages.append) == "unchanged"
     assert not any("Embedding Batch" in message for message in messages)
+
+
+@pytest.mark.integration
+def test_cross_document_batch_preserves_vector_and_source_mapping(store):
+    s,manifest=store
+    calls=[]
+    class DistinctEmbedder(FakeEmbedder):
+        def embed_batch(self,texts,*,batch_size,progress=None):
+            calls.append(list(texts))
+            return [Embedding([1.0,float(len(text)),0.0],len(text),text_hash(text)) for text in texts]
+    docs=[Document("a","one"),Document("b","two2"),Document("c","three33")]
+    stats=IngestStats()
+    assert list(s.ingest_many(docs,manifest,DistinctEmbedder(),stats=stats)) == ["inserted"]*3
+    assert calls == [["one","two2","three33"]]
+    rows=s.conn.execute("SELECT doc_id,chunk_text,embedding::text AS vector,embedding_input_sha256 "
+                        "FROM chunks ORDER BY doc_id").fetchall()
+    import json
+    assert [json.loads(row["vector"]) for row in rows] == [[1,3,0],[1,4,0],[1,7,0]]
+    assert [row["embedding_input_sha256"] for row in rows] == [text_hash(d.text) for d in docs]
+    assert [row["chunk_text"] for row in rows] == [d.text for d in docs]
+    summary=stats.summary(new_documents=3)
+    assert summary["embedding_requests"] == summary["embedding_groups"] == 1
+    assert summary["embedded_chunks"] == 3
+    assert all(summary[k] >= 0 for k in ["lookup_seconds","preparation_seconds","write_seconds","embedding_seconds"])
+
+
+@pytest.mark.integration
+def test_cross_document_resume_embeds_only_missing_documents(store):
+    s,manifest=store
+    existing=Document("existing","Already stored")
+    s.ingest(existing,manifest,FakeEmbedder())
+    calls=[]
+    class RecordingEmbedder(FakeEmbedder):
+        def embed_batch(self,texts,*,batch_size,progress=None):
+            calls.append(list(texts))
+            return super().embed_batch(texts,batch_size=batch_size,progress=progress)
+    docs=[Document("new-a","New A"),existing,Document("new-b","New B")]
+    assert list(s.ingest_many(docs,manifest,RecordingEmbedder())) == ["inserted","unchanged","inserted"]
+    assert calls == [["New A","New B"]]
+    calls.clear()
+    assert list(s.ingest_many(docs,manifest,RecordingEmbedder(),batch_size=1)) == ["unchanged"]*3
+    assert calls == []
+
+
+@pytest.mark.integration
+def test_embedding_group_failure_keeps_previous_groups_committed(store):
+    s,manifest=store
+    docs=[Document(str(i),f"Document {i}") for i in range(4)]
+    class FailSecondGroup(FakeEmbedder):
+        calls=0
+        def embed_batch(self,texts,*,batch_size,progress=None):
+            self.calls+=1
+            if self.calls == 2:
+                raise ValueError("later embedding group failed")
+            return super().embed_batch(texts,batch_size=batch_size)
+    results=[]
+    with pytest.raises(ValueError,match="later embedding group failed"):
+        for result in s.ingest_many(docs,manifest,FailSecondGroup(),document_batch_size=2):
+            results.append(result)
+    assert results == ["inserted","inserted"]
+    assert [r["doc_id"] for r in s.conn.execute("SELECT doc_id FROM documents ORDER BY doc_id")] == ["0","1"]
+    with pytest.raises(ValueError,match="incomplete"):
+        s.search([1,0,0],manifest)
+    assert list(s.ingest_many(docs,manifest,FakeEmbedder())) == ["unchanged","unchanged","inserted","inserted"]
+
+
+@pytest.mark.integration
+def test_write_failure_rolls_back_only_failed_document_then_can_resume(store):
+    s,manifest=store
+    docs=[Document("a","valid"),Document("b","invalid count")]
+    class BadTokenCount(FakeEmbedder):
+        def embed(self,text):
+            return Embedding([1,0,0],5 if text == "valid" else 0,text_hash(text))
+    results=[]
+    with pytest.raises(psycopg.Error):
+        for result in s.ingest_many(docs,manifest,BadTokenCount()):
+            results.append(result)
+    assert results == ["inserted"]
+    assert [r["doc_id"] for r in s.conn.execute("SELECT doc_id FROM documents")] == ["a"]
+    assert list(s.ingest_many(docs,manifest,FakeEmbedder())) == ["unchanged","inserted"]
+
+
+@pytest.mark.integration
+def test_document_group_size_is_bounded_and_flushes_partial_last_group(store):
+    s,manifest=store
+    calls=[]
+    class RecordingEmbedder(FakeEmbedder):
+        def embed_batch(self,texts,*,batch_size,progress=None):
+            calls.append(len(texts))
+            return super().embed_batch(texts,batch_size=batch_size)
+    docs=(Document(str(i),f"Short document {i}") for i in range(5))
+    assert list(s.ingest_many(docs,manifest,RecordingEmbedder(),document_batch_size=2)) == ["inserted"]*5
+    assert calls == [2,2,1]
+
+
+@pytest.mark.integration
+def test_changed_existing_document_is_rejected_before_embedding_new_group(store):
+    s,manifest=store
+    s.ingest(Document("existing","Original"),manifest,FakeEmbedder())
+    class UnexpectedEmbedder:
+        def embed_batch(self,*args,**kwargs):
+            pytest.fail("No embedding request should be sent for a conflicting group")
+    with pytest.raises(ValueError,match="different source"):
+        list(s.ingest_many([Document("new","New"),Document("existing","Changed")],
+                           manifest,UnexpectedEmbedder()))
+    assert s.conn.execute("SELECT count(*) AS n FROM documents").fetchone()["n"] == 1
+
+
+@pytest.mark.integration
+def test_real_client_sends_cross_document_requests_and_stores_matching_results(store):
+    from types import SimpleNamespace
+    import httpx
+    import json
+    from wipro.config import Config
+    from wipro.embedding import OllamaEmbedder
+    s,manifest=store
+    requests=[]
+    def handle(request):
+        if request.url.path == "/api/tags":
+            return httpx.Response(200,json={"models":[{"name":"fake","digest":"test"}]})
+        if request.url.path == "/api/version":
+            return httpx.Response(200,json={"version":"test"})
+        data=json.loads(request.content)
+        requests.append(data)
+        return httpx.Response(200,json={
+            "embeddings":[[len(text),1,0] for text in data["input"]],
+            "prompt_eval_count":sum(map(len,data["input"])),
+        })
+    tokenizer=SimpleNamespace(
+        no_truncation=lambda:None,no_padding=lambda:None,
+        encode=lambda text,**kwargs:SimpleNamespace(ids=list(range(len(text)))),
+    )
+    config=Config("http://localhost","fake","test","unused.json",2048,True,"d:","q:")
+    client=httpx.Client(base_url=config.ollama_url,transport=httpx.MockTransport(handle))
+    embedder=OllamaEmbedder(config,client,tokenizer)
+    docs=[Document(str(i),"x"*(i+1)) for i in range(5)]
+    stats=IngestStats()
+    try:
+        assert list(s.ingest_many(docs,manifest,embedder,batch_size=3,stats=stats)) == ["inserted"]*5
+    finally:
+        embedder.close()
+    assert [r["input"] for r in requests] == [["d:x","d:xx","d:xxx"],["d:xxxx","d:xxxxx"]]
+    assert all(r["truncate"] is False for r in requests)
+    assert stats.embedding_requests == len(requests) == 2
+    rows=s.conn.execute("SELECT embedding::text AS vector,embedding_input_sha256 "
+                        "FROM chunks ORDER BY doc_id").fetchall()
+    assert [json.loads(r["vector"]) for r in rows] == [[i+3,1,0] for i in range(5)]
+    assert [r["embedding_input_sha256"] for r in rows] == [text_hash("d:"+doc.text) for doc in docs]
+
+
+@pytest.mark.integration
+def test_resume_checks_complete_existing_chunk_set_before_sending_new_group(store):
+    s,manifest=store
+    s.ingest(Document("existing"," hello"*901),manifest,FakeEmbedder())
+    s.conn.execute("DELETE FROM chunks WHERE doc_id='existing' AND chunk_index=1")
+    class UnexpectedEmbedder:
+        def embed_batch(self,*args,**kwargs):
+            pytest.fail("Incomplete existing sources must be detected before embedding")
+    with pytest.raises(ValueError,match="incomplete/different chunk set"):
+        list(s.ingest_many([Document("new","New"),Document("existing"," hello"*901)],
+                           manifest,UnexpectedEmbedder()))

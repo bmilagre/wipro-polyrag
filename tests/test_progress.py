@@ -59,6 +59,9 @@ def test_ingest_progress_keeps_stdout_json_and_never_claims_failed_import_ready(
             if fail:
                 raise ValueError("batch failed")
             return "inserted" if doc.doc_id=="first" else "unchanged"
+        def ingest_many(self,docs,manifest,embedder,*,batch_size,document_batch_size,progress,stats):
+            for doc in docs:
+                yield self.ingest(doc,manifest,embedder,batch_size=batch_size,progress=progress)
         def finish_corpus(self): calls.append("ready")
         def close(self): calls.append("store closed")
     monkeypatch.setattr("wipro.cli.OllamaEmbedder",Embedder)

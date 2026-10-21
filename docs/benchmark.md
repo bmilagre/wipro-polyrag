@@ -161,6 +161,18 @@ Für einen bereits exportierten Vollkorpus und eine eingerichtete Datenbank:
 uv run wipro ingest data/enterpriserag-full/corpus.jsonl --batch-size 32
 ```
 
+Standardmässig werden bis zu 64 Dokumente gemeinsam vorbereitet. Deren neue
+Chunks füllen dokumentübergreifend Embedding-Anfragen mit bis zu 32 Eingaben.
+Beide Grenzen sind einstellbar:
+
+```sh
+uv run wipro ingest data/enterpriserag-full/corpus.jsonl --batch-size 32 --document-batch-size 64
+```
+
+Die Laufzeitaufteilung und neue Dokumente/Chunks pro Sekunde stehen am Ende in
+`ingestion_stats`. Details zum kontrollierten Vergleich mit dem bisherigen Import
+stehen unter [Durchsatz und Laufzeit vergleichen](v1-start.md#durchsatz-und-laufzeit-vergleichen).
+
 Der Fortschrittsbalken ist automatisch aktiv. Er zeigt Dokumentzahl, Prozent,
 Geschwindigkeit, Laufzeit und Restzeitschätzung. Neu gespeicherte und bereits
 vorhandene Dokumente werden getrennt gezählt; zusätzlich wird der aktuelle

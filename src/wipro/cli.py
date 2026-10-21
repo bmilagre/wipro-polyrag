@@ -12,11 +12,20 @@ from .corpus import read_jsonl
 from .embedding import DEFAULT_BATCH_SIZE, OllamaEmbedder, validate_batch_size
 from .evaluation import retrieval_metrics
 from .progress import IngestProgress
-from .store import Store
+from .store import DEFAULT_DOCUMENT_BATCH_SIZE, IngestStats, Store
 
 
 def emit(value):
     print(json.dumps(value, ensure_ascii=False, allow_nan=False))
+
+
+def report_ingest_stats(progress, timings, *, label="Importzeiten"):
+    progress.message(f"{label}: Vorbereitung {timings['preparation_seconds']:.1f}s, "
+                     f"DB-Pruefung {timings['lookup_seconds']:.1f}s, "
+                     f"Embedding {timings['embedding_seconds']:.1f}s, "
+                     f"Speichern {timings['write_seconds']:.1f}s; "
+                     f"{timings['new_documents_per_second']:.1f} neue Dok/s, "
+                     f"{timings['embedded_chunks_per_second']:.1f} neue Chunks/s.")
 
 
 def main():
@@ -39,7 +48,9 @@ def main():
     ingest = sub.add_parser("ingest", help="Import a frozen JSONL corpus, transaction per document")
     ingest.add_argument("corpus", type=Path)
     ingest.add_argument("--batch-size", type=int, default=DEFAULT_BATCH_SIZE,
-                        help="Maximum chunks per Ollama request within each document (default: 32)")
+                        help="Maximum chunks per Ollama request across documents (default: 32)")
+    ingest.add_argument("--document-batch-size", type=int, default=DEFAULT_DOCUMENT_BATCH_SIZE,
+                        help="Maximum documents prepared together (default: 64; 1 uses per-document batching)")
     ingest.add_argument("--no-progress", action="store_true",
                         help="Disable terminal progress on stderr (JSON summary is unchanged)")
     search = sub.add_parser("search", help="Return five chunks, no filters or reranker")
@@ -50,6 +61,7 @@ def main():
     if args.command == "ingest":
         try:
             validate_batch_size(args.batch_size)
+            validate_batch_size(args.document_batch_size)
         except ValueError as exc:
             parser.error(str(exc))
     if args.command == "download-benchmark":
@@ -96,19 +108,30 @@ def main():
             store.begin_corpus(manifest, corpus_hash)
             counts = {"inserted": 0, "unchanged": 0}
             progress.start(document_count)
-            for doc in read_jsonl(args.corpus):
-                result = store.ingest(doc, manifest, embedder, batch_size=args.batch_size,
-                                      progress=progress.status)
+            stats = IngestStats()
+            next_report = time.perf_counter() + 30
+            for result in store.ingest_many(
+                read_jsonl(args.corpus), manifest, embedder, batch_size=args.batch_size,
+                document_batch_size=args.document_batch_size, progress=progress.status, stats=stats,
+            ):
                 counts[result] += 1
                 progress.advance(result)
+                if time.perf_counter() >= next_report:
+                    report_ingest_stats(progress, stats.summary(new_documents=counts["inserted"]),
+                                        label="Zwischenstand")
+                    next_report = time.perf_counter() + 30
+            timings = stats.summary(new_documents=counts["inserted"])
             progress.close()
+            report_ingest_stats(progress, timings)
             progress.message("Import: Abschliessende Dateipruefsumme berechnen ...")
             if file_hash(args.corpus, progress=progress.message) != corpus_hash:
                 raise ValueError("Corpus changed during import; retrieval remains disabled.")
             store.finish_corpus()
             progress.message("Import abgeschlossen. Retrieval ist freigegeben.")
             emit({**counts, "corpus_sha256": corpus_hash, "ready": True,
-                  "embedding_batch_size": args.batch_size})
+                  "embedding_batch_size": args.batch_size,
+                  "document_batch_size": args.document_batch_size,
+                  "ingestion_stats": timings})
         elif args.command == "search":
             started = time.perf_counter()
             hits = store.search(embedder.embed(args.query, query=True).vector, manifest)

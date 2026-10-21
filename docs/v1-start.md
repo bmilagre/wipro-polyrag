@@ -197,14 +197,24 @@ anderer Export gewählt; dann gilt die Anleitung für einen separaten Bestand.
 
 ### Embeddings in Batches berechnen
 
-`ingest` sendet standardmässig bis zu 32 Chunks eines Dokuments gemeinsam an
-Ollama. Die Dokumente werden weiterhin nacheinander verarbeitet. Ein kurzes
-Dokument mit drei Chunks erzeugt somit einen Batch mit drei Eingaben; Chunks
-verschiedener Dokumente werden nicht zusammengelegt.
+`ingest` bereitet standardmässig bis zu 64 Dokumente gemeinsam vor und prüft,
+welche davon bereits vollständig gespeichert sind. Nur die Chunks neuer Dokumente
+werden in ihrer Dokument- und Chunkreihenfolge zusammengeführt. Ollama erhält
+je Anfrage bis zu 32 Chunks, auch wenn diese zu verschiedenen Dokumenten gehören.
+So können viele kurze Dokumente einen gemeinsamen Batch füllen.
 
 ```sh
-uv run wipro ingest data/enterpriserag-full/corpus.jsonl --batch-size 32
+uv run wipro ingest data/enterpriserag-full/corpus.jsonl --batch-size 32 --document-batch-size 64
 ```
+
+`--batch-size` begrenzt die Chunks pro Ollama-Anfrage; `--document-batch-size`
+begrenzt die gleichzeitig vorbereiteten Dokumente und damit den Speicherbedarf.
+Die letzte Gruppe darf kleiner sein. Ein einzelnes sehr grosses Dokument wird
+vollständig vorbereitet und bei Bedarf auf mehrere Embedding-Anfragen verteilt.
+Mit `--document-batch-size 1` lässt sich das bisherige Batching innerhalb einzelner
+Dokumente zum Vergleich verwenden. Python führt weiterhin nur eine laufende
+Embedding-Anfrage aus; CPU-Verarbeitung, Embedding und Schreiben sind noch nicht
+als parallele Hintergrundstufen umgesetzt.
 
 Bei knappem GPU-Speicher die Grösse reduzieren, beispielsweise auf 8. Mit
 `--batch-size 1` wird je Anfrage ein Chunk verarbeitet. Die Modell-Kontextgrenze
@@ -217,15 +227,48 @@ separate Tokenzahl pro Eingabe zurück. Der Preflight verwendet weiterhin
 Einzelanfragen für die Dokument- und Queryprobe. Anzahl, Reihenfolge und Dimension
 der zurückgegebenen Vektoren werden geprüft und den jeweiligen Chunks zugeordnet.
 
-Die Speicherung bleibt pro Dokument transaktional. Schlägt ein Batch fehl, wird
-dieses Dokument nicht teilweise gespeichert. Das Vorgehen zum Aktualisieren und
-Fortsetzen steht im [Abschnitt zur Wiederaufnahme](#aktualisieren-und-einen-laufenden-import-fortsetzen).
+Die Speicherung bleibt pro Dokument transaktional. Erst wenn alle Embeddings
+einer vorbereiteten Gruppe geprüft sind, beginnt deren Speicherung. Ein Fehler
+beim Embedding lässt die neuen Dokumente der aktuellen Gruppe ungespeichert;
+frühere erfolgreich gespeicherte Dokumente bleiben erhalten. Ein Fehler beim Speichern rollt das betroffene Dokument zurück;
+vorherige erfolgreich gespeicherte Dokumente bleiben ebenfalls erhalten.
+Das Vorgehen zum Aktualisieren und Fortsetzen steht im [Abschnitt zur Wiederaufnahme](#aktualisieren-und-einen-laufenden-import-fortsetzen).
 
-Die Batchgrösse ist ein Laufparameter und wird in der abschliessenden
-Importzusammenfassung als `embedding_batch_size` ausgegeben. Sie verändert weder
-die Chunking-/Modellkonfiguration noch deren Kennung. Für Laufzeitvergleiche die
-Batchgrösse und Hardware je Versuch festhalten. Eine Beschleunigung ist noch
-nicht auf einer echten GPU gemessen; sie hängt auch von der Chunkzahl je Dokument ab.
+Beide Batchgrössen sind Laufparameter und werden als `embedding_batch_size`
+und `document_batch_size` in der JSON-Zusammenfassung ausgegeben. Sie verändern
+weder Chunking-/Modellkonfiguration noch deren Kennung. Ein bestehender Import
+kann mit derselben Datei, Datenbank und Modellkonfiguration fortgesetzt werden.
+
+### Durchsatz und Laufzeit vergleichen
+
+Während des Imports erscheinen ungefähr alle 30 Sekunden nach einem
+verarbeiteten Dokument kumulierte Zwischenstände. Ein blockierender Modell- oder
+Datenbankaufruf kann die nächste Meldung verzögern. Mit `--no-progress` werden
+auch diese Zwischenstände unterdrückt.
+
+Die Terminalzusammenfassung und `ingestion_stats` im abschliessenden JSON enthalten:
+
+- Vorbereitung: JSONL lesen und Dokumente in Chunks zerlegen.
+- DB-Prüfung: Konfiguration und bestehende Dokumente/Chunks prüfen.
+- Embedding: lokale Tokenprüfung, Ollama-Aufrufe und Antwortvalidierung.
+- Speichern: Schreiben und Commit der einzelnen Dokumente.
+- Zahl neu berechneter Chunks, Embedding-Gruppen und Embedding-Anfragen.
+- Neue Dokumente und neu berechnete Chunks pro Sekunde über die Importphase.
+
+`elapsed_seconds` misst die Importphase einschliesslich Gruppenvorbereitung und
+Speicherung; Preflight, Vorabprüfung und die abschliessenden Dateihashes sind nicht
+enthalten. Die Embeddingzeit ist keine reine GPU-Kernelzeit. Der Terminalbalken
+zählt zusätzlich bereits vorhandene Dokumente, während `new_documents_per_second`
+nur neu gespeicherte Dokumente berücksichtigt.
+
+Für einen Vergleich mit den bisherigen etwa fünf Dokumenten pro Sekunde nach
+der Phase mit übersprungenen Dokumenten die Geschwindigkeit während neuer
+Dokumente betrachten. Für einen kontrollierten Vergleich dasselbe Subset in
+zwei getrennte leere Experimentdatenbanken importieren: einmal mit
+`--document-batch-size 1`, einmal mit `--document-batch-size 64`. Modell,
+Chunking, `--batch-size`, Hardware und Korpus gleich lassen. Eine Beschleunigung
+auf der tatsächlichen GPU muss erst gemessen werden.
+
 
 Importformat: eine JSON-Zeile je Dokument, nur folgende Felder:
 

@@ -45,9 +45,13 @@ Vor dem Vollimport einen Probelauf durchführen, danach **jede** vollständige D
 - Vektorlänge für Queries und Dokumente messen, auf Gleichheit prüfen und als bestätigte Dimension festschreiben.
 - Nur endliche, nichtleere Vektoren mit Norm grösser als null akzeptieren.
 
-Die V1-Implementierung bündelt bis zu 32 Chunks pro Dokument und Ollama-Anfrage;
-die Grösse ist über `ingest --batch-size` einstellbar. Vor der ersten Anfrage
-werden sämtliche Eingaben dieses Dokuments auf das Modelllimit geprüft.
+Die V1-Implementierung bereitet bis zu 64 Dokumente gemeinsam vor. Bereits
+vollständig gespeicherte Dokumente werden vor dem Embedding anhand von Originaltext,
+Metadaten und Chunk-IDs geprüft und ausgelassen. Die Chunks der neuen Dokumente
+werden in stabiler Reihenfolge zu Anfragen mit bis zu 32 Eingaben zusammengeführt.
+`ingest --batch-size` begrenzt die Eingaben pro Anfrage,
+`--document-batch-size` die Dokumente pro vorbereiteter Gruppe. Vor der ersten
+Anfrage werden sämtliche neuen Eingaben dieser Gruppe auf das Modelllimit geprüft.
 `truncate: false` bleibt für jeden Batch gesetzt. Ollamas `prompt_eval_count`
 wird mit der Summe der lokal gezählten Tokens des jeweiligen Batches abgeglichen.
 Die pro Chunk gespeicherte `model_token_count` ist weiterhin die lokale
@@ -102,10 +106,15 @@ Eine Zusammenführung über `logical_doc_id` erfordert identische fachliche Doku
 
 ## 7. Transaktion und Abnahme
 
-Dokument und zugehörige Chunks transaktional einfügen. Die erste V1-Implementierung
-bereitet Embeddings innerhalb der Dokumenttransaktion vor und hält dabei eine
-Importsperre; bei Fehlern wird das gesamte Dokument zurückgerollt. Das ist
-einfach nachvollziehbar, aber für höheren Durchsatz später zu optimieren.
+Alle neuen Embeddings einer vorbereiteten Dokumentgruppe zunächst berechnen und
+validieren. Während dieser Modellaufrufe wird keine Schreibtransaktion offengehalten.
+Anschliessend jedes Dokument und seine Chunks in einer eigenen Transaktion
+speichern. Dabei Konfiguration und eventuelle zwischenzeitliche Importe unter der
+Importsperre erneut prüfen. Die Chunkzeilen eines Dokuments werden gemeinsam an
+PostgreSQL übergeben. Ein Status für ein neues Dokument wird erst nach dem Commit
+zurückgegeben. Schlägt die Embedding-Gruppe fehl, bleibt sie ungespeichert; schlägt
+eine Schreibtransaktion fehl, wird nur das betroffene Dokument zurückgerollt.
+Bereits erfolgreich gespeicherte Dokumente bleiben für die Wiederaufnahme erhalten.
 Einen Bestand erst zur Evaluation freigeben, wenn alle erwarteten Dokumente
 importiert oder Ausschlüsse ausdrücklich erfasst sind. V1 verlangt derzeit
 einen vollständig erfolgreichen Import ohne stille Ausschlüsse.
