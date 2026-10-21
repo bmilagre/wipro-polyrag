@@ -131,7 +131,8 @@ def main():
             emit({**counts, "corpus_sha256": corpus_hash, "ready": True,
                   "embedding_batch_size": args.batch_size,
                   "document_batch_size": args.document_batch_size,
-                  "ingestion_stats": timings})
+                  "ingestion_stats": timings,
+                  "embedding_token_diagnostics": getattr(embedder, "token_diagnostics", {})})
         elif args.command == "search":
             started = time.perf_counter()
             hits = store.search(embedder.embed(args.query, query=True).vector, manifest)

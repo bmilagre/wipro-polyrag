@@ -222,13 +222,16 @@ class Store:
                 options = {"batch_size": batch_size}
                 if progress:
                     options["progress"] = progress
+                requests_before = getattr(embedder, "request_count", None)
                 embeddings = embedder.embed_batch(texts, **options)
                 if len(embeddings) != len(texts):
                     raise ValueError("Embedding count does not match the document group's chunk count.")
                 for embedding in embeddings:
                     validate_vector(embedding.vector, manifest["dimension"])
                 stats.embedding_groups += 1
-                stats.embedding_requests += math.ceil(len(texts) / batch_size)
+                stats.embedding_requests += (embedder.request_count - requests_before
+                                             if requests_before is not None
+                                             else math.ceil(len(texts) / batch_size))
                 stats.embedded_chunks += len(texts)
             else:
                 embeddings = []

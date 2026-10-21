@@ -176,3 +176,88 @@ def test_batch_progress_reports_completed_chunks_only_after_valid_response():
         e.embed_batch(["a","bb"],progress=failed.append)
     assert len(failed) == 1
     assert "0/2" in failed[0]
+
+
+def token_response(data, *, batch_offset=0, single_offset=0):
+    inputs = data['input'] if isinstance(data['input'], list) else [data['input']]
+    offset = batch_offset if isinstance(data['input'], list) else single_offset
+    return httpx.Response(200, json={
+        'embeddings': [[float(len(text)), 1, 0] for text in inputs],
+        'prompt_eval_count': sum(map(len, inputs)) + offset,
+    })
+
+
+def test_only_mismatching_batch_is_retried_in_order():
+    from wipro.config import text_hash
+    def response(data):
+        return token_response(data, batch_offset=int(data['input'] == ['d:ccc', 'd:dddd']))
+    e, requests = make_embedder(response=response)
+    result = e.embed_batch(['a', 'bb', 'ccc', 'dddd', 'eeeee'], batch_size=2)
+    assert [r['input'] for r in requests] == [
+        ['d:a', 'd:bb'], ['d:ccc', 'd:dddd'], 'd:ccc', 'd:dddd', ['d:eeeee']]
+    assert all(r['truncate'] is False for r in requests)
+    assert [r.token_count for r in result] == [3, 4, 5, 6, 7]
+    assert [r.input_sha256 for r in result] == [text_hash('d:' + t) for t in ['a','bb','ccc','dddd','eeeee']]
+    assert e.request_count == 5
+    assert e.token_diagnostics['fallback_batches'] == 1
+    assert e.token_diagnostics['fallback_inputs'] == 2
+    assert e.token_diagnostics['single_count_differences'] == 0
+    assert e.token_diagnostics['last_mismatch']['single_ollama_tokens'] == 11
+
+
+def test_individual_runtime_counts_stored_when_both_tokenizers_fit_limit():
+    e, requests = make_embedder(response=lambda d: token_response(d, batch_offset=2, single_offset=1))
+    messages = []
+    result = e.embed_batch(['a', 'bb'], progress=messages.append)
+    assert [r.token_count for r in result] == [4, 5]
+    assert e.token_diagnostics['single_count_differences'] == 2
+    assert any("'local_tokens': 7" in m and "'ollama_tokens': 9" in m for m in messages)
+    assert 'd:a' not in str(e.token_diagnostics)
+    assert all(r['truncate'] is False for r in requests)
+
+
+@pytest.mark.parametrize('reported', [None, -1, 0, True, '7', 7.0, 201])
+def test_invalid_runtime_counter_is_never_retried(reported):
+    e, requests = make_embedder(response={'embeddings': [[1,0], [1,0]], 'prompt_eval_count': reported})
+    with pytest.raises(ValueError, match='Invalid Ollama token count'):
+        e.embed_batch(['a', 'bb'])
+    assert len(requests) == 1
+    assert e.dimension is None
+
+
+def test_individual_runtime_overflow_aborts_retry():
+    e, requests = make_embedder(limit=5, response=lambda d: token_response(d, batch_offset=1, single_offset=3))
+    with pytest.raises(ValueError, match='limit/input=5'):
+        e.embed_batch(['a','bb'])
+    assert len(requests) == 2
+    assert e.dimension is None
+
+
+def test_single_and_preflight_still_require_exact_counts():
+    e, _ = make_embedder(response=lambda d: token_response(d, single_offset=1))
+    with pytest.raises(ValueError, match="'local_tokens': 3.*'ollama_tokens': 4"):
+        e.embed('a')
+    with pytest.raises(ValueError, match='token counts differ'):
+        e.preflight()
+    assert e.token_diagnostics['fallback_batches'] == 0
+
+
+@pytest.mark.parametrize('failure', ['http', 'dimension', 'cardinality', 'digest'])
+def test_bad_individual_retry_never_returns_partial_group(failure):
+    def response(data):
+        if isinstance(data['input'], list):
+            return token_response(data, batch_offset=1)
+        if data['input'] == 'd:a':
+            return token_response(data)
+        if failure == 'http':
+            return httpx.Response(500, json={'error': 'failed'})
+        if failure == 'digest':
+            e.config = Config(e.config.ollama_url, e.config.model, 'changed',
+                              'unused.json', 100, True, 'd:', 'q:')
+            return token_response(data)
+        return httpx.Response(200, json={'prompt_eval_count': 4,
+            'embeddings': [[1,0]] if failure == 'dimension' else []})
+    e, requests = make_embedder(response=response)
+    with pytest.raises((ValueError, httpx.HTTPStatusError)):
+        e.embed_batch(['a','bb'])
+    assert len(requests) == 3

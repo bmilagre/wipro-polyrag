@@ -1,8 +1,9 @@
 """Local Ollama client, adapted from public_arm's OllamaEmbedder.
 
-Every input is checked locally; batch responses validate the total token count.
+Every input is checked locally; mismatching batches are verified individually without truncation.
 """
 from dataclasses import dataclass
+import logging
 import math
 
 import httpx
@@ -37,6 +38,14 @@ def validate_vector(vector: list, expected_dim: int | None = None) -> None:
         raise ValueError(f"Embedding dimension changed: {len(vector)} != {expected_dim}")
 
 
+class TokenCountMismatch(ValueError):
+    def __init__(self, inputs, reported):
+        self.details = {"local_tokens": sum(count for _, count in inputs),
+                        "ollama_tokens": reported, "inputs": len(inputs),
+                        "first_input_sha256": text_hash(inputs[0][0])}
+        super().__init__(f"Local tokenizer and Ollama token counts differ: {self.details}")
+
+
 class OllamaEmbedder:
     def __init__(self, config: Config, client=None, tokenizer=None):
         self.config = config
@@ -45,6 +54,9 @@ class OllamaEmbedder:
         self.tokenizer.no_truncation()
         self.tokenizer.no_padding()
         self.dimension: int | None = None
+        self.request_count = 0
+        self.token_diagnostics = {"fallback_batches": 0, "fallback_inputs": 0,
+                                  "single_count_differences": 0, "last_mismatch": None}
 
     def close(self):
         self.client.close()
@@ -71,17 +83,21 @@ class OllamaEmbedder:
             raise ValueError(f"Model token limit exceeded: {count} > {self.config.model_token_limit}")
         return formatted, count
 
-    def _request(self, inputs: list[tuple[str, int]], *, batch: bool) -> list[Embedding]:
+    def _request(self, inputs: list[tuple[str, int]], *, batch: bool, require_matching_tokens: bool = True) -> list[Embedding]:
+        if not require_matching_tokens and len(inputs) != 1:
+            raise ValueError("Runtime token counts require a single input.")
         self.check_identity()
         texts = [text for text, _ in inputs]
+        self.request_count += 1
         response = self.client.post("/api/embed", json={
             "model": self.config.model, "input": texts if batch else texts[0], "truncate": False,
         })
         response.raise_for_status()
         data = response.json()
-        if data.get("prompt_eval_count") != sum(count for _, count in inputs):
-            raise ValueError("Local tokenizer and Ollama token counts differ. Check the exact "
-                             "tokenizer revision, special tokens and runtime formatting.")
+        reported = data.get("prompt_eval_count")
+        if type(reported) is not int or not 0 < reported <= self.config.model_token_limit * len(inputs):
+            raise ValueError(f"Invalid Ollama token count: {reported!r}; "
+                             f"inputs={len(inputs)}, limit/input={self.config.model_token_limit}")
         vectors = data.get("embeddings", [])
         if not isinstance(vectors, list) or len(vectors) != len(inputs):
             raise ValueError("Ollama returned an unexpected embedding count.")
@@ -91,8 +107,10 @@ class OllamaEmbedder:
             if dimension is None:
                 dimension = len(vector)
         self.check_identity()
+        if require_matching_tokens and reported != sum(count for _, count in inputs):
+            raise TokenCountMismatch(inputs, reported)
         self.dimension = dimension
-        return [Embedding(vector, count, text_hash(text))
+        return [Embedding(vector, count if require_matching_tokens else reported, text_hash(text))
                 for vector, (text, count) in zip(vectors, inputs, strict=True)]
 
     def embed(self, text: str, *, query: bool = False) -> Embedding:
@@ -109,7 +127,30 @@ class OllamaEmbedder:
                 progress(f"Embedding Batch {start // batch_size + 1}/"
                          f"{(len(inputs) + batch_size - 1) // batch_size}; "
                          f"{start}/{len(inputs)} Chunks fertig")
-            result.extend(self._request(inputs[start:start + batch_size], batch=True))
+            current = inputs[start:start + batch_size]
+            try:
+                embeddings = self._request(current, batch=True)
+            except TokenCountMismatch as mismatch:
+                # The batch API reports only an aggregate. Check the affected inputs
+                # individually without truncation, using each runtime count for storage.
+                diagnostics = self.token_diagnostics
+                diagnostics["fallback_batches"] += 1
+                diagnostics["last_mismatch"] = dict(mismatch.details)
+                message = f"{mismatch}; pruefe betroffenen Batch einzeln (truncate=false)."
+                if progress:
+                    progress(message)
+                else:
+                    logging.getLogger(__name__).warning(message)
+                embeddings = []
+                for index, item in enumerate(current, 1):
+                    if progress:
+                        progress(f"Tokenabgleich einzeln {index}/{len(current)}")
+                    embedding = self._request([item], batch=False, require_matching_tokens=False)[0]
+                    diagnostics["fallback_inputs"] += 1
+                    diagnostics["single_count_differences"] += int(embedding.token_count != item[1])
+                    embeddings.append(embedding)
+                diagnostics["last_mismatch"]["single_ollama_tokens"] = sum(e.token_count for e in embeddings)
+            result.extend(embeddings)
             if progress:
                 progress(f"Embedding: {len(result)}/{len(inputs)} Chunks fertig")
         return result

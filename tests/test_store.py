@@ -281,7 +281,8 @@ def test_changed_existing_document_is_rejected_before_embedding_new_group(store)
 
 
 @pytest.mark.integration
-def test_real_client_sends_cross_document_requests_and_stores_matching_results(store):
+@pytest.mark.parametrize("count_offset", [0, 1])
+def test_real_client_sends_cross_document_requests_and_stores_matching_results(store, count_offset):
     from types import SimpleNamespace
     import httpx
     import json
@@ -296,9 +297,10 @@ def test_real_client_sends_cross_document_requests_and_stores_matching_results(s
             return httpx.Response(200,json={"version":"test"})
         data=json.loads(request.content)
         requests.append(data)
+        inputs = data["input"] if isinstance(data["input"], list) else [data["input"]]
         return httpx.Response(200,json={
-            "embeddings":[[len(text),1,0] for text in data["input"]],
-            "prompt_eval_count":sum(map(len,data["input"])),
+            "embeddings":[[len(text),1,0] for text in inputs],
+            "prompt_eval_count":sum(map(len,inputs)) + count_offset,
         })
     tokenizer=SimpleNamespace(
         no_truncation=lambda:None,no_padding=lambda:None,
@@ -313,13 +315,15 @@ def test_real_client_sends_cross_document_requests_and_stores_matching_results(s
         assert list(s.ingest_many(docs,manifest,embedder,batch_size=3,stats=stats)) == ["inserted"]*5
     finally:
         embedder.close()
-    assert [r["input"] for r in requests] == [["d:x","d:xx","d:xxx"],["d:xxxx","d:xxxxx"]]
+    batches = [r["input"] for r in requests if isinstance(r["input"], list)]
+    assert batches == [["d:x","d:xx","d:xxx"],["d:xxxx","d:xxxxx"]]
     assert all(r["truncate"] is False for r in requests)
-    assert stats.embedding_requests == len(requests) == 2
-    rows=s.conn.execute("SELECT embedding::text AS vector,embedding_input_sha256 "
+    assert stats.embedding_requests == len(requests) == (7 if count_offset else 2)
+    rows=s.conn.execute("SELECT embedding::text AS vector,embedding_input_sha256,model_token_count "
                         "FROM chunks ORDER BY doc_id").fetchall()
     assert [json.loads(r["vector"]) for r in rows] == [[i+3,1,0] for i in range(5)]
     assert [r["embedding_input_sha256"] for r in rows] == [text_hash("d:"+doc.text) for doc in docs]
+    assert [r["model_token_count"] for r in rows] == [i+3+count_offset for i in range(5)]
 
 
 @pytest.mark.integration
