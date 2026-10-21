@@ -8,7 +8,9 @@ from importlib.metadata import version
 import json
 from pathlib import Path
 import shutil
+import sys
 import tempfile
+import time
 
 from .corpus import Document
 
@@ -17,11 +19,27 @@ DOCUMENTS = "data/documents/test.parquet"
 QUESTIONS = "data/questions/test.parquet"
 
 
-def file_hash(path: Path) -> str:
+def report_progress(message: str):
+    # Flush immediately, including in Windows terminals; stdout stays valid JSON.
+    print(message, file=sys.stderr, flush=True)
+
+
+def file_hash(path: Path, *, progress=None) -> str:
     h = sha256()
+    size = path.stat().st_size
+    processed = 0
+    last_report = time.monotonic()
+    if progress:
+        progress(f"Prüfsumme: {path.name} (0 / {size:,} Bytes)")
     with path.open("rb") as stream:
         for block in iter(lambda: stream.read(1024 * 1024), b""):
             h.update(block)
+            processed += len(block)
+            if progress and time.monotonic() - last_report >= 5:
+                progress(f"Prüfsumme: {path.name} ({processed:,} / {size:,} Bytes)")
+                last_report = time.monotonic()
+    if progress:
+        progress(f"Prüfsumme fertig: {path.name} ({processed:,} Bytes)")
     return h.hexdigest()
 
 
@@ -60,7 +78,8 @@ def question_record(row: dict) -> dict:
 
 
 def export_snapshot(snapshot: Path, out: Path, *, revision: str, sample_size: int | None = None,
-                    duplicate_policy: str = "error", nul_policy: str = "error") -> dict:
+                    duplicate_policy: str = "error", nul_policy: str = "error",
+                    progress=report_progress) -> dict:
     """Convert a verified Hub snapshot into an atomic, self-describing V1 dataset."""
     import pyarrow.parquet as pq
     if duplicate_policy not in ("error", "keep-first"):
@@ -71,6 +90,7 @@ def export_snapshot(snapshot: Path, out: Path, *, revision: str, sample_size: in
         raise ValueError("sample_size must be a positive integer, or omitted for the full corpus.")
     if out.exists():
         raise FileExistsError(f"Output already exists: {out}; choose a new experiment directory.")
+    progress("Export: Benchmark-Fragen lesen und prüfen …")
     raw_questions = list(parquet_rows(snapshot / QUESTIONS))
     questions = [question_record(row) for row in raw_questions]
     if not questions or len({q["query_id"] for q in questions}) != len(questions):
@@ -80,6 +100,10 @@ def export_snapshot(snapshot: Path, out: Path, *, revision: str, sample_size: in
     if total <= 0:
         raise ValueError("Document source is empty.")
     rate = min(1.0, sample_size / total) if sample_size is not None else 1.0
+    progress(f"Export: {total:,} Dokumentzeilen lesen; {len(questions):,} Fragen. "
+             "Noch keine Embeddings oder DB-Schreibzugriffe.")
+    started = time.monotonic()
+    last_report = started
     out.parent.mkdir(parents=True, exist_ok=True)
     temp = Path(tempfile.mkdtemp(prefix=".enterpriserag-", dir=out.parent))
     try:
@@ -95,6 +119,13 @@ def export_snapshot(snapshot: Path, out: Path, *, revision: str, sample_size: in
              (temp / "quarantined-documents.jsonl").open("w", encoding="utf-8", newline="\n") as quarantine:
             for row in parquet_rows(snapshot / DOCUMENTS):
                 source_rows += 1
+                if source_rows == 1 or source_rows % 10_000 == 0 or time.monotonic() - last_report >= 5:
+                    progress(f"Export: {source_rows:,} / {total:,} Zeilen "
+                             f"({100 * source_rows / total:.1f} %), "
+                             f"{len(written):,} Dokumente geschrieben, "
+                             f"{conflicting_rows:,} ID-Konflikte, "
+                             f"{len(quarantined):,} in Quarantäne.")
+                    last_report = time.monotonic()
                 doc_id = row.get("doc_id")
                 if not isinstance(doc_id, str) or not doc_id:
                     raise ValueError("Document has no original string doc_id.")
@@ -156,6 +187,8 @@ def export_snapshot(snapshot: Path, out: Path, *, revision: str, sample_size: in
         if missing:
             raise ValueError(f"{len(missing)} expected documents are missing, e.g. {missing[:5]}. "
                              "No questions or relevance labels were silently removed.")
+        progress(f"Export: {source_rows:,} / {total:,} Zeilen gelesen; "
+                 f"{len(written):,} Dokumente geschrieben. Fragen speichern …")
         with (temp / "questions.jsonl").open("w", encoding="utf-8", newline="\n") as stream:
             for q in questions:
                 write_record(stream, q)
@@ -185,8 +218,8 @@ def export_snapshot(snapshot: Path, out: Path, *, revision: str, sample_size: in
             "unanswerable_questions": sum(q["unanswerable"] for q in questions),
             "questions_without_retrieval_labels": sum(not q["has_retrieval_labels"] for q in questions),
             "documents_by_source": dict(sorted(counts.items())),
-            "source_files": {name: file_hash(snapshot / name) for name in (DOCUMENTS, QUESTIONS)},
-            "output_files": {p.name: file_hash(p) for p in sorted(temp.iterdir())},
+            "source_files": {name: file_hash(snapshot / name, progress=progress) for name in (DOCUMENTS, QUESTIONS)},
+            "output_files": {p.name: file_hash(p, progress=progress) for p in sorted(temp.iterdir())},
             "dependencies": {"pyarrow": version("pyarrow"), "huggingface-hub": version("huggingface-hub")},
         }
         (temp / "manifest.json").write_text(
@@ -194,6 +227,8 @@ def export_snapshot(snapshot: Path, out: Path, *, revision: str, sample_size: in
         if out.exists():
             raise FileExistsError(f"Output appeared while exporting: {out}")
         temp.rename(out)
+        progress(f"Export fertig: {len(written):,} Dokumente, {len(questions):,} Fragen "
+                 f"in {time.monotonic() - started:.1f} s. Ausgabe: {out}")
         return manifest
     finally:
         if temp.exists():
@@ -202,7 +237,7 @@ def export_snapshot(snapshot: Path, out: Path, *, revision: str, sample_size: in
 
 def download_benchmark(out: Path, *, revision: str = "main", sample_size: int | None = None,
                        cache_dir: Path | None = None, duplicate_policy: str = "error",
-                       nul_policy: str = "error") -> dict:
+                       nul_policy: str = "error", progress=report_progress) -> dict:
     if out.exists():
         raise FileExistsError(f"Output already exists: {out}")
     if sample_size is not None and sample_size <= 0:
@@ -212,13 +247,16 @@ def download_benchmark(out: Path, *, revision: str = "main", sample_size: int | 
         import pyarrow.parquet  # noqa: F401
     except ImportError as exc:
         raise ValueError("Install the downloader dependencies: uv sync --extra benchmark") from exc
+    progress(f"Download: Dataset-Revision {revision} ermitteln …")
     info = HfApi().dataset_info(DATASET, revision=revision)
     if not info.sha:
         raise ValueError("Hub did not resolve an immutable dataset revision.")
+    progress(f"Download: {info.sha}; Quelldateien laden oder aus dem Cache lesen …")
     path = snapshot_download(
         repo_id=DATASET, repo_type="dataset", revision=info.sha,
         allow_patterns=[DOCUMENTS, QUESTIONS, "README.md"],
         cache_dir=str(cache_dir) if cache_dir else None,
     )
+    progress("Download abgeschlossen. Lokalen Export starten …")
     return export_snapshot(Path(path), out, revision=info.sha, sample_size=sample_size,
-                           duplicate_policy=duplicate_policy, nul_policy=nul_policy)
+                           duplicate_policy=duplicate_policy, nul_policy=nul_policy, progress=progress)

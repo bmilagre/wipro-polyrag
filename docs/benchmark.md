@@ -119,6 +119,24 @@ sie verursacht keinen Fehler wegen doppelter Dokument-IDs.
 Der Ordnername `enterpriserag-pilot` begrenzt die Datenmenge nicht. Ohne
 `--sample-size` wird der vollständige Korpus exportiert.
 
+### Fortschritt nach dem Download
+
+Die Hugging-Face-Anzeige `Download complete` meldet nur das Ende des Downloads.
+Anschliessend liest WIPRO alle Parquet-Dokumente, erstellt JSONL-Dateien und
+berechnet Prüfsummen. Erst `Export fertig` bedeutet, dass dieser Befehl
+abgeschlossen ist. Auch bei einer Stichprobe werden alle Quellzeilen gelesen,
+um die Auswahl zu treffen, ID-Konflikte zu erkennen und Gold-Dokumente zu erhalten.
+
+Der Downloader meldet nun die einzelnen Phasen, die gelesenen Zeilen, die Zahl
+geschriebener Dokumente und den Fortschritt grosser Prüfsummen. Diese Meldungen
+erscheinen auf stderr; die abschliessende JSON-Zusammenfassung bleibt auf stdout.
+Bei grossen Dateien kann auch das erste Lesen eines Parquet-Blocks dauern.
+
+Der ältere Stand zeigte während dieser lokalen Verarbeitung keine Ausgabe.
+Ein stilles Terminal war deshalb allein noch kein Beleg für einen Stillstand.
+Der vollständige lokale Export benötigte beim geprüften Lauf etwa 43 Sekunden;
+andere Hardware, Datenträger oder Virenscanner können die Verarbeitung verlängern.
+
 Fragen der Kategorie `info_not_found` sind als unbeantwortbar markiert. Fragen
 der Kategorie `high_level` haben ebenfalls keine konkreten Dokumentreferenzen,
 sind deshalb aber nicht unbeantwortbar. Beide Gruppen bleiben im Export;

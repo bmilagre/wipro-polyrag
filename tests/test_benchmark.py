@@ -220,3 +220,25 @@ def test_download_command_needs_no_ollama_config(tmp_path,monkeypatch,capsys):
     monkeypatch.setattr("wipro.benchmark.download_benchmark",lambda *args,**kwargs: {"ok":True})
     main()
     assert json.loads(capsys.readouterr().out) == {"ok":True}
+
+
+def test_progress_identifies_export_and_hashing_without_polluting_json(tmp_path,capsys):
+    snapshot=make_snapshot(tmp_path)
+    manifest=export_snapshot(snapshot,tmp_path / "out",revision="pinned")
+    captured=capsys.readouterr()
+    assert captured.out == ""
+    assert "Export: 3 Dokumentzeilen" in captured.err
+    assert "Prüfsumme: corpus.jsonl" in captured.err
+    assert "Export fertig: 3 Dokumente" in captured.err
+    from wipro.cli import emit
+    emit(manifest)
+    assert json.loads(capsys.readouterr().out) == manifest
+
+
+def test_failed_export_does_not_report_completion(tmp_path):
+    snapshot=make_snapshot(tmp_path,documents=[{"doc_id":"noise","content":"Text","title":"T"}])
+    messages=[]
+    with pytest.raises(ValueError,match="expected documents are missing"):
+        export_snapshot(snapshot,tmp_path / "out",revision="pinned",progress=messages.append)
+    assert any(message.startswith("Export:") for message in messages)
+    assert not any(message.startswith("Export fertig:") for message in messages)
