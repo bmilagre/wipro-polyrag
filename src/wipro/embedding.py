@@ -1,6 +1,6 @@
 """Local Ollama client, adapted from public_arm's OllamaEmbedder.
 
-Single-input requests deliberately retain per-input runtime token counts.
+Every input is checked locally; batch responses validate the total token count.
 """
 from dataclasses import dataclass
 import math
@@ -16,6 +16,14 @@ class Embedding:
     vector: list[float]
     token_count: int
     input_sha256: str
+
+
+DEFAULT_BATCH_SIZE = 32
+
+
+def validate_batch_size(batch_size: int) -> None:
+    if type(batch_size) is not int or batch_size <= 0:
+        raise ValueError("batch_size must be a positive integer.")
 
 
 def validate_vector(vector: list, expected_dim: int | None = None) -> None:
@@ -52,31 +60,53 @@ class OllamaEmbedder:
         response.raise_for_status()
         return {"ollama_version": response.json()["version"]}
 
-    def embed(self, text: str, *, query: bool = False) -> Embedding:
-        if not text:
+    def _prepare(self, text: str, *, query: bool) -> tuple[str, int]:
+        if not isinstance(text, str) or not text:
             raise ValueError("Embedding input must not be empty.")
-        self.check_identity()
         formatted = (self.config.query_prefix if query else self.config.document_prefix) + text
         count = len(self.tokenizer.encode(
             formatted, add_special_tokens=self.config.add_special_tokens
         ).ids)
         if count > self.config.model_token_limit:
             raise ValueError(f"Model token limit exceeded: {count} > {self.config.model_token_limit}")
+        return formatted, count
+
+    def _request(self, inputs: list[tuple[str, int]], *, batch: bool) -> list[Embedding]:
+        self.check_identity()
+        texts = [text for text, _ in inputs]
         response = self.client.post("/api/embed", json={
-            "model": self.config.model, "input": formatted, "truncate": False,
+            "model": self.config.model, "input": texts if batch else texts[0], "truncate": False,
         })
         response.raise_for_status()
         data = response.json()
-        if data.get("prompt_eval_count") != count:
+        if data.get("prompt_eval_count") != sum(count for _, count in inputs):
             raise ValueError("Local tokenizer and Ollama token counts differ. Check the exact "
                              "tokenizer revision, special tokens and runtime formatting.")
         vectors = data.get("embeddings", [])
-        if len(vectors) != 1:
+        if not isinstance(vectors, list) or len(vectors) != len(inputs):
             raise ValueError("Ollama returned an unexpected embedding count.")
-        validate_vector(vectors[0], self.dimension)
-        self.dimension = len(vectors[0])
+        dimension = self.dimension
+        for vector in vectors:
+            validate_vector(vector, dimension)
+            if dimension is None:
+                dimension = len(vector)
         self.check_identity()
-        return Embedding(vectors[0], count, text_hash(formatted))
+        self.dimension = dimension
+        return [Embedding(vector, count, text_hash(text))
+                for vector, (text, count) in zip(vectors, inputs, strict=True)]
+
+    def embed(self, text: str, *, query: bool = False) -> Embedding:
+        return self._request([self._prepare(text, query=query)], batch=False)[0]
+
+    def embed_batch(self, texts: list[str], *, batch_size: int = DEFAULT_BATCH_SIZE,
+                    query: bool = False) -> list[Embedding]:
+        validate_batch_size(batch_size)
+        # Validate every input before the first request, including later batches.
+        inputs = [self._prepare(text, query=query) for text in texts]
+        result = []
+        for start in range(0, len(inputs), batch_size):
+            result.extend(self._request(inputs[start:start + batch_size], batch=True))
+        return result
 
     def preflight(self) -> dict:
         runtime = self.check_identity()

@@ -135,6 +135,41 @@ uv run wipro evaluate examples/questions.jsonl
 Die Beispiele sind kleine, eigens erstellte Funktionsproben, kein Benchmark.
 Vor einem echten Benchmark eine separate leere Datenbank verwenden.
 
+### Embeddings in Batches berechnen
+
+`ingest` sendet standardmässig bis zu 32 Chunks eines Dokuments gemeinsam an
+Ollama. Die Dokumente werden weiterhin nacheinander verarbeitet. Ein kurzes
+Dokument mit drei Chunks erzeugt somit einen Batch mit drei Eingaben; Chunks
+verschiedener Dokumente werden nicht zusammengelegt.
+
+```sh
+uv run wipro ingest data/enterpriserag-full/corpus.jsonl --batch-size 32
+```
+
+Bei knappem GPU-Speicher die Grösse reduzieren, beispielsweise auf 8. Mit
+`--batch-size 1` wird je Anfrage ein Chunk verarbeitet. Die Modell-Kontextgrenze
+gilt für jede einzelne Eingabe, nicht für die Summe aller Eingaben im Batch.
+
+Jede vollständige Eingabe wird lokal inklusive Präfixen und Spezialtokens geprüft.
+Ollama erhält immer `truncate: false`. Bei Batchantworten wird die zurückgemeldete
+Tokenzahl mit der Summe der lokalen Tokenzahlen verglichen. Ollama meldet keine
+separate Tokenzahl pro Eingabe zurück. Der Preflight verwendet weiterhin
+Einzelanfragen für die Dokument- und Queryprobe. Anzahl, Reihenfolge und Dimension
+der zurückgegebenen Vektoren werden geprüft und den jeweiligen Chunks zugeordnet.
+
+Die Speicherung bleibt pro Dokument transaktional. Schlägt ein Batch fehl, wird
+dieses Dokument nicht teilweise gespeichert. Für den Wechsel auf Batching:
+einen laufenden Import mit Strg+C beenden, den aktualisierten Code übernehmen
+und denselben Importbefehl mit derselben Datei und Datenbank erneut starten.
+Bereits vollständig importierte Dokumente werden übersprungen. `init-db` oder
+das Löschen der Datenbank sind dafür nicht erforderlich.
+
+Die Batchgrösse ist ein Laufparameter und wird in der abschliessenden
+Importzusammenfassung als `embedding_batch_size` ausgegeben. Sie verändert weder
+die Chunking-/Modellkonfiguration noch deren Kennung. Für Laufzeitvergleiche die
+Batchgrösse und Hardware je Versuch festhalten. Eine Beschleunigung ist noch
+nicht auf einer echten GPU gemessen; sie hängt auch von der Chunkzahl je Dokument ab.
+
 Importformat: eine JSON-Zeile je Dokument, nur folgende Felder:
 
 ```json
@@ -193,8 +228,9 @@ durchgeführt.
 
 - Ein Korpus und eine Konfiguration je Datenbank; ein CLI-Import zur gleichen Zeit.
 - Kein Hintergrunddienst, automatisches Retry oder verteilte Verarbeitung.
-- Die Tokenzählung erfolgt pro Embedding; das reduziert Durchsatz, erlaubt aber
-  die genaue Prüfung jeder Eingabe.
+- Die lokale Tokenlimitprüfung erfolgt pro Eingabe; der Runtime-Abgleich erfolgt
+  bei Batches über die Summe der Tokenzahlen. Es gibt höchstens eine laufende
+  Batchanfrage; Python führt keine parallelen Dokumentimporte aus.
 - Datenbankzugriffe durch die CLI sind konfigurationsgebunden. Direkte manuelle
   SQL-Änderungen müssen separat kontrolliert werden.
 - Keine Migration vorhandener Datenbanken. Das ursprüngliche SQL-Schema wird

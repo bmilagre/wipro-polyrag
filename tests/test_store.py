@@ -42,6 +42,9 @@ class FakeEmbedder:
     def embed(self,text):
         return Embedding([1.0,0.0,0.0],5,text_hash(text))
 
+    def embed_batch(self,texts,*,batch_size):
+        return [self.embed(text) for text in texts]
+
 
 @pytest.mark.integration
 def test_ingestion_retrieval_idempotence_and_source_guards(store):
@@ -73,7 +76,7 @@ def test_ingestion_retrieval_idempotence_and_source_guards(store):
 @pytest.mark.integration
 def test_embedding_failure_does_not_insert_partial_document(store):
     s,manifest = store
-    class FailingEmbedder:
+    class FailingEmbedder(FakeEmbedder):
         def embed(self,text): raise ValueError("model failed")
     with pytest.raises(ValueError):
         s.ingest(Document("failed","hello"),manifest,FailingEmbedder())
@@ -103,7 +106,7 @@ def test_source_metadata_is_saved_and_immutable_on_reimport(store):
 @pytest.mark.integration
 def test_exact_cosine_order_and_no_validity_filter(store):
     s,manifest = store
-    class DirectionEmbedder:
+    class DirectionEmbedder(FakeEmbedder):
         def embed(self,text):
             return Embedding({"same":[1,0,0],"orthogonal":[0,1,0],"opposite":[-1,0,0]}[text],
                              5,text_hash(text))
@@ -117,3 +120,39 @@ def test_exact_cosine_order_and_no_validity_filter(store):
     hits = s.search([1,0,0],manifest)
     assert [hit["doc_id"] for hit in hits] == ["same","orthogonal","opposite"]
     assert [hit["cosine_similarity"] for hit in hits] == pytest.approx([1,0,-1])
+
+
+@pytest.mark.integration
+def test_store_uses_batch_interface_and_idempotent_resume_skips_embeddings(store):
+    s,manifest=store
+    calls=[]
+    class TrackingEmbedder(FakeEmbedder):
+        def embed_batch(self,texts,*,batch_size):
+            calls.append((texts,batch_size))
+            return [Embedding([1.0,float(i+1),0.0],5,text_hash(text))
+                    for i,text in enumerate(texts)]
+    doc=Document("multi"," hello" * 901)
+    assert s.ingest(doc,manifest,TrackingEmbedder(),batch_size=2) == "inserted"
+    assert len(calls) == 1
+    assert len(calls[0][0]) == 3
+    assert calls[0][1] == 2
+    assert s.conn.execute("SELECT count(*) AS n FROM chunks").fetchone()["n"] == 3
+    import json
+    rows=s.conn.execute("SELECT embedding::text AS vector, embedding_input_sha256 FROM chunks "
+                        "ORDER BY chunk_index").fetchall()
+    assert [json.loads(row["vector"]) for row in rows] == [[1,1,0],[1,2,0],[1,3,0]]
+    assert [row["embedding_input_sha256"] for row in rows] == [text_hash(text) for text in calls[0][0]]
+    assert s.ingest(doc,manifest,TrackingEmbedder(),batch_size=1) == "unchanged"
+    assert len(calls) == 1
+
+
+@pytest.mark.integration
+def test_store_rejects_partial_batch_without_inserting_document(store):
+    s,manifest=store
+    class IncompleteEmbedder(FakeEmbedder):
+        def embed_batch(self,texts,*,batch_size):
+            return super().embed_batch(texts[:-1],batch_size=batch_size)
+    with pytest.raises(ValueError,match="count does not match"):
+        s.ingest(Document("multi"," hello" * 901),manifest,IncompleteEmbedder())
+    assert s.conn.execute("SELECT count(*) AS n FROM documents").fetchone()["n"] == 0
+    assert s.conn.execute("SELECT count(*) AS n FROM chunks").fetchone()["n"] == 0

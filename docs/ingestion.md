@@ -45,6 +45,16 @@ Vor dem Vollimport einen Probelauf durchführen, danach **jede** vollständige D
 - Vektorlänge für Queries und Dokumente messen, auf Gleichheit prüfen und als bestätigte Dimension festschreiben.
 - Nur endliche, nichtleere Vektoren mit Norm grösser als null akzeptieren.
 
+Die V1-Implementierung bündelt bis zu 32 Chunks pro Dokument und Ollama-Anfrage;
+die Grösse ist über `ingest --batch-size` einstellbar. Vor der ersten Anfrage
+werden sämtliche Eingaben dieses Dokuments auf das Modelllimit geprüft.
+`truncate: false` bleibt für jeden Batch gesetzt. Ollamas `prompt_eval_count`
+wird mit der Summe der lokal gezählten Tokens des jeweiligen Batches abgeglichen.
+Die pro Chunk gespeicherte `model_token_count` ist weiterhin die lokale
+Tokenzählung der vollständigen Eingabe. Einzelergebnisse werden in Eingabereihenfolge
+zugeordnet und auf Anzahl, Dimension und Werte geprüft. Bei einem Fehler in
+einem späteren Batch wird das Dokument nicht teilweise gespeichert.
+
 Offizielle technische Referenzen, gelesen am 20. Oktober 2026: [EmbeddingGemma-Modellkarte](https://ai.google.dev/gemma/docs/embeddinggemma/model_card), [Ollama Embed API](https://docs.ollama.com/api/embed). Die lokal effektive Dimension bleibt trotz Modellkarte prüfpflichtig.
 
 `model_token_count` speichert die geprüfte vollständige Dokumenteingabe. `embedding_model` enthält Modell plus Revision/Digest, `embedding_config_id` referenziert die vollständige Laufkonfiguration. `embedding_input_sha256` identifiziert die tatsächlich eingebettete Eingabe einschliesslich Zusätzen. Diese Konfiguration gehört in den Experimentnachweis, auch wenn das Paket noch keine Manifestdatei implementiert.

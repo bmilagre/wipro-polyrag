@@ -10,8 +10,8 @@ SHA-256 des erhaltenen Archivs:
 - `src/wipro/chunking.py`: Fensterverfahren aus `backend/app/rag/chunker.py`
   angepasst; exakte Quelltextspannen, Unicode-Grenzen und stabile IDs ergänzt.
 - `src/wipro/embedding.py`: Ollama-Client aus `backend/app/rag/embedder.py`
-  als Grundlage; synchrone Einzelaufrufe für Tokenzählprüfung, Modellbindung und
-  strikte Validierung ergänzt.
+  als Grundlage; Einzel- und Batchaufrufe mit lokaler Tokenlimitprüfung,
+  Runtime-Tokenabgleich, Modellbindung und strikter Validierung ergänzt.
 - `src/wipro/benchmark.py`: Dataset-Mapping und Hash-Stichprobe aus
   `backend/eval/public/fetch_enterpriserag.py` adaptiert. Originaltexte und IDs
   bleiben erhalten; Export als JSONL mit Revision und Dateihashes ergänzt.

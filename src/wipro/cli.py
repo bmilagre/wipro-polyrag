@@ -9,7 +9,7 @@ import httpx
 
 from .config import Config, digest
 from .corpus import read_jsonl
-from .embedding import OllamaEmbedder
+from .embedding import DEFAULT_BATCH_SIZE, OllamaEmbedder, validate_batch_size
 from .evaluation import retrieval_metrics
 from .store import Store
 
@@ -37,11 +37,18 @@ def main():
     init.add_argument("--schema", type=Path, default=Path("database/schema.sql"))
     ingest = sub.add_parser("ingest", help="Import a frozen JSONL corpus, transaction per document")
     ingest.add_argument("corpus", type=Path)
+    ingest.add_argument("--batch-size", type=int, default=DEFAULT_BATCH_SIZE,
+                        help="Maximum chunks per Ollama request within each document (default: 32)")
     search = sub.add_parser("search", help="Return five chunks, no filters or reranker")
     search.add_argument("query")
     evaluate = sub.add_parser("evaluate", help="Evaluate retrieval against document-level labels")
     evaluate.add_argument("questions", type=Path)
     args = parser.parse_args()
+    if args.command == "ingest":
+        try:
+            validate_batch_size(args.batch_size)
+        except ValueError as exc:
+            parser.error(str(exc))
     if args.command == "download-benchmark":
         from .benchmark import download_benchmark
         emit(download_benchmark(args.out, revision=args.revision,
@@ -81,11 +88,12 @@ def main():
             store.begin_corpus(manifest, corpus_hash)
             counts = {"inserted": 0, "unchanged": 0}
             for doc in read_jsonl(args.corpus):
-                counts[store.ingest(doc, manifest, embedder)] += 1
+                counts[store.ingest(doc, manifest, embedder, batch_size=args.batch_size)] += 1
             if file_hash(args.corpus) != corpus_hash:
                 raise ValueError("Corpus changed during import; retrieval remains disabled.")
             store.finish_corpus()
-            emit({**counts, "corpus_sha256": corpus_hash, "ready": True})
+            emit({**counts, "corpus_sha256": corpus_hash, "ready": True,
+                  "embedding_batch_size": args.batch_size})
         elif args.command == "search":
             started = time.perf_counter()
             hits = store.search(embedder.embed(args.query, query=True).vector, manifest)

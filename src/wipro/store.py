@@ -11,7 +11,7 @@ from psycopg.types.json import Jsonb
 from .chunking import chunk_text
 from .config import digest, text_hash
 from .corpus import Document
-from .embedding import validate_vector
+from .embedding import DEFAULT_BATCH_SIZE, validate_batch_size, validate_vector
 
 
 def schema_sql(path: Path, dimension: int) -> str:
@@ -76,7 +76,9 @@ class Store:
     def finish_corpus(self):
         self.conn.execute("UPDATE v1_manifest SET corpus_ready=true")
 
-    def ingest(self, doc: Document, manifest: dict, embedder) -> str:
+    def ingest(self, doc: Document, manifest: dict, embedder, *,
+               batch_size: int = DEFAULT_BATCH_SIZE) -> str:
+        validate_batch_size(batch_size)
         self.verify(manifest)
         config_id = digest(manifest)
         chunks = chunk_text(doc.doc_id, doc.text, digest(manifest["chunking"]))
@@ -96,7 +98,9 @@ class Store:
                 if [r["chunk_id"] for r in ids] != [c.chunk_id for c in chunks]:
                     raise ValueError("Existing document has an incomplete/different chunk set.")
                 return "unchanged"
-            embeddings = [embedder.embed(c.chunk_text) for c in chunks]
+            embeddings = embedder.embed_batch([c.chunk_text for c in chunks], batch_size=batch_size)
+            if len(embeddings) != len(chunks):
+                raise ValueError("Embedding count does not match the document's chunk count.")
             for embedding in embeddings:
                 validate_vector(embedding.vector, manifest["dimension"])
             self.conn.execute("""
