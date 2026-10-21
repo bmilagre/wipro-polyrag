@@ -59,9 +59,14 @@ def question_record(row: dict) -> dict:
     }
 
 
-def export_snapshot(snapshot: Path, out: Path, *, revision: str, sample_size: int | None = None) -> dict:
+def export_snapshot(snapshot: Path, out: Path, *, revision: str, sample_size: int | None = None,
+                    duplicate_policy: str = "error", nul_policy: str = "error") -> dict:
     """Convert a verified Hub snapshot into an atomic, self-describing V1 dataset."""
     import pyarrow.parquet as pq
+    if duplicate_policy not in ("error", "keep-first"):
+        raise ValueError("duplicate_policy must be error or keep-first.")
+    if nul_policy not in ("error", "quarantine"):
+        raise ValueError("nul_policy must be error or quarantine.")
     if sample_size is not None and (type(sample_size) is not int or sample_size <= 0):
         raise ValueError("sample_size must be a positive integer, or omitted for the full corpus.")
     if out.exists():
@@ -78,16 +83,46 @@ def export_snapshot(snapshot: Path, out: Path, *, revision: str, sample_size: in
     out.parent.mkdir(parents=True, exist_ok=True)
     temp = Path(tempfile.mkdtemp(prefix=".enterpriserag-", dir=out.parent))
     try:
-        seen, written = set(), set()
+        seen, written = {}, set()
+        source_rows = 0
+        duplicate_rows = 0
+        conflicting_rows = 0
+        conflicting_ids = set()
+        quarantined = set()
         counts = Counter()
-        with (temp / "corpus.jsonl").open("w", encoding="utf-8", newline="\n") as corpus:
+        with (temp / "corpus.jsonl").open("w", encoding="utf-8", newline="\n") as corpus, \
+             (temp / "duplicate-conflicts.jsonl").open("w", encoding="utf-8", newline="\n") as conflicts, \
+             (temp / "quarantined-documents.jsonl").open("w", encoding="utf-8", newline="\n") as quarantine:
             for row in parquet_rows(snapshot / DOCUMENTS):
+                source_rows += 1
                 doc_id = row.get("doc_id")
                 if not isinstance(doc_id, str) or not doc_id:
                     raise ValueError("Document has no original string doc_id.")
+                fingerprint = sha256(json.dumps(row, ensure_ascii=False, sort_keys=True,
+                                               separators=(",", ":"), allow_nan=False).encode()).digest()
                 if doc_id in seen:
-                    raise ValueError(f"Duplicate source document ID: {doc_id}")
-                seen.add(doc_id)
+                    if seen[doc_id][0] != fingerprint:
+                        if duplicate_policy == "error":
+                            raise ValueError(f"Conflicting source document ID: {doc_id}; "
+                                             "the same ID has different text, title or metadata. "
+                                             "Inspect the source or explicitly use "
+                                             "--duplicate-policy keep-first to keep the first row "
+                                             "and record other variants in duplicate-conflicts.jsonl.")
+                        conflicting_rows += 1
+                        conflicting_ids.add(doc_id)
+                        write_record(conflicts, {
+                            "doc_id": doc_id, "kept_source_row": seen[doc_id][1],
+                            "kept_record_sha256": seen[doc_id][0].hex(),
+                            "excluded_source_row": source_rows,
+                            "excluded_record_sha256": fingerprint.hex(),
+                            "selected_for_export": doc_id in written,
+                            "is_gold_document": doc_id in gold,
+                            "excluded_record": row,
+                        })
+                        continue
+                    duplicate_rows += 1
+                    continue
+                seen[doc_id] = (fingerprint, source_rows)
                 if doc_id not in gold and not keep_document(doc_id, rate):
                     continue
                 content = row.get("content")
@@ -100,11 +135,22 @@ def export_snapshot(snapshot: Path, out: Path, *, revision: str, sample_size: in
                     "source_uri": f"hf://datasets/{DATASET}@{revision}/{DOCUMENTS}",
                     "source_metadata": metadata,
                 }
+                if isinstance(content, str) and "\0" in content:
+                    if nul_policy == "error":
+                        raise ValueError(f"Source document {doc_id} contains NUL characters. "
+                                         "PostgreSQL text cannot store them. Explicitly use "
+                                         "--nul-policy quarantine to preserve the original "
+                                         "in quarantined-documents.jsonl and exclude it from retrieval.")
+                    quarantined.add(doc_id)
+                    write_record(quarantine, {"doc_id": doc_id, "source_row": source_rows,
+                                              "reason": "NUL in original content",
+                                              "source_record": row})
+                    continue
                 Document(**record)
                 write_record(corpus, record)
                 written.add(doc_id)
                 counts[str(row.get("source_type", "unknown"))] += 1
-        if len(seen) != total:
+        if source_rows != total:
             raise ValueError("Read row count differs from the Parquet metadata.")
         missing = sorted(gold - written)
         if missing:
@@ -120,11 +166,21 @@ def export_snapshot(snapshot: Path, out: Path, *, revision: str, sample_size: in
             shutil.copy2(snapshot / "README.md", temp / "dataset-card.md")
         manifest = {
             "dataset": DATASET, "revision": revision, "split": "test",
-            "exporter": "wipro-enterpriserag-v1",
+            "exporter": "wipro-enterpriserag-v2",
             "sampling": {"method": "blake2b-64-threshold-plus-all-gold",
                          "requested_sample_size": sample_size, "rate": rate,
-                         "full_corpus": rate == 1},
+                         "full_corpus": rate == 1 and conflicting_rows == 0 and not quarantined,
+                         "full_unique_id_selection": rate == 1},
             "source_documents": total, "exported_documents": len(written),
+            "source_unique_documents": len(seen),
+            "identical_duplicate_rows": duplicate_rows,
+            "duplicate_policy": duplicate_policy,
+            "identical_duplicate_policy": "collapse",
+            "conflicting_duplicate_rows": conflicting_rows,
+            "conflicting_document_ids": len(conflicting_ids),
+            "conflicting_gold_document_ids": len(conflicting_ids & gold),
+            "nul_policy": nul_policy,
+            "quarantined_documents": len(quarantined),
             "questions": len(questions), "gold_documents": len(gold),
             "unanswerable_questions": sum(q["unanswerable"] for q in questions),
             "questions_without_retrieval_labels": sum(not q["has_retrieval_labels"] for q in questions),
@@ -145,7 +201,8 @@ def export_snapshot(snapshot: Path, out: Path, *, revision: str, sample_size: in
 
 
 def download_benchmark(out: Path, *, revision: str = "main", sample_size: int | None = None,
-                       cache_dir: Path | None = None) -> dict:
+                       cache_dir: Path | None = None, duplicate_policy: str = "error",
+                       nul_policy: str = "error") -> dict:
     if out.exists():
         raise FileExistsError(f"Output already exists: {out}")
     if sample_size is not None and sample_size <= 0:
@@ -163,4 +220,5 @@ def download_benchmark(out: Path, *, revision: str = "main", sample_size: int | 
         allow_patterns=[DOCUMENTS, QUESTIONS, "README.md"],
         cache_dir=str(cache_dir) if cache_dir else None,
     )
-    return export_snapshot(Path(path), out, revision=info.sha, sample_size=sample_size)
+    return export_snapshot(Path(path), out, revision=info.sha, sample_size=sample_size,
+                           duplicate_policy=duplicate_policy, nul_policy=nul_policy)

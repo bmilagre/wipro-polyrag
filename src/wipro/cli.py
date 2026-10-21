@@ -27,6 +27,10 @@ def main():
     fetch.add_argument("--revision", default="main", help="Hub revision, resolved to an immutable commit")
     fetch.add_argument("--sample-size", type=int, help="Approximate distractor sample plus all gold documents")
     fetch.add_argument("--cache-dir", type=Path)
+    fetch.add_argument("--duplicate-policy", choices=["error", "keep-first"], default="error",
+                       help="Conflicting IDs: fail (default) or retain the first row and report others")
+    fetch.add_argument("--nul-policy", choices=["error", "quarantine"], default="error",
+                       help="NUL text: fail (default) or preserve separately and exclude from retrieval")
     sub.add_parser("inspect-model", help="Read installed local Ollama model names/digests")
     sub.add_parser("preflight", help="Verify tokenizer, model digest, limits and vector dimension")
     init = sub.add_parser("init-db", help="Create schema in a fresh database")
@@ -41,7 +45,8 @@ def main():
     if args.command == "download-benchmark":
         from .benchmark import download_benchmark
         emit(download_benchmark(args.out, revision=args.revision,
-                                sample_size=args.sample_size, cache_dir=args.cache_dir))
+                                sample_size=args.sample_size, cache_dir=args.cache_dir,
+                                duplicate_policy=args.duplicate_policy, nul_policy=args.nul_policy))
         return
     if args.command == "inspect-model":
         with httpx.Client(timeout=10, trust_env=False) as client:

@@ -77,11 +77,108 @@ def test_missing_gold_fails_atomically(tmp_path):
     assert not list(tmp_path.glob(".enterpriserag-*"))
 
 
-def test_duplicate_document_is_not_silently_overwritten(tmp_path):
-    doc = {"doc_id":"gold","title":"Title","content":"text"}
-    snapshot = make_snapshot(tmp_path,documents=[doc,doc])
-    with pytest.raises(ValueError,match="Duplicate source"):
-        export_snapshot(snapshot,tmp_path / "out",revision="pinned")
+def test_identical_duplicate_is_exported_once_and_reported(tmp_path):
+    snapshot = make_snapshot(tmp_path)
+    rows = list(pq.ParquetFile(snapshot / DOCUMENTS).read().to_pylist())
+    pq.write_table(pa.Table.from_pylist(rows + [dict(rows[0])]), snapshot / DOCUMENTS)
+    out = tmp_path / "out"
+    manifest = export_snapshot(snapshot,out,revision="pinned")
+    assert [d.doc_id for d in read_jsonl(out / "corpus.jsonl")] == ["gold","second","noise"]
+    assert manifest["source_documents"] == 4
+    assert manifest["source_unique_documents"] == 3
+    assert manifest["identical_duplicate_rows"] == 1
+    assert manifest["exported_documents"] == 3
+    assert sum(manifest["documents_by_source"].values()) == 3
+    assert manifest["gold_documents"] == 2
+
+
+@pytest.mark.parametrize("field,value", [("content","changed text"),("title","changed title"),
+                                        ("source_type","different source")])
+def test_conflicting_duplicate_is_rejected_atomically(tmp_path,field,value):
+    doc = {"doc_id":"gold","title":"Title","content":"text","source_type":"gmail"}
+    snapshot = make_snapshot(tmp_path,documents=[doc,{**doc,field:value}])
+    out = tmp_path / "out"
+    with pytest.raises(ValueError,match="Conflicting source document ID: gold"):
+        export_snapshot(snapshot,out,revision="pinned")
+    assert not out.exists()
+    assert not list(tmp_path.glob(".enterpriserag-*"))
+
+
+def test_conflicting_duplicates_are_checked_outside_sample(tmp_path,monkeypatch):
+    rows = [
+        {"doc_id":"noise","content":"first","title":"T"},
+        {"doc_id":"noise","content":"different","title":"T"},
+    ]
+    snapshot = make_snapshot(tmp_path,documents=rows)
+    monkeypatch.setattr("wipro.benchmark.keep_document",lambda *args:False)
+    with pytest.raises(ValueError,match="Conflicting source document ID"):
+        export_snapshot(snapshot,tmp_path / "out",revision="pinned",sample_size=1)
+
+
+def test_explicit_keep_first_preserves_original_and_audits_conflicting_variant(tmp_path):
+    snapshot = make_snapshot(tmp_path)
+    rows = list(pq.ParquetFile(snapshot / DOCUMENTS).read().to_pylist())
+    conflicting = {**rows[0],"content":"Different original text", "source_type":"google_drive"}
+    pq.write_table(pa.Table.from_pylist(rows + [conflicting,dict(rows[0])]),snapshot / DOCUMENTS)
+    out = tmp_path / "out"
+    manifest = export_snapshot(snapshot,out,revision="pinned",duplicate_policy="keep-first")
+    docs = list(read_jsonl(out / "corpus.jsonl"))
+    assert docs[0].text == rows[0]["content"]
+    assert docs[0].source_metadata["source_type"] == "gmail"
+    assert len(docs) == 3
+    assert manifest["source_documents"] == 5
+    assert manifest["source_unique_documents"] == 3
+    assert manifest["identical_duplicate_rows"] == 1
+    assert manifest["conflicting_duplicate_rows"] == 1
+    assert manifest["conflicting_document_ids"] == 1
+    assert manifest["sampling"]["full_corpus"] is False
+    assert manifest["sampling"]["full_unique_id_selection"] is True
+    reports = [json.loads(line) for line in (out / "duplicate-conflicts.jsonl").read_text().splitlines()]
+    assert reports[0]["excluded_record"] == conflicting
+    assert reports[0]["kept_source_row"] == 1
+    assert reports[0]["excluded_source_row"] == 4
+    assert reports[0]["selected_for_export"] is True
+    assert reports[0]["is_gold_document"] is True
+    assert manifest["conflicting_gold_document_ids"] == 1
+
+
+def test_conflict_report_marks_ids_excluded_from_sample(tmp_path,monkeypatch):
+    snapshot = make_snapshot(tmp_path)
+    rows = list(pq.ParquetFile(snapshot / DOCUMENTS).read().to_pylist())
+    pq.write_table(pa.Table.from_pylist(rows + [{**rows[-1],"content":"Conflict"}]),snapshot / DOCUMENTS)
+    monkeypatch.setattr("wipro.benchmark.keep_document",lambda *args:False)
+    out = tmp_path / "out"
+    export_snapshot(snapshot,out,revision="pinned",sample_size=1,duplicate_policy="keep-first")
+    report=json.loads((out / "duplicate-conflicts.jsonl").read_text())
+    assert report["selected_for_export"] is False
+    assert {doc.doc_id for doc in read_jsonl(out / "corpus.jsonl")} == {"gold","second"}
+
+
+def test_nul_text_is_not_modified_or_silently_dropped(tmp_path):
+    snapshot = make_snapshot(tmp_path)
+    rows = list(pq.ParquetFile(snapshot / DOCUMENTS).read().to_pylist())
+    rows[-1]["content"] = "Original\0text"
+    pq.write_table(pa.Table.from_pylist(rows),snapshot / DOCUMENTS)
+    with pytest.raises(ValueError,match="contains NUL"):
+        export_snapshot(snapshot,tmp_path / "strict",revision="pinned")
+    out = tmp_path / "quarantine"
+    manifest = export_snapshot(snapshot,out,revision="pinned",nul_policy="quarantine")
+    assert {d.doc_id for d in read_jsonl(out / "corpus.jsonl")} == {"gold","second"}
+    excluded=json.loads((out / "quarantined-documents.jsonl").read_text())
+    assert excluded["source_record"] == rows[-1]
+    assert manifest["quarantined_documents"] == 1
+    assert manifest["sampling"]["full_corpus"] is False
+
+
+def test_quarantining_gold_document_still_blocks_export(tmp_path):
+    snapshot=make_snapshot(tmp_path)
+    rows = list(pq.ParquetFile(snapshot / DOCUMENTS).read().to_pylist())
+    rows[0]["content"] = "Gold\0text"
+    pq.write_table(pa.Table.from_pylist(rows),snapshot / DOCUMENTS)
+    out=tmp_path / "out"
+    with pytest.raises(ValueError,match="expected documents are missing"):
+        export_snapshot(snapshot,out,revision="pinned",nul_policy="quarantine")
+    assert not out.exists()
 
 
 def test_question_ids_are_preserved_not_coerced():

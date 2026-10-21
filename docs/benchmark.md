@@ -51,6 +51,38 @@ Ohne `--revision` wird `main` aufgelöst und die resultierende Commit-ID im
 Manifest gespeichert. `--cache-dir data/hf-cache` setzt bei Bedarf einen eigenen
 Cachepfad. Einen bestehenden Ausgabeordner überschreibt der Downloader nicht.
 
+### Bekannte Datenfehler: doppelte IDs und NUL-Zeichen
+
+Der geprüfte Datensatz enthält auch unterschiedliche Dokumente mit derselben ID.
+Standardmässig bricht der Export dabei ab. Für einen ausdrücklich bereinigten
+Experimentbestand kann folgende Auswahlregel verwendet werden:
+
+```sh
+uv run wipro download-benchmark --out data/enterpriserag-pilot --sample-size 5000 \
+  --duplicate-policy keep-first --nul-policy quarantine
+```
+
+`--duplicate-policy keep-first` übernimmt pro ID die erste Zeile der festgelegten
+Datensatzrevision unverändert. Weitere abweichende Zeilen mit dieser ID werden
+einschliesslich Originaltext in `duplicate-conflicts.jsonl` dokumentiert. Die
+Reihenfolge ist eine technische Auswahlregel, kein Nachweis fachlicher Gültigkeit.
+`is_gold_document` kennzeichnet Konflikte mit Relevanzreferenzen; deren Bedeutung
+muss vor einer Evaluation geprüft werden.
+
+PostgreSQL kann NUL-Zeichen in Textfeldern nicht speichern. `--nul-policy quarantine`
+legt betroffene Originaldatensätze in `quarantined-documents.jsonl` ab und nimmt
+sie nicht in den Retrievalbestand auf. Es werden keine Zeichen aus Originaltexten
+entfernt. Fehlt dadurch eine von einer Frage referenzierte Quelle, bricht der Export
+weiterhin ab. Die Quelldateien im Cache bleiben unverändert.
+
+Das Manifest protokolliert beide Regeln und die betroffenen Mengen. Ein so
+veränderter Bestand wird nicht als unveränderter Vollkorpus ausgewiesen. Für den
+Vergleich V1/V2/V3 müssen alle Varianten denselben exportierten Bestand nutzen.
+
+Ohne `--sample-size 5000` wird dieselbe Bereinigung auf sämtliche eindeutigen IDs
+angewendet. Die Beispiele ohne Bereinigungsoptionen oben zeigen den strikten
+Modus und können beim vorhandenen Datenfehler abbrechen.
+
 ## Ausgabedateien
 
 | Datei | Inhalt |
@@ -60,6 +92,8 @@ Cachepfad. Einen bestehenden Ausgabeordner überschreibt der Downloader nicht.
 | `questions.raw.jsonl` | Vollständige ursprüngliche Fragenzeilen |
 | `dataset-card.md` | Beschreibung und Lizenzangaben des Datensatzes |
 | `manifest.json` | Revision, Auswahlregel, Mengen, Dateihashes und Bibliotheksversionen |
+| `duplicate-conflicts.jsonl` | Weitere Originalvarianten bei ID-Konflikten, Auswahl und Goldstatus |
+| `quarantined-documents.jsonl` | Originaldatensätze mit nicht speicherbarem NUL-Text |
 
 `content` wird unverändert nach `text` abgebildet. Titel werden separat gespeichert.
 Auch E-Mails bleiben unverändert; es gibt keine EML-Konvertierung, Headertrennung
@@ -68,8 +102,22 @@ als `source_metadata` erhalten. V1 verwendet sie nicht zum Filtern oder Ranken.
 
 Fragen mit mehreren Referenzen behalten alle Referenzen. Fehlt ein referenziertes
 Dokument, bricht der Export ab, statt Relevanzlabels oder Fragen zu entfernen.
-Leere Dokumenttexte bleiben erhalten. Ungültige IDs, doppelte IDs oder nicht
-speicherbare Texte werden sichtbar zurückgewiesen.
+Leere Dokumenttexte bleiben erhalten. Wiederholt die Quelle dieselbe ID mit
+vollständig identischem Text, Titel und Metadaten, wird das Dokument einmal
+exportiert. Das Manifest zählt solche Zeilen als `identical_duplicate_rows`
+und enthält die Zahl eindeutiger IDs unter `source_unique_documents`.
+`source_documents` bezeichnet weiterhin sämtliche Quellzeilen einschliesslich
+Dubletten. Unterschiedliche Inhalte unter derselben ID werden auch ausserhalb
+einer Stichprobe ohne ausdrückliche Auswahlregel mit `Conflicting source document ID` zurückgewiesen.
+Ungültige IDs und nicht speicherbare Texte führen ebenfalls zum Abbruch.
+
+Nach einem Exportfehler kann derselbe Downloadbefehl erneut ausgeführt werden.
+Bereits vollständig im Hugging-Face-Cache vorhandene Dateien werden wiederverwendet.
+Die Windows-Warnung zu fehlenden Symlinks betrifft den Speicherbedarf des Caches;
+sie verursacht keinen Fehler wegen doppelter Dokument-IDs.
+
+Der Ordnername `enterpriserag-pilot` begrenzt die Datenmenge nicht. Ohne
+`--sample-size` wird der vollständige Korpus exportiert.
 
 Fragen der Kategorie `info_not_found` sind als unbeantwortbar markiert. Fragen
 der Kategorie `high_level` haben ebenfalls keine konkreten Dokumentreferenzen,
@@ -110,5 +158,12 @@ in [NOTICE.md](../NOTICE.md). Die alte Anpassung an Vespa-Verzeichnisse wird nic
 Am 20. Oktober 2026 wurden die öffentlichen Hub-Metadaten, die Dataset-Beschreibung
 und die echte Tabelle mit 500 Fragen geprüft. Der Export wird mit kleinen
 Parquet-Testdaten auf Texttreue, Mehrfachreferenzen, Stichprobenauswahl und
-Fehlerbehandlung getestet. Der vollständige Dokumentdownload und ein echter
-Embeddinglauf wurden noch nicht ausgeführt.
+Fehlerbehandlung getestet.
+
+Am 21. Oktober 2026 wurde auch der vollständige Dokumentexport der Revision
+`69916e31c68aa5963c00248fd7f0bc12d04fd235` mit `keep-first` und `quarantine`
+geprüft: 511'962 Quellzeilen, 511'958 eindeutige IDs, vier widersprüchliche
+ID-Dubletten und 37 wegen NUL-Text ausgeschlossene Dokumente. Exportiert wurden
+511'921 Dokumente und sämtliche 500 Fragen. Einer der vier ID-Konflikte betrifft
+eine Gold-ID; diese Quelle ist vor der Bewertung der zugehörigen Fragen zu prüfen.
+Ein echter Embeddinglauf wurde damit noch nicht durchgeführt.
