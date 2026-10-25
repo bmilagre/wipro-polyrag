@@ -16,7 +16,7 @@ Falls Rohdateien zuerst OCR/Text-Extraktion benötigen, sind Rohdatei und Hash s
 
 SHA-256 wird über UTF-8 des gespeicherten Originaltexts berechnet. Der Import prüft den Hash selbst; das SQL-Schema prüft nur sein Format. PostgreSQL-Text kann unter anderem kein NUL-Zeichen speichern. Solche Fälle werden mit Fehlerbericht zurückgewiesen, nicht still verändert.
 
-Abgeleitete Informationen gehören nach `source_metadata`, `attributes` oder `extraction_candidates`. Originale Rohdateien bleiben ausserhalb dieses Schemas erhalten.
+`source_metadata` bewahrt unveränderte Quellmetadaten. Abgeleitete Attribute und prüfpflichtige Extraktionen gehören nach `attributes` beziehungsweise `extraction_candidates`; bestätigte Graphbeziehungen werden in Apache AGE gespeichert. Originale Rohdateien bleiben ausserhalb dieses Schemas erhalten.
 
 ## 3. Deterministisches Chunking
 
@@ -29,7 +29,7 @@ Abgeleitete Informationen gehören nach `source_metadata`, `attributes` oder `ex
 
 `token_start`/`token_end` bezeichnen das nominelle Fenster in der Gesamttokenisierung. `chunk_token_count` misst den tatsächlichen Chunk bei erneuter Tokenisierung. Die Differenz ist bei angepassten Grenzen zulässig. `chunk_index` beginnt bei 0.
 
-Vorgeschlagene stabile `chunk_id`: SHA-256 einer kanonisch serialisierten Liste aus `doc_id`, Originaltext-Hash, Chunking-Konfigurationskennung, Chunk-Index und Zeichenpositionen. Keine mehrdeutige Stringverkettung verwenden. Das SQL-Schema prüft Eindeutigkeit, aber erzeugt diese ID nicht.
+Die implementierte stabile `chunk_id` entsteht als SHA-256 einer kanonisch serialisierten Liste aus `doc_id`, Originaltext-Hash, Chunking-Konfigurationskennung, Chunk-Index und Zeichenpositionen. Keine mehrdeutige Stringverkettung verwenden. Das SQL-Schema prüft Eindeutigkeit, aber erzeugt diese ID nicht.
 
 ## 4. Embedding und Tokenizer-Limitprüfung
 
@@ -61,11 +61,11 @@ einem späteren Batch wird das Dokument nicht teilweise gespeichert.
 
 Offizielle technische Referenzen, gelesen am 20. Oktober 2026: [EmbeddingGemma-Modellkarte](https://ai.google.dev/gemma/docs/embeddinggemma/model_card), [Ollama Embed API](https://docs.ollama.com/api/embed). Die lokal effektive Dimension bleibt trotz Modellkarte prüfpflichtig.
 
-`model_token_count` speichert die geprüfte vollständige Dokumenteingabe. `embedding_model` enthält Modell plus Revision/Digest, `embedding_config_id` referenziert die vollständige Laufkonfiguration. `embedding_input_sha256` identifiziert die tatsächlich eingebettete Eingabe einschliesslich Zusätzen. Diese Konfiguration gehört in den Experimentnachweis, auch wenn das Paket noch keine Manifestdatei implementiert.
+`model_token_count` speichert die geprüfte vollständige Dokumenteingabe. `embedding_model` enthält Modell plus Revision/Digest, `embedding_config_id` referenziert die vollständige Laufkonfiguration. `embedding_input_sha256` identifiziert die tatsächlich eingebettete Eingabe einschliesslich Zusätzen. Diese Konfiguration gehört in den Experimentnachweis; V1 bindet sie bereits über das Datenbankmanifest.
 
-## 5. Dokumentattribute und GLiNER-Kandidaten
+## 5. GLiNER/GLiNER2 für Entitäten und Attribute, GLiREL für Relationen
 
-Titel aus dem Benchmark direkt übernehmen. Zunächst Kandidaten für Eigenkennung, Version, Gültigkeitsbeginn/-ende und Vorgängerverweise extrahieren. Das konkrete GLiNER-/GLiNER2-Modell ist noch auszuwählen.
+Titel aus dem Benchmark direkt übernehmen. Zunächst Kandidaten für Eigenkennung, Version, Gültigkeitsbeginn/-ende und Vorgängerverweise extrahieren. Festgelegt sind GLiNER v2.5 beziehungsweise GLiNER2 für Entitäten/Dokumentattribute und GLiREL für Relationen. Konkrete Checkpoints, Revisionen, Labels und Schwellen werden auf Entwicklungsdaten festgeschrieben. Ein SLM wird ausschliesslich als Vergleich für TF1 auf einer geeigneten manuell annotierten Stichprobe eingesetzt.
 
 Beispielstruktur eines Kandidaten (Werte sind illustrativ):
 
@@ -102,7 +102,13 @@ und (valid_to fehlt oder t < valid_to)
 
 Gültigkeit ist nicht mit Importzeit oder „höchste Versionsnummer“ gleichzusetzen. Mehrere gleichzeitig gültige Versionen und widersprüchliche Nachfolgeverweise sind gesonderte Prüffälle.
 
-Eine Zusammenführung über `logical_doc_id` erfordert identische fachliche Dokumentfamilie und belegte Versionsbeziehung. Keine automatische Gruppierung allein wegen ähnlichem Titel. Änderung mit alter/neuer Gruppe und Evidenz in `attributes` protokollieren. Der spätere KG übernimmt nur bestätigte Beziehungen mit Quellenreferenz.
+Eine Zusammenführung über `logical_doc_id` erfordert identische fachliche Dokumentfamilie und belegte Versionsbeziehung. Keine automatische Gruppierung allein wegen ähnlichem Titel. Änderung mit alter/neuer Gruppe und Evidenz in `attributes` protokollieren. Apache AGE übernimmt nur bestätigte Beziehungen mit Quellenreferenz. Eine neue Dokumentversion erhält eine eigene `doc_id` und eigene Chunks; vorhandene Texte/IDs werden nicht überschrieben. Die Familienzuordnung über `logical_doc_id` ersetzt weder Versionsidentität noch Ground Truth.
+
+`documents` und `chunks` bleiben erhalten. JSONB hält strukturierte Attribute und deren Evidenz/Normalisierung; `document_version`, `valid_from`, `valid_to` und `validity_status` sind synchron gepflegte typisierte Projektionen. Das genaue JSONB-Feldschema und die Konsistenzprüfung sind vor V3 festzulegen. Die bestehende DDL erzwingt diese fachliche Übereinstimmung noch nicht.
+
+Apache AGE ist der physische Speicher für Dokument-/Entitätsknoten und deren Beziehungen. Es sind keine parallelen relationalen Knoten-/Kantentabellen vorgesehen. Beziehungen speichern Belegverweise auf `doc_id` und `chunk_id`, Extraktionsverfahren und Prüfstatus. Vor Freigabe müssen diese Verweise auf vorhandene Text-Chunks auflösbar sein; AGE-interne IDs ersetzen die Quellen-IDs nicht.
+
+GLiREL erhält die erkannten Entitäten; anschliessend werden Entitäten, Relationen und Zeitangaben normalisiert und geprüft. Für V3 sind synchronisierte Updates von Attributen und AGE sowie eine Prüfung auf verwaiste Belegverweise zu implementieren. Der bestehende V1-Import implementiert diese Schritte noch nicht.
 
 ## 7. Transaktion und Abnahme
 

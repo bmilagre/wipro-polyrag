@@ -16,6 +16,10 @@ Hugging Face → Downloader → corpus.jsonl → Loader → PostgreSQL/pgvector
                          ↘ questions.jsonl → Retrieval-Evaluation
 ```
 
+## Vergleichsdesign
+
+V1: reine Vektorsuche mit pgvector als Hauptbaseline. V2: BM25 + Vektorsuche mit RRF als ergänzende starke Baseline. V3: strukturierte Dokumentattribute aus JSONB + Apache AGE + Vektorsuche als untersuchter Ansatz. Der primäre wissenschaftliche Vergleich ist V1 vs V3; V2 wird ergänzend ausgewertet. Alle Varianten verwenden denselben eingefrorenen Korpus, dieselben Chunks und Testfragen und liefern Text-Chunks mit stabilen `doc_id`/`chunk_id`. V1/V2 verwenden keine strukturierten Zeit-/Attributfilter oder Graphbeziehungen. Für TF1 wird eine geeignete manuell annotierte Stichprobe aus diesem Bestand separat festgelegt; sie vergleicht GLiNER v2.5 beziehungsweise GLiNER2 plus GLiREL mit einem SLM. Zeitliche Zusatzfälle werden getrennt ausgewiesen; siehe [Evaluation](evaluation.md).
+
 ## Download
 
 ```sh
@@ -191,7 +195,7 @@ Ein identischer Lauf kann nach einem Fehler wiederholt werden. Erfolgreich
 importierte Dokumente werden geprüft und übersprungen.
 
 Der Loader validiert JSONL zeilenweise in einem ersten Durchlauf und importiert
-in einem zweiten. Er hält nur die ID-Menge sowie jeweils ein Dokument im Speicher.
+in einem zweiten. Er hält die ID-Menge und eine begrenzte Gruppe vorbereiteter Dokumente im Speicher.
 Hashes vor und nach der Verarbeitung erkennen Änderungen der Eingabedatei;
 bei Fehlern bleibt der Bestand für Retrieval gesperrt. Während eines Imports darf
 die Quelldatei nicht verändert werden.

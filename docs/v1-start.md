@@ -19,6 +19,10 @@ implementiert. Das lokale Antwortmodell und sein Kontextbudget sind noch offen.
 Die erste V1-Stufe liefert Quellen und Textausschnitte als überprüfbare Grundlage.
 V2/BM25 und V3/KG sind nicht Teil dieses Implementierungsstands.
 
+V1: reine Vektorsuche mit pgvector als Hauptbaseline. V2: BM25 + Vektorsuche mit RRF als ergänzende starke Baseline. V3: strukturierte Dokumentattribute aus JSONB + Apache AGE + Vektorsuche als untersuchter Ansatz. Der primäre wissenschaftliche Vergleich ist V1 vs V3; V2 wird ergänzend ausgewertet. Alle Varianten liefern Text-Chunks als Kontext. Die V1-CLI unten implementiert ausschliesslich die Hauptbaseline; sie führt weder BM25/RRF noch Attributfilter oder Graphtraversierung aus.
+
+Die geplante Erweiterung behält `documents`/`chunks`, unveränderte `doc_id` und stabile `chunk_id` bei. Versionen werden separat gespeichert und über belegte `logical_doc_id`-Gruppen verbunden. Für V3 folgen JSONB-Attribute aus GLiNER v2.5 beziehungsweise GLiNER2 sowie Relationen aus GLiREL in Apache AGE. Der SLM-Vergleich gehört zur TF1-Evaluation. Details: [Ingestion](ingestion.md) und [Evaluation](evaluation.md).
+
 ## 1. Python und Datenbank
 
 Im Projektordner, mit Python >= 3.11 und `uv`:

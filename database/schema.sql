@@ -1,4 +1,4 @@
--- WIPRO, Stand 2026-10-20.
+-- WIPRO, Konzeptstand 2026-10-21.
 -- V1: gerenderte DDL gegen PostgreSQL 18.4 / pgvector-Image 0.8.2 getestet.
 -- Bevorzugter Einstieg: wipro init-db (inklusive Experimentmanifest).
 -- Ausführen mit psql in einer leeren Datenbank mit installiertem pgvector:
@@ -6,6 +6,15 @@
 -- Dimension zuerst am tatsächlich eingesetzten lokalen Modell bestätigen.
 -- Pro Datenbank genau ein Korpusstand und eine Embedding-/Chunking-Konfiguration.
 -- Keine Migration, keine BM25-/AGE-Installation, kein ANN-Index.
+-- V1: pgvector-Hauptbaseline. V2: BM25 + pgvector mit RRF, ergänzend.
+-- V3: JSONB + Apache AGE zur Kandidatenauswahl, danach pgvector; primär V1 vs V3.
+-- Alle Varianten liefern Text-Chunks mit doc_id/chunk_id.
+-- Ziel: AGE als physischer KG-Speicher, keine parallelen relationalen Graphtabellen.
+-- AGE-Knoten/Kanten verweisen auf documents.doc_id und Beleg-Chunks.chunk_id.
+-- Diese Referenzprüfung und AGE-Synchronisierung sind noch zu implementieren.
+-- Neue Versionen: eigene doc_id/Chunks; logical_doc_id gruppiert belegte Familien.
+-- JSONB enthält Attribute/Evidenz; die typisierten Versions-/Gültigkeitsfelder
+-- sind konsistent zu pflegende Projektionen. Diese Konsistenz ist Anwendungspflicht.
 
 \set ON_ERROR_STOP on
 \if :{?embedding_dim}
@@ -64,7 +73,7 @@ COMMENT ON COLUMN documents.original_text IS
 COMMENT ON COLUMN documents.valid_to IS
     'Exklusive Grenze nach dokumentierter Normalisierung; NULL allein beweist keine Gültigkeit.';
 COMMENT ON COLUMN documents.extraction_candidates IS
-    'GLiNER/andere Kandidaten inkl. Evidenz, Offsets, Modell, Score, Status und Prüfung.';
+    'GLiNER v2.5/GLiNER2- und GLiREL-Kandidaten inkl. Evidenz, doc_id/chunk_id, Offsets, Modell, Score, Status und Prüfung; SLM separat für TF1.';
 
 CREATE TABLE chunks (
     chunk_id                text PRIMARY KEY CHECK (length(chunk_id) > 0),

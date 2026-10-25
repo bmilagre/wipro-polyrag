@@ -2,7 +2,7 @@
 
 Projektteam: Cyrill Ettlin und Bruno Ricardo Milagre
 
-Stand: 20. Oktober 2026 · V1-Import- und Retrievalkern implementiert
+Stand: 21. Oktober 2026 · V1-Import- und Retrievalkern implementiert
 
 ## Umsetzung V1
 
@@ -35,6 +35,10 @@ Das Projekt untersucht, wie strukturierte Dokumentinformationen, Vektorsuche und
 4. **`Zeitplan.xlsx`**, lokale Kopie im Downloads-Verzeichnis, Blatt `Tabelle1`, wurde gelesen. Die Gleichheit mit dem früheren Upload ist nicht durch einen Upload-Hash nachgewiesen.
 5. Der verwandte Chat **„WIPRO-Baseline abgleichen“**, ID `01a159ba-6eef-77b1-840c-828ad5ec9838`, ergänzt nachvollziehbare Angaben zu früherer Architektur und Dokumentidentität. Diese sind Gesprächskontext, keine zusätzliche Primärquelle.
 
+Die Konzeptaktualisierung vom 21. Oktober 2026 folgt der ausdrücklichen Nutzerfestlegung und dem nun gelesenen letzten Gesprächsstand. Die früheren Quellenprüfungen oben bleiben als Herkunftsnachweis erhalten.
+
+Der Bericht wird ausserhalb dieses Codeordners gepflegt; eine lokale LaTeX-Vorlage ist nicht erforderlich.
+
 Das Paket ist eine konsolidierte Arbeitsgrundlage. Zusätzliche Konkretisierungen wie Intervallsemantik, technische Constraints und RRF-Startwerte sind als Vorschläge gekennzeichnet. Es behauptet keinen vollständigen Abgleich mit der fehlenden v1. Die Quelldateien selbst sind nicht im ZIP enthalten.
 
 ## Verbindlicher Ausgangspunkt
@@ -43,7 +47,10 @@ Das Paket ist eine konsolidierte Arbeitsgrundlage. Zusätzliche Konkretisierunge
 - Deterministische Fenster: höchstens 500 `cl100k_base`-Tokens, 100 Tokens Überlappung, Schrittweite 400.
 - Mit dem tatsächlichen Modelltokenizer jede vollständige Embedding-Eingabe prüfen; kein stilles Abschneiden.
 - PostgreSQL mit pgvector, Cosine-Distanz, fünf Chunks als finales Retrieval-Ergebnis.
-- V1: Vektor-only. V2: Vektor + BM25 mit RRF. V3: Erweiterung um bestätigte Dokumentattribute und KG.
+- V1: reine Vektorsuche mit pgvector als Hauptbaseline. V2: BM25 + Vektorsuche mit RRF als ergänzende starke Baseline. V3: strukturierte Dokumentattribute aus JSONB + Apache AGE + Vektorsuche als untersuchter Ansatz. Der primäre wissenschaftliche Vergleich ist V1 vs V3; V2 wird ergänzend ausgewertet.
+- GLiNER v2.5 beziehungsweise GLiNER2 extrahiert Entitäten/Dokumentattribute; GLiREL extrahiert Relationen. SLM ist der TF1-Vergleich auf einer geeigneten manuell annotierten Stichprobe.
+- Apache AGE ist der physische Knowledge-Graph-Speicher; keine zusätzlichen relationalen Knoten-/Kantentabellen als Zielarchitektur.
+- Alle Varianten liefern Text-Chunks mit stabilen `doc_id`/`chunk_id` als Kontext.
 - Originaltext bleibt unverändert. Die ursprüngliche Benchmark-`doc_id` bleibt dauerhaft erhalten.
 - `logical_doc_id` ist zunächst gleich `doc_id`; Zusammenführung nur mit belegter Versionsbeziehung.
 
@@ -59,7 +66,7 @@ Das Paket ist eine konsolidierte Arbeitsgrundlage. Zusätzliche Konkretisierunge
 | Benchmark und Auswertung | D16:D17, KW 49–50 | Vergleich und Limitationen |
 | Abgabe | A2 und D19 | 21. Dezember 2026, 12:00 Uhr |
 
-Am Dokumentationsstand ist KW 43. Falls die Baseline noch nicht läuft, besteht gegenüber dem Plan eine Terminabweichung; ein Implementierungsstatus wurde hier nicht verifiziert. Der Zeitplan bezeichnet den KG als optional, die geprüfte Aufgabenstellung v2 hingegen als Kernfokus. Dies muss im Projektumfang geklärt werden; dieses Paket führt V3 einschliesslich KG.
+Am Dokumentationsstand ist KW 43. Der V1-Kern ist implementiert; ein echter Modell- und Benchmarklauf bleibt nachzuweisen. Apache AGE ist für V3 verbindlich. Die ältere Kennzeichnung des KG als optional im Zeitplan ist überholt und in der Zeitplandatei nachzuführen. In KW 44–45 sind GLiNER v2.5 beziehungsweise GLiNER2 und GLiREL sowie der SLM-Vergleich für TF1 auf einer geeigneten annotierten Stichprobe vorgesehen. In KW 49–50 erfolgt primär V1 vs V3; V2 wird ergänzend ausgewertet.
 
 ## Schema anwenden
 

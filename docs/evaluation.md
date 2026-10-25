@@ -6,24 +6,32 @@ Zu prüfen ist, ob dokumenten- und graphgestützte Aufbereitung fachlich und zei
 
 Die lokal gelesene Aufgabenstellung v2, Seiten 1–2, verlangt den Vergleich hinsichtlich Abfragequalität, Latenz und Pflegbarkeit sowie einen Vergleich von Informationsextraktionsverfahren. Der abschliessende Abgleich mit der angeforderten v1 bleibt offen; siehe [Quellenstatus](projekt.md#quellenstatus).
 
+## Hypothesen und Hauptvergleich
+
+Der primäre wissenschaftliche Vergleich ist V1 vs V3. V2 wird ergänzend ausgewertet.
+
+- **H1:** Bei Fragen mit Zeit- oder Versionsbezug liefert V3 bessere Ergebnisse als V1.
+- **H2:** Bei einfachen Faktenfragen ist V3 nicht schlechter als V1. Eine Nichtunterlegenheitsmarge und die zugehörige Qualitätsmetrik sind vor dem Test festzulegen; fehlende Signifikanz allein belegt H2 nicht.
+- **H3:** Die zusätzliche Latenz von V3 gegenüber V1 bleibt für interaktive Nutzung akzeptabel. Die p95-Grenze ist vorab festzulegen.
+
 ## Versuchsgruppen
 
 | Kennung | Verfahren | Zweck |
 |---|---|---|
 | V1 | Vektor-only, Cosine, top-k 5 | Hauptbaseline |
-| B | BM25-only, top-k 5 | Lexikalische Kontrolle |
-| V2 | Vektor + BM25, RRF, final top-k 5 | Nutzen hybrider Suche |
-| V3 | V2 + bestätigte Dokumentattribute + KG | Gesamtsystem |
-| A1 | V2 + Attribute ohne KG | Zusätzlicher Vorschlag: Attributbeitrag isolieren |
-| A2 | V2 + KG ohne Attributfilter | Zusätzlicher Vorschlag: Graphbeitrag isolieren |
+| B | BM25-only, top-k 5 | Optionale lexikalische Kontrolle |
+| V2 | Vektor + BM25, RRF, final top-k 5 | Ergänzende starke Baseline |
+| V3 | JSONB-Attribute + Apache AGE + Vektorsuche, final top-k 5 | Untersuchter Ansatz; primär gegen V1 |
+| A1 | V3 ohne Zeitfilter; fachliche Attribute und AGE bleiben aktiv | Beitrag der zeitlichen Auswahl |
+| A2 | V3 ohne Graph; JSONB-Attribute und Zeitfilter bleiben aktiv | Beitrag des Graphs |
 
 Für V3 müssen Graphkandidatenbildung und Ranking vor dem Test fertig spezifiziert sein. Eine Messung ohne KG ist nicht als vollständiges V3-Ergebnis auszuweisen.
 
-Für die Extraktion mindestens das gewählte GLiNER-/GLiNER2-Verfahren mit einem lokal ausführbaren LLM-/SLM-Verfahren vergleichen. Labels, Zielattribute, Goldstandard und Eingabedokumente bleiben gleich. Falls eine regelbasierte Kontrolle hinzukommt, separat ausweisen.
+Für TF1 werden GLiNER v2.5 beziehungsweise GLiNER2 für Entitäten/Dokumentattribute und GLiREL für Relationen mit einem lokal ausführbaren SLM auf einer geeigneten manuell annotierten Stichprobe verglichen. Umfang, Auswahl nach Dokumenttyp und Attribut-/Relationstyp sowie Entwicklungs-/Testtrennung vorab festlegen. Labels, Zielattribute, Goldstandard und Eingabedokumente bleiben gleich. Falls eine regelbasierte Kontrolle hinzukommt, separat ausweisen.
 
 ## Daten, Goldstandard und Trennung
 
-1. Öffentliches Enterprise-RAG-Benchmark, Revision und Subset festlegen; keine nicht überprüften Benchmarkeigenschaften behaupten.
+1. EnterpriseRAG-Bench gemäss [Benchmark-Anleitung](benchmark.md) verwenden; Revision, Subset und Bereinigungsregeln einfrieren. Den dort dokumentierten Gold-ID-Konflikt vor der Evaluation klären.
 2. Entwicklungs- und Testfragen trennen. Verwandte Dokumentversionen und duplizierte Fragen nach Möglichkeit gruppiert zuordnen, damit Parameterwahl keine Testinformation nutzt.
 3. Goldstandard mit ursprünglichen `doc_id`-Werten und optional relevanten Textspannen annotieren. `logical_doc_id` ersetzt keine Ground-Truth-ID.
 4. Fachlich/zeitlich relevante Fälle gesondert markieren: gültige Version, veraltete Version, zukünftige Version, offene/fehlende Gültigkeit, widersprüchliche Angaben, Versionsbeziehungen und mehrere gleichzeitig gültige Dokumente.
@@ -37,7 +45,7 @@ Die annotierte Wahrheit darf nicht aus denselben ungeprüften GLiNER-Ausgaben ü
 - Derselbe Korpusstand, identische Originaltexte, Chunks und IDs.
 - Dieselben Embeddings in allen gemeinsamen Vektorkomponenten.
 - Dasselbe lokale Antwortmodell inklusive Revision, Prompt, Generierungsparametern und Kontextbudget.
-- Gleiches Verfahren zur Kontextzusammenstellung; Titel, IDs, Attribute und Graphfakten zählen zum Budget.
+- Gleiches Verfahren zur Kontextzusammenstellung: Text-Chunks, Titel und stabile `doc_id`/`chunk_id` innerhalb desselben Budgets. Attribute und Graphpfade dienen der Auswahl und dem Laufprotokoll, nicht als zusätzliche V3-Antwortfakten.
 - Dieselben Fragen, Hardware, Parallelität und dokumentierte Cachebedingungen.
 - Keine Attribute oder Zeitfilter in V1/V2, auch nicht indirekt durch eine vorab bereinigte Dokumentauswahl.
 - Alle Hyperparameter auf Entwicklungsdaten bestimmen; vor Testbeginn einfrieren.
@@ -57,6 +65,7 @@ Die Baselineparameter 500/100, top-k 5 und embeddinggemma sind Projektfestlegung
 | Zeitliche Auswahl | Ungültige Quellenquote | Ungültige Quellen unter ausgewählten Quellen bei auswertbarer Gültigkeit |
 | Unsicherheit | Abdeckung / Enthaltung | Fragen mit beantwortbarer, bestätigter Grundlage und begründete Enthaltungen getrennt berichten |
 | Extraktion | Precision, Recall, F1 pro Feld | Wert und Kontextbezug; striktes Spanmatching und normalisiertes Wertmatching getrennt |
+| Relationen (TF1) | Precision, Recall, F1 | Übereinstimmung von Subjekt, Relationstyp und Objekt samt Beleg; getrennt von Entitäten und Attributen berichten |
 | Versionierung | Korrekte Gruppierung / Kanten | Falsche Zusammenführungen, übersehene Beziehungen und Richtung prüfen |
 | Latenz | p50 und p95 | Queryembedding, Suchkomponenten, Fusion, Graph, Kontext und Generierung getrennt |
 | Ressourcen | Speicher, RAM/VRAM, Laufzeit | Import, Embedding, Extraktion, Indexbau und Querybetrieb getrennt |
@@ -74,7 +83,7 @@ Zusätzliche Qualitätsrubrik als Vorschlag: `0 = falsch/unbelegt`, `1 = teilwei
 4. Testfragen in vorab festgelegter Reihenfolge bzw. reproduzierbar randomisiert ausführen.
 5. Warm-up getrennt erfassen. Mehrere Wiederholungen für Laufzeitmessungen; Anzahl vorab festlegen. Kalte und warme Caches separat berichten.
 6. Pro Query Kandidaten, Scores/Ränge, Filtergründe, Graphpfade, finale Chunk-IDs, tatsächlichen Kontext und Antwort speichern.
-7. Gepaarte Qualitätsdifferenzen über dieselben Fragen berichten; Unsicherheit beispielsweise durch Bootstrap-Konfidenzintervalle über Fragen, nicht über duplizierte Chunks, darstellen.
+7. Primär gepaarte Qualitätsdifferenzen V3 minus V1 über dieselben Fragen berichten; V2-Vergleiche und V3-Ablationen separat ergänzend ausweisen; Unsicherheit beispielsweise durch Bootstrap-Konfidenzintervalle über Fragen, nicht über duplizierte Chunks, darstellen.
 8. Fehlerfälle nach Ursache analysieren: Extraktion, Gruppierung, Zeitnormalisierung, Retrieval, Graph oder Antwortgenerierung.
 
 Für Pflegbarkeit dieselben Aufgaben je Variante durchführen: neues Dokument importieren, belegte neue Version hinzufügen, falsches Attribut korrigieren und Index/Graph aktualisieren. Arbeitszeit und technische Laufzeit getrennt erfassen. Das im Zeitplan vorgesehene Experteninterview ergänzt diese Messungen, ersetzt sie aber nicht.
@@ -85,4 +94,4 @@ Vor einem gültigen Vergleich müssen Importkonsistenz, Tokenizerprüfung, einhe
 
 Ein Qualitätsgewinn ist erst nach Messung zu behaupten. Höhere Antwortqualität mit grösserem Kontextbudget ist kein fairer Hauptvergleich. Ein besserer allgemeiner Recall belegt noch keine korrekte zeitliche Versionsauswahl. V3 muss seine zusätzlichen Laufzeit- und Pflegekosten ausweisen.
 
-Zeitplanbezug: Experiment und Metriken in KW 43 (`Tabelle1!D10`), erste Messung in KW 45 (`D12`), Feature Freeze in KW 48 (`D15`), Hauptbenchmark in KW 49 (`D16`). Aufgabenstellung v1, Benchmarkauswahl und Zielkompatibilität bleiben offene Voraussetzungen.
+Zeitplanbezug: Experiment und Metriken in KW 43 (`Tabelle1!D10`), erste Messung in KW 45 (`D12`), Feature Freeze in KW 48 (`D15`), Hauptbenchmark in KW 49 (`D16`). Aufgabenstellung v1, endgültiger Evaluationsbestand, H2-/H3-Grenzwerte und Zielkompatibilität bleiben offene Voraussetzungen.

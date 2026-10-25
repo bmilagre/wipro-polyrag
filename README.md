@@ -6,11 +6,16 @@ und Bruno Ricardo Milagre.
 
 Aktuell implementiert: V1 mit Dokumentimport, Vektorsuche und Retrieval-Evaluation.
 
+V1: reine Vektorsuche mit pgvector als Hauptbaseline. V2: BM25 + Vektorsuche mit RRF als ergänzende starke Baseline. V3: strukturierte Dokumentattribute aus JSONB + Apache AGE + Vektorsuche als untersuchter Ansatz. Der primäre wissenschaftliche Vergleich ist V1 vs V3; V2 wird ergänzend ausgewertet.
+
+Für V3 sind GLiNER v2.5 beziehungsweise GLiNER2 für Entitäten/Dokumentattribute und GLiREL für Relationen vorgesehen. Ein SLM dient auf einer annotierten Stichprobe als TF1-Vergleich. V2 und V3 sind noch zu implementieren.
+
 ## Dokumentation
 
 - [Einrichtung und Schnellstart](docs/v1-start.md)
 - [Benchmark herunterladen und importieren](docs/benchmark.md)
 - [Architektur und Entscheidungen](docs/entscheidungen.md)
+- [Retrievalvarianten](docs/baseline.md) und [Evaluation](docs/evaluation.md)
 - [Projektkontext und Quellen](docs/projekt.md)
 
 ## Installation

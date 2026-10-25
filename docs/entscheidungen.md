@@ -1,6 +1,6 @@
 # Entscheidungen und offene Punkte
 
-Stand: 20. Oktober 2026. Quellenlage und Einschränkung zum fehlenden PDF v1: [Projektkontext](projekt.md#quellenstatus).
+Stand: 21. Oktober 2026. Quellenlage und Einschränkung zum fehlenden PDF v1: [Projektkontext](projekt.md#quellenstatus).
 
 ## Festlegungen aus Nutzerauftrag und lesbarem Gespräch
 
@@ -10,17 +10,19 @@ Stand: 20. Oktober 2026. Quellenlage und Einschränkung zum fehlenden PDF v1: [P
 | E02 | 500 Tokens, 100 Überlappung, `cl100k_base` | Einheitlicher Startwert für alle Dokumenttypen; deterministische Chunkfolge |
 | E03 | Eingabelimit mit Modelltokenizer prüfen | Chunking-Tokenzahl ersetzt keine Modell-Limitprüfung; keine stille Trunkierung |
 | E04 | PostgreSQL/pgvector, Cosine, top-k 5 | Top-k meint fünf Chunks; Distanz aufsteigend sortieren |
-| E05 | V1 Vektor-only | Keine extrahierten Attribute, Zeitfilter, Graphbeziehungen oder Reranker |
-| E06 | V2 Vektor + BM25, RRF | Ranglistenfusion über dieselben Chunk-IDs |
-| E07 | V3 Dokumentattribute + KG | Bestätigte strukturierte Informationen ergänzen V2; Details und Ablationen dokumentieren |
+| E05 | V1 reine Vektorsuche, Hauptbaseline | Keine extrahierten Attribute, Zeitfilter, Graphbeziehungen oder Reranker |
+| E06 | V2 Vektor + BM25, RRF | Ergänzende starke Baseline; Ranglistenfusion über dieselben Chunk-IDs |
+| E07 | V3 JSONB + Apache AGE + Vektorsuche | Kandidatenauswahl durch Attribute/Graph, danach Vektorsuche; primär V1 vs V3 |
 | E08 | Originaltext unverändert speichern | Keine Bereinigung, Metadatenpräfixe oder Extraktionsresultate im gespeicherten Quelltext |
 | E09 | `doc_id` = ursprüngliche Benchmark-ID | Dauerhaft stabil; Referenz für Ground Truth und Quellen |
 | E10 | `logical_doc_id` zunächst = `doc_id` | Nur belegte Versionsbeziehungen rechtfertigen spätere Gruppierung |
-| E11 | GLiNER-Ergebnisse als Kandidaten | Keine automatische Gleichsetzung eines Trefferwerts mit einer gesicherten Tatsache |
+| E11 | GLiNER v2.5 beziehungsweise GLiNER2 für Entitäten/Dokumentattribute; GLiREL für Relationen | Ergebnisse sind prüfpflichtige Kandidaten; Modellrevisionen und Schwellen dokumentieren |
+| E12 | SLM als TF1-Vergleich | Geeignete manuell annotierte Stichprobe mit denselben Feldern, Relationen und Eingaben |
+| E13 | Apache AGE als physischer KG-Speicher | Keine parallelen relationalen Graphtabellen; stabile Belegverweise auf `doc_id`/`chunk_id` |
 
 ## Ergänzungen aus dem bisherigen Kontext
 
-Die frühere Architektur nannte `bge-small-en-v1.5`. Der Wechsel zu embeddinggemma ist ein dokumentierter Technologieentscheid. Bestehende BGE-Embeddings sind neu zu berechnen; auch gleiche Dimensionen machen unterschiedliche Modelle nicht kompatibel.
+Als Embedding-Modell ist ausschliesslich embeddinggemma vorgesehen. Embeddings früherer Modelle sind neu zu berechnen; auch gleiche Dimensionen machen unterschiedliche Modelle nicht kompatibel.
 
 PostgreSQL 18 mit JSONB, pgvector und Apache AGE ist die geplante Zielarchitektur. Das ist keine Zusage, dass beliebige Erweiterungsversionen zusammen funktionieren. Der frühere Abgleich berichtete einen PostgreSQL-16-Prototyp. Vor Umsetzung ist deshalb eine konkrete, getestete Versionskombination festzuschreiben.
 
@@ -34,7 +36,7 @@ Diese Punkte machen die Dateien umsetzbar, sind aber keine behaupteten historisc
 
 - Ein Korpusstand und eine Embedding-/Chunking-Konfiguration pro Datenbankinstanz beziehungsweise isoliertem Experimentbestand.
 - Exakte Vektorsuche als erster Referenzlauf; ein ANN-Index wird später separat evaluiert.
-- V3 wird als Erweiterung von V2 verglichen. Zusätzliche Ablationen isolieren Attribute und Graph.
+- Primär wird V1 vs V3 verglichen; V2 wird ergänzend ausgewertet. V3-Ablationen ohne Zeitfilter beziehungsweise ohne Graph isolieren die Komponenten bei gleichbleibender Vektorsuche.
 - Zeichenpositionen sind nullbasiert, das Ende ist exklusiv; sie zählen Unicode-Codepoints.
 - Gültigkeitsintervalle sind nach Normalisierung halboffen `[valid_from, valid_to)`. Ein im Original einschliessliches Enddatum wird nachvollziehbar auf den Folgetag umgerechnet.
 - `NULL` bedeutet zunächst unbekannt, nicht automatisch unbegrenzt gültig. Ein gesonderter Status unterscheidet geprüfte offene Intervalle von ungeklärten Angaben.
@@ -54,10 +56,10 @@ Diese Punkte machen die Dateien umsetzbar, sind aber keine behaupteten historisc
 | BM25-Analyse | Tokenisierung, Sprache, Stemming, Stopwörter und Parameter protokollieren | V2 |
 | AGE/Graphschema | Knoten, gerichtete Kanten, Provenienz, Synchronisierung und Abfrageform festlegen | V3 |
 | Gültigkeitssemantik | Datumspräzision, offene Intervalle, Widersprüche, Referenzdatum und Fallback prüfen | V3 |
-| GLiNER | Konkretes GLiNER-/GLiNER2-Modell, Labels, Revision und Schwellen auf Entwicklungsdaten wählen | Extraktion |
+| Extraktionskonfiguration | Checkpoints/Revisionen für GLiNER v2.5 beziehungsweise GLiNER2 und GLiREL sowie Labels und Schwellen festlegen; SLM und Stichprobe für TF1 wählen | Extraktion |
 | Antwortmodell | Lokales Modell, Version, Prompt, Decoderparameter und Tokenbudget festlegen | Evaluation |
-| Benchmark | Datensatz, Revision, Subset und belegbare Versions-/Gültigkeitsfälle bestimmen | Goldstandard |
+| Benchmark | EnterpriseRAG-Bench: geprüften Export und Revision gemäss benchmark.md festschreiben, Gold-ID-Konflikt prüfen und belegbare Versions-/Gültigkeitsfälle annotieren | Goldstandard |
 | Aufgabenstellung v1 | Fehlende Datei beschaffen und Unterschiede zu v2 abgleichen | Abschluss der Quellenprüfung |
-| Projektumfang KG | „Optional“ im Zeitplan versus Kernfokus in v2 abstimmen | Umfangsfreigabe |
+| Zeitplan nachführen | Überholtes „optional“ für KG entfernen; Apache AGE ist für V3 festgelegt | Planabgleich |
 
 Änderungen an Parametern erzeugen eine neue Konfigurationskennung und einen neuen Experimentstand. Testergebnisse dürfen keine nachträgliche Parameterauswahl steuern.

@@ -1,5 +1,7 @@
 # Baseline und Retrievalvarianten
 
+V1: reine Vektorsuche mit pgvector als Hauptbaseline. V2: BM25 + Vektorsuche mit RRF als ergänzende starke Baseline. V3: strukturierte Dokumentattribute aus JSONB + Apache AGE + Vektorsuche als untersuchter Ansatz. Der primäre wissenschaftliche Vergleich ist V1 vs V3; V2 wird ergänzend ausgewertet.
+
 ## Gemeinsame Konfiguration
 
 | Parameter | Festlegung |
@@ -16,7 +18,7 @@
 
 Dies sind projektspezifische Startwerte, keine offiziellen Benchmark-Vorgaben. Modellwechsel und einheitliche Chunkgrössen müssen auch in den übrigen Architekturunterlagen nachgeführt werden.
 
-## V1 – Vektor-only
+## V1 – Reine Vektorsuche als Hauptbaseline
 
 V1 verwendet ausschliesslich semantische Ähnlichkeit zwischen Query- und Chunk-Embeddings. Die Speicherung zusätzlicher Metadaten ist erlaubt; deren Nutzung zur Auswahl oder Rangfolge ist ausgeschlossen. Keine Gültigkeitsfilter, Dokumentattribute, Graphkanten, BM25-Anteile oder Reranker.
 
@@ -35,9 +37,9 @@ LIMIT 5;
 
 ## Lexikalische Kontrollbaseline
 
-BM25-only wird zusätzlich separat gemessen, damit der Nutzen der Fusion sichtbar wird. Es verwendet dieselben gespeicherten Chunktexte und IDs, benötigt aber keine Embeddings. `ts_rank`/`ts_rank_cd` werden nicht als BM25 ausgegeben. Eine konkrete BM25-Erweiterung und ihre Syntax sind noch nicht festgelegt.
+BM25-only kann optional zusätzlich separat gemessen werden, damit der Nutzen der Fusion sichtbar wird. Es verwendet dieselben gespeicherten Chunktexte und IDs, benötigt aber keine Embeddings. `ts_rank`/`ts_rank_cd` werden nicht als BM25 ausgegeben. Eine konkrete BM25-Erweiterung und ihre Syntax sind noch nicht festgelegt.
 
-## V2 – Vektor + BM25 mit RRF
+## V2 – Vektor + BM25 mit RRF als ergänzende starke Baseline
 
 Vektor- und BM25-Suche erzeugen getrennte Ranglisten auf demselben Korpus. Die Vereinigung erfolgt über `chunk_id`, nicht über Textähnlichkeit oder `logical_doc_id`.
 
@@ -49,27 +51,27 @@ Ränge beginnen bei 1. Ein nicht vorhandener Treffer trägt 0 bei. Rohscores der
 
 Neuer Startvorschlag: `c = 60`, gleiches Gewicht beider Listen, bis zu 50 Kandidaten pro Liste, nach Fusion fünf Chunks. Kandidatenzahl und Konstante werden auf Entwicklungsdaten geprüft und vor dem Test eingefroren. Top-k 5 ist die finale Ausgabe, nicht zwingend die Kandidatentiefe.
 
-## V3 – Dokumentattribute + Knowledge Graph
+## V3 – JSONB + Apache AGE + Vektorsuche
 
-V3 erweitert V2 um bestätigte Dokumentattribute und belegte Graphbeziehungen. Die erste Stufe nutzt Dokumentkennung, Version, Gültigkeit und Vorgängerbeziehungen; fachliche Entitäten folgen später.
+V3 nutzt bestätigte Dokumentattribute aus JSONB und belegte Beziehungen in Apache AGE zur Kandidatenauswahl; anschliessend erfolgt die semantische Vektorsuche mit pgvector. BM25 und RRF gehören ausschliesslich zu V2. Die bestehenden typisierten Versions- und Gültigkeitsfelder in `documents` dienen als konsistent gepflegte Projektionen der geprüften Attribute.
 
-Vorgeschlagener Ablauf:
+Geplanter Ablauf:
 
-1. Queryabsicht und ausdrücklich genanntes Referenzdatum erfassen.
-2. Bestätigte Attribute zur Kandidatenauswahl nutzen; unbekannte Gültigkeit als unbekannt behandeln.
-3. Vektor- und BM25-Ränge innerhalb der nach dokumentierter Regel zulässigen Kandidaten erzeugen.
-4. Kandidaten entlang belegter Graphkanten erweitern. Hop-Limit, Kantenarten und Kandidatenlimit vorab festlegen.
-5. Graphkandidaten auf dieselben Chunk-IDs zurückführen. Aufnahme und Rangfolge als eigene V3-Regel versionieren.
-6. Höchstens fünf Chunks auswählen und das gemeinsame Antwort-Kontextbudget einhalten.
+1. Queryabsicht, relevante Entitäten, fachliche Einschränkungen und ein ausdrücklich genanntes Referenzdatum bestimmen.
+2. Mit bestätigten JSONB-Attributen fachlich und zeitlich geeignete Dokumentversionen auswählen; unbekannte Gültigkeit als unbekannt behandeln.
+3. Mit Apache AGE belegte Beziehungen zwischen Dokumenten und Business Entities verfolgen. Hop-Limit, Kantenarten und Kandidatenlimit vor dem Test festlegen. Auch über den Graph hinzugefügte Dokumente müssen dieselben fachlichen und zeitlichen Bedingungen erfüllen.
+4. Graphbelege über stabile `doc_id` und `chunk_id` auf die gespeicherten Text-Chunks zurückführen und Kandidaten deduplizieren.
+5. Innerhalb der zugelassenen Kandidaten mit denselben Embeddings und derselben Cosine-Sortierung wie V1 suchen; Gleichstände über `chunk_id` auflösen.
+6. Höchstens fünf Text-Chunks als Kontext liefern und das gemeinsame Kontextbudget einhalten. Graphtripel ersetzen keine Textbelege.
 
-Die genaue Graphgewichtung ist offen. Bis sie festgelegt ist, ist V3 ein Architekturkonzept, keine vollständig spezifizierte Rankingimplementierung. Ungeprüfte GLiNER-Kandidaten dürfen weder harte Zeitfilter noch bestätigte Graphkanten erzeugen.
+Die Regeln zur Kandidatenbildung, Entity-Zuordnung und zum Fallback sind vor dem Test zu spezifizieren. Ungeprüfte GLiNER-/GLiREL-Kandidaten dürfen weder harte Zeitfilter noch bestätigte Graphkanten erzeugen. V3 ist geplant, noch nicht implementiert.
 
-Bei ungeklärter Gültigkeit ist ein vorgeschlagener Fallback die ungefilterte Suche mit expliziter Unsicherheitskennzeichnung. Die Wahl und ihr Einfluss auf Fehler-/Abdeckungsraten sind zu protokollieren. Ohne Datum darf nicht stillschweigend das aktuelle Datum eingesetzt werden.
+Bei ungeklärter Gültigkeit ist ein vorgeschlagener Fallback die ungefilterte Vektorsuche mit expliziter Unsicherheitskennzeichnung im Laufprotokoll. Auslöser und Einfluss auf Fehler-/Abdeckungsraten sind zu protokollieren. Ohne Datum darf nicht stillschweigend das aktuelle Datum eingesetzt werden; gegebenenfalls ist ein vorab festgelegtes Referenzdatum des Testfalls zu verwenden.
 
 ## Reproduzierbarkeit und Kontext
 
 Alle Varianten teilen Korpusstand, Chunks, Evaluationsfragen und Antwortkonfiguration. Die gemeinsamen Vektorkomponenten teilen identische Embeddings. Die lexikalische Analyse darf eine abgeleitete Indexrepräsentation erzeugen; sie verändert den Originaltext nicht.
 
-Das Kontextbudget wird mit dem Tokenizer des Antwortmodells gemessen. Titel, Quellenkennungen, Attribute und Graphfakten zählen mit. Reihenfolge und Kürzungspolitik müssen für alle Varianten feststehen; die tatsächlich übergebenen Texte werden protokolliert.
+Das Kontextbudget wird mit dem Tokenizer des Antwortmodells gemessen. Alle Varianten liefern Text-Chunks mit Quellenkennungen. Titel und Quellenkennungen zählen zum Budget; zusätzliche Attribute oder Graphtripel werden nicht als exklusiver Antwortkontext für V3 angehängt. Reihenfolge und Kürzungspolitik müssen für alle Varianten feststehen; die tatsächlich übergebenen Texte werden protokolliert.
 
 Ein späterer HNSW- oder IVFFlat-Lauf ist als ANN-Variante auszuweisen. Indexparameter, Suchparameter, Laufzeit und Recall gegenüber der exakten Suche sind zu dokumentieren.
