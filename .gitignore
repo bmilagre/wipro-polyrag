@@ -9,3 +9,12 @@ data/
 models/
 runs/
 *.egg-info/
+
+.venv-pilot/
+
+# Lokale TF1-Archive und Pilotartefakte
+/archives/
+/docs/tf1-*
+/scripts/compare_pilot.py
+/scripts/compare_pilot_v2.py
+/scripts/evaluate_pilot_v2.py
