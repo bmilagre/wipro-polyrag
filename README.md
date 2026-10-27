@@ -47,3 +47,10 @@ uv run pytest -q
 ## Lizenz
 
 Nutzung innerhalb der HSLU. Siehe [Lizenz und Herkunft](NOTICE.md).
+
+## Extraktionsschema
+
+Das [Annotationsschema 1.0.0](docs/annotationsschema.md) definiert 34 Felder,
+Belegpflicht und Entwicklungs-/Testtrennung. Maschinenlesbare Definitionen liegen
+im Python-Paket; Zugriff über `wipro.extraction_schema`. Die GLiNER-Anbindung folgt
+separat.

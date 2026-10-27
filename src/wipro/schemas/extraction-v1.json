@@ -1,0 +1,210 @@
+{
+  "schema_version": "1.0.0",
+  "status": "frozen_for_development",
+  "fields": [
+    {
+      "name": "document_title",
+      "kind": "metadata",
+      "description": "Titel des Quelldokuments; übernommene Metadaten getrennt von Modellleistung bewerten.",
+      "cardinality": "many"
+    },
+    {
+      "name": "document_type",
+      "kind": "classification",
+      "description": "Inhaltlicher Dokumenttyp; Quellsystem ist kein Dokumenttyp.",
+      "cardinality": "many"
+    },
+    {
+      "name": "document_identifier",
+      "kind": "attribute",
+      "description": "Explizite Eigenkennung des Quelldokuments; keine Kennung erwähnter Vorgänge.",
+      "cardinality": "many"
+    },
+    {
+      "name": "document_version",
+      "kind": "attribute",
+      "description": "Eigene Version des Quelldokuments; keine Produkt- oder Vertragsversion.",
+      "cardinality": "many"
+    },
+    {
+      "name": "document_status",
+      "kind": "classification",
+      "description": "Expliziter Zustand des Quelldokuments; kein Zustand eines erwähnten Vertrags.",
+      "cardinality": "many"
+    },
+    {
+      "name": "issue_date",
+      "kind": "temporal",
+      "description": "Ausgabe- oder Veröffentlichungsdatum; bei Threads pro Nachricht zuordnen.",
+      "cardinality": "many"
+    },
+    {
+      "name": "effective_date",
+      "kind": "temporal",
+      "description": "Belegter tatsächlicher Gültigkeitsbeginn des Quelldokuments; Bedingungen ohne Datum separat notieren.",
+      "cardinality": "many"
+    },
+    {
+      "name": "expiration_date",
+      "kind": "temporal",
+      "description": "Belegtes Gültigkeitsende des Quelldokuments; fehlender Wert bedeutet nicht unbegrenzte Gültigkeit.",
+      "cardinality": "many"
+    },
+    {
+      "name": "target_effective_date",
+      "kind": "temporal",
+      "description": "Geplanter Wirksamkeitsbeginn mit explizitem Bezugsgegenstand; keine tatsächliche Wirksamkeit.",
+      "cardinality": "many"
+    },
+    {
+      "name": "event_date",
+      "kind": "temporal",
+      "description": "Datum eines benannten Ereignisses; geplante und abgeschlossene Ereignisse unterscheiden. Fristen ausschliesslich unter deadline_date.",
+      "cardinality": "many"
+    },
+    {
+      "name": "organization_name",
+      "kind": "entity",
+      "description": "Explizite Organisationserwähnung; Kurzformen mit Beleg separat auflösen.",
+      "cardinality": "many"
+    },
+    {
+      "name": "person_name",
+      "kind": "entity",
+      "description": "Explizite Personenerwähnung; vollständige Namen nicht aus Adressen als Textfund ausgeben.",
+      "cardinality": "many"
+    },
+    {
+      "name": "customer_name",
+      "kind": "role",
+      "description": "Organisation oder Person mit belegter Kundenrolle; Interessenten nicht automatisch zuordnen. Zahlung ist keine notwendige Bedingung.",
+      "cardinality": "many"
+    },
+    {
+      "name": "supplier_name",
+      "kind": "role",
+      "description": "Benannte Organisation oder Person mit belegter Anbieterrolle; generischer Vendor bleibt ohne Namenswert.",
+      "cardinality": "many"
+    },
+    {
+      "name": "product_name",
+      "kind": "entity",
+      "description": "Benannte Software, Hardware, Plattform oder Modell; keine generischen Verfahren.",
+      "cardinality": "many"
+    },
+    {
+      "name": "service_name",
+      "kind": "entity",
+      "description": "Identifizierbare Dienstleistung; allgemeine Leistungskategorien ohne bestimmten Bezug ausschliessen.",
+      "cardinality": "many"
+    },
+    {
+      "name": "project_name",
+      "kind": "entity",
+      "description": "Expliziter Projekt- oder Initiativenname; Dokumenttitel und Problembeschreibungen nicht automatisch übernehmen.",
+      "cardinality": "many"
+    },
+    {
+      "name": "contract_name",
+      "kind": "entity",
+      "description": "Bezeichnung eines erwähnten Vertrags, etwa MSA oder Order Form; Werte getrennt erfassen.",
+      "cardinality": "many"
+    },
+    {
+      "name": "contract_identifier",
+      "kind": "attribute",
+      "description": "Explizite Kennung eines erwähnten Vertrags mit Vertragsbezug.",
+      "cardinality": "many"
+    },
+    {
+      "name": "contract_version",
+      "kind": "attribute",
+      "description": "Version eines ausdrücklich zugeordneten Vertrags.",
+      "cardinality": "many"
+    },
+    {
+      "name": "order_id",
+      "kind": "attribute",
+      "description": "Explizite Bestellkennung; keine Signatur-, Steuer-, Deal- oder Zahlungskennung.",
+      "cardinality": "many"
+    },
+    {
+      "name": "supersedes_reference",
+      "kind": "relation",
+      "description": "Explizite Ersetzung: Subjekt ersetzt Ziel; Versionsnachfolge allein beweist keine Ersetzung.",
+      "cardinality": "many"
+    },
+    {
+      "name": "amends_reference",
+      "kind": "relation",
+      "description": "Explizite Änderung oder Ergänzung eines Zieldokuments; geplantes Beifügen allein genügt nicht.",
+      "cardinality": "many"
+    },
+    {
+      "name": "references_document",
+      "kind": "relation",
+      "description": "Expliziter Verweis auf ein identifizierbares Dokument; Dateiname erlaubt, Inhalt nicht daraus ableiten.",
+      "cardinality": "many"
+    },
+    {
+      "name": "applicability_scope",
+      "kind": "attribute",
+      "description": "Expliziter Geltungsbereich mit Gegenstand, Bedingungen und Aussagezustand.",
+      "cardinality": "many"
+    },
+    {
+      "name": "department_name",
+      "kind": "entity",
+      "description": "Benanntes Team oder organisatorischer Bereich; Rollen und unklare Kürzel als mehrdeutig behandeln.",
+      "cardinality": "many"
+    },
+    {
+      "name": "responsible_party",
+      "kind": "role",
+      "description": "Identifizierte verantwortliche Person oder Organisation mit Aufgabe/Rolle; generische Rollen ohne Identität ausschliessen.",
+      "cardinality": "many"
+    },
+    {
+      "name": "location_name",
+      "kind": "entity",
+      "description": "Geografischer Ort oder Region; technische Deploymentregionen nicht automatisch geografisch normalisieren.",
+      "cardinality": "many"
+    },
+    {
+      "name": "product_version",
+      "kind": "attribute",
+      "description": "Version eines Produkts oder eindeutig bezeichneten technischen Systems; Modellgrössen und Quantisierungsverfahren ausschliessen.",
+      "cardinality": "many"
+    },
+    {
+      "name": "deadline_date",
+      "kind": "temporal",
+      "description": "Absolute oder relative Handlungsfrist mit Auslöser; Dauer, Frequenz und angekündigte Zahlung nicht als Frist behandeln.",
+      "cardinality": "many"
+    },
+    {
+      "name": "email_address",
+      "kind": "entity",
+      "description": "Wörtliche E-Mail-Adresse; Person, Funktionspostfach oder ungeklärte Zuordnung separat kennzeichnen.",
+      "cardinality": "many"
+    },
+    {
+      "name": "document_owner",
+      "kind": "role",
+      "description": "Expliziter Eigentümer/Owner des Quelldokuments; Autor und Aufgabenverantwortlicher sind nicht automatisch Eigentümer.",
+      "cardinality": "many"
+    },
+    {
+      "name": "last_modified_date",
+      "kind": "temporal",
+      "description": "Explizites letztes Änderungsdatum des Quelldokuments; nicht aus Titel oder Dateiname erfinden.",
+      "cardinality": "many"
+    },
+    {
+      "name": "referenced_record_identifier",
+      "kind": "attribute",
+      "description": "Explizite Kennung eines erwähnten Tickets, Deals oder anderen Vorgangs mit Typ; keine Eigenkennung, Bestellung oder Vertragskennung doppelt zählen.",
+      "cardinality": "many"
+    }
+  ]
+}
