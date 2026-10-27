@@ -1,0 +1,55 @@
+{
+  "dataset": "onyx-dot-app/EnterpriseRAG-Bench",
+  "revision": "69916e31c68aa5963c00248fd7f0bc12d04fd235",
+  "split": "test",
+  "exporter": "wipro-enterpriserag-v2",
+  "sampling": {
+    "method": "blake2b-64-threshold-plus-all-gold",
+    "requested_sample_size": null,
+    "rate": 1.0,
+    "full_corpus": false,
+    "full_unique_id_selection": true
+  },
+  "source_documents": 511962,
+  "exported_documents": 511921,
+  "source_unique_documents": 511958,
+  "identical_duplicate_rows": 0,
+  "duplicate_policy": "keep-first",
+  "identical_duplicate_policy": "collapse",
+  "conflicting_duplicate_rows": 4,
+  "conflicting_document_ids": 4,
+  "conflicting_gold_document_ids": 1,
+  "nul_policy": "quarantine",
+  "quarantined_documents": 37,
+  "questions": 500,
+  "gold_documents": 722,
+  "unanswerable_questions": 20,
+  "questions_without_retrieval_labels": 30,
+  "documents_by_source": {
+    "confluence": 5189,
+    "fireflies": 10173,
+    "github": 8052,
+    "gmail": 121390,
+    "google_drive": 25107,
+    "hubspot": 15015,
+    "jira": 6116,
+    "linear": 35308,
+    "slack": 285571
+  },
+  "source_files": {
+    "data/documents/test.parquet": "6b0747bf160af9427b12101537d53056ac592ada9831c1a98ae01fa50a8d2a9f",
+    "data/questions/test.parquet": "e25066f4eff3843dd0f3df0d1348113471e072e75007ffe390a0aa83f2a80af2"
+  },
+  "output_files": {
+    "corpus.jsonl": "0ace0e3947f08cfbe89bfb2fb0cd8088586c5dc02aec927b1c6fda5613f90588",
+    "dataset-card.md": "946d5c5c06ea3a2ddd0064ed2296498b15ed0d9721dac94ea605918959f25932",
+    "duplicate-conflicts.jsonl": "ec7714a43ebc01361e8cc5d5cbac9ca7c327820c6355f61e51e96473f97982a1",
+    "quarantined-documents.jsonl": "33f986c7fd20954a1bd6a2dad0b3cc6e3008ba64cbecbd93f8d7aff9b0da3937",
+    "questions.jsonl": "c48061f0350ab9494214a60d77028baeded04e30c3f42d667482ee39b0f7070f",
+    "questions.raw.jsonl": "4061311d85cf4838e798b183921f9603385f676a00aa484b9aacf7c07351fec4"
+  },
+  "dependencies": {
+    "pyarrow": "23.0.1",
+    "huggingface-hub": "2.2.0"
+  }
+}

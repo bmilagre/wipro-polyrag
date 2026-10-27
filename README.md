@@ -54,3 +54,8 @@ Das [Annotationsschema 1.0.0](docs/annotationsschema.md) definiert 34 Felder,
 Belegpflicht und Entwicklungs-/Testtrennung. Maschinenlesbare Definitionen liegen
 im Python-Paket; Zugriff über `wipro.extraction_schema`. Die GLiNER-Anbindung folgt
 separat.
+
+## Erster V1-Benchmark
+
+[Durchführung, Resultate und Berichtseinordnung](docs/v1-baseline.md), einschliesslich
+Fragetyp-Auswertung, Datenabgleich und dokumentierten Einschränkungen.
