@@ -27,7 +27,8 @@ def store():
     s = Store(dsn)
     s.conn.execute(f'CREATE SCHEMA "{name}"')
     s.conn.execute(f'SET search_path TO "{name}", public')
-    manifest = {"dimension":3,"model":"fake","model_digest":"test","chunking":{"version":"test"}}
+    manifest = {"dimension":3,"model":"fake","model_digest":"test","chunking":{"version":"test"},
+                "ollama_version":"old"}
     s.initialize(Path("database/schema.sql"),manifest)
     s.begin_corpus(manifest,"test-corpus")
     try:
@@ -46,6 +47,26 @@ class FakeEmbedder:
         if progress:
             progress(f"Embedding Batch 1/1; {len(texts)} Chunks")
         return [self.embed(text) for text in texts]
+
+
+@pytest.mark.integration
+def test_runtime_change_allows_retrieval_but_not_import_and_preserves_manifest(store, caplog):
+    s, manifest = store
+    s.ingest(Document("runtime", "Original"), manifest, FakeEmbedder())
+    s.finish_corpus()
+    before = s.conn.execute("SELECT * FROM v1_manifest").fetchone()
+    expected = s.search([1, 0, 0], manifest)
+    current = {**manifest, "ollama_version": "new"}
+    assert s.search([1, 0, 0], current) == expected
+    assert "database='old', current='new'" in caplog.text
+    with pytest.raises(ValueError, match="configuration differs"):
+        s.search([1, 0, 0], {**current, "model_digest": "different"})
+    with pytest.raises(ValueError, match="Configuration mismatch"):
+        s.begin_corpus(current, "test-corpus")
+    with pytest.raises(ValueError, match="configuration differs"):
+        s.ingest(Document("new", "New"), current, FakeEmbedder())
+    assert s.conn.execute("SELECT * FROM v1_manifest").fetchone() == before
+    assert s.conn.execute("SELECT count(*) AS n FROM documents").fetchone()["n"] == 1
 
 
 @pytest.mark.integration

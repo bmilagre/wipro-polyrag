@@ -123,6 +123,10 @@ Jede spätere Eingabe wird ebenfalls geprüft. Der initiale Vergleich ist keine
 allgemeine Garantie für jedes Tokenizerdetail. Modell-Digest, Tokenizerdatei,
 Präfixe, Runtimeversion und Dimension werden im Datenbankmanifest festgehalten.
 Ein anderer Modellstand verlangt einen separaten Experimentbestand.
+Nur beim Retrieval (`search` und `evaluate`) darf ausschliesslich `ollama_version`
+abweichen; eine Warnung nennt die gespeicherte und die aktuelle Version.
+Alle anderen Manifestfelder und der Import bleiben strikt geprüft. Das
+Datenbankmanifest und seine `config_id` werden dabei nicht verändert.
 
 Technische Referenzen: [Ollama Embed API](https://docs.ollama.com/api/embed),
 [EmbeddingGemma-Modellkarte](https://ai.google.dev/gemma/docs/embeddinggemma/model_card).

@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import json
+import logging
 from dataclasses import dataclass, field
 from itertools import islice
 import math
@@ -91,10 +92,22 @@ class Store:
             self.conn.execute("INSERT INTO v1_manifest(config_id,manifest) VALUES (%s,%s)",
                               (digest(manifest), Jsonb(manifest)))
 
-    def verify(self, manifest: dict):
+    def verify(self, manifest: dict, *, retrieval: bool = False):
         row = self.conn.execute("SELECT * FROM v1_manifest WHERE singleton").fetchone()
         if not row or row["config_id"] != digest(manifest):
-            raise ValueError("Database configuration differs. Use a separate experiment database.")
+            stored = row["manifest"] if row else {}
+            # Substitute only an existing runtime version in a copy. Comparing hashes
+            # keeps every other field (including unknown fields and types) strict.
+            if (not retrieval or "ollama_version" not in stored
+                    or "ollama_version" not in manifest
+                    or row["config_id"] != digest(stored)
+                    or row["config_id"] != digest({**manifest, "ollama_version": stored["ollama_version"]})):
+                raise ValueError("Database configuration differs. Use a separate experiment database.")
+            logging.getLogger(__name__).warning(
+                "V1 retrieval: ollama_version differs (database=%r, current=%r); "
+                "continuing with unchanged database manifest.",
+                stored["ollama_version"], manifest["ollama_version"],
+            )
         return row
 
     def begin_corpus(self, manifest: dict, corpus_hash: str):
@@ -257,7 +270,7 @@ class Store:
                                      document_batch_size=1, progress=progress))
 
     def search(self, vector: list[float], manifest: dict) -> list[dict]:
-        row = self.verify(manifest)
+        row = self.verify(manifest, retrieval=True)
         if not row["corpus_ready"]:
             raise ValueError("Corpus import is incomplete; retrieval is disabled.")
         validate_vector(vector, manifest["dimension"])
