@@ -37,7 +37,7 @@ LIMIT 5;
 
 ## Lexikalische Kontrollbaseline
 
-BM25-only kann optional zusätzlich separat gemessen werden, damit der Nutzen der Fusion sichtbar wird. Es verwendet dieselben gespeicherten Chunktexte und IDs, benötigt aber keine Embeddings. `ts_rank`/`ts_rank_cd` werden nicht als BM25 ausgegeben. Eine konkrete BM25-Erweiterung und ihre Syntax sind noch nicht festgelegt.
+BM25-only kann optional zusätzlich separat gemessen werden, damit der Nutzen der Fusion sichtbar wird. Es verwendet dieselben gespeicherten Chunktexte und IDs, benötigt aber keine Embeddings. `ts_rank`/`ts_rank_cd` werden nicht als BM25 ausgegeben. Implementiert als `wipro evaluate --variant bm25` mit ParadeDB `pg_search` 0.26.3; Analyse und Syntax: [V2 starten](v2-start.md).
 
 ## V2 – Vektor + BM25 mit RRF als ergänzende starke Baseline
 
@@ -49,7 +49,16 @@ RRF(chunk) = Summe über Suchverfahren s von 1 / (c + Rang_s(chunk))
 
 Ränge beginnen bei 1. Ein nicht vorhandener Treffer trägt 0 bei. Rohscores der beiden Verfahren werden nicht direkt addiert. Doppelte Chunk-IDs innerhalb einer Rangliste werden vor der Rangvergabe entfernt. Sortierung: RRF absteigend, bei Gleichstand Chunk-ID aufsteigend.
 
-Neuer Startvorschlag: `c = 60`, gleiches Gewicht beider Listen, bis zu 50 Kandidaten pro Liste, nach Fusion fünf Chunks. Kandidatenzahl und Konstante werden auf Entwicklungsdaten geprüft und vor dem Test eingefroren. Top-k 5 ist die finale Ausgabe, nicht zwingend die Kandidatentiefe.
+Festgelegt und implementiert (28.10.2026): `c = 60`, gleiches Gewicht beider Listen, je 50 Kandidaten, nach Fusion fünf Chunks. Die Vektorliste ist die exakte V1-Cosine-Suche, die BM25-Liste stammt aus `pg_search` (englische Analyse, k1 = 1.2, b = 0.75). Die Werte wurden nicht auf Testfragen optimiert; ein späteres Tuning nur auf separaten Entwicklungsfragen und mit neuer Konfigurationskennung. Top-k 5 ist die finale Ausgabe, nicht die Kandidatentiefe. Details, Ausgabeformat und Grenzen: [V2 starten](v2-start.md).
+
+```sql
+-- BM25-Kandidaten; $1 ist der gebundene Fragetext.
+SELECT chunk_id, doc_id, pdb.score(chunk_id) AS bm25_score
+FROM chunks
+WHERE chunk_text ||| $1
+ORDER BY pdb.score(chunk_id) DESC, chunk_id COLLATE "C"
+LIMIT 50;
+```
 
 ## V3 – JSONB + Apache AGE + Vektorsuche
 

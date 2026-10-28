@@ -5,7 +5,7 @@ build-backend = "hatchling.build"
 [project]
 name = "wipro-polyrag"
 version = "0.1.0"
-description = "Local WIPRO vector-only retrieval baseline"
+description = "Local WIPRO retrieval: vector baseline (V1) and BM25 + vector RRF (V2)"
 requires-python = ">=3.11"
 dependencies = [
   "httpx>=0.28,<0.29",

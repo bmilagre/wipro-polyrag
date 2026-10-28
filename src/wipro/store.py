@@ -17,6 +17,7 @@ from .chunking import chunk_text
 from .config import digest, text_hash
 from .corpus import Document
 from .embedding import DEFAULT_BATCH_SIZE, validate_batch_size, validate_vector
+from .fusion import RRF_CONFIG, rrf_fuse
 
 
 DEFAULT_DOCUMENT_BATCH_SIZE = 64
@@ -269,10 +270,13 @@ class Store:
         return next(self.ingest_many([doc], manifest, embedder, batch_size=batch_size,
                                      document_batch_size=1, progress=progress))
 
-    def search(self, vector: list[float], manifest: dict) -> list[dict]:
+    def _verify_ready(self, manifest: dict):
         row = self.verify(manifest, retrieval=True)
         if not row["corpus_ready"]:
             raise ValueError("Corpus import is incomplete; retrieval is disabled.")
+        return row
+
+    def _vector_ranking(self, vector: list[float], manifest: dict, limit: int) -> list[dict]:
         validate_vector(vector, manifest["dimension"])
         with self.conn.transaction():
             # Keep the V1 reference exact even if someone adds an ANN index later.
@@ -281,5 +285,125 @@ class Store:
             return self.conn.execute("""
                 SELECT chunk_id,doc_id,chunk_index,chunk_text,char_start,char_end,
                        1 - (embedding <=> %s::vector) AS cosine_similarity
-                FROM chunks ORDER BY embedding <=> %s::vector, chunk_id LIMIT 5
-            """, (json.dumps(vector, allow_nan=False), json.dumps(vector, allow_nan=False))).fetchall()
+                FROM chunks ORDER BY embedding <=> %s::vector, chunk_id LIMIT %s
+            """, (json.dumps(vector, allow_nan=False), json.dumps(vector, allow_nan=False),
+                  limit)).fetchall()
+
+    def search(self, vector: list[float], manifest: dict) -> list[dict]:
+        self._verify_ready(manifest)
+        return self._vector_ranking(vector, manifest, 5)
+
+    def _bm25_state(self) -> dict:
+        index = self.conn.execute("""
+            SELECT (SELECT extversion FROM pg_extension WHERE extname='pg_search') AS extension_version,
+                   pg_get_indexdef(i.indexrelid) AS index_definition, i.indisvalid AS valid
+            FROM pg_index i WHERE i.indexrelid = to_regclass('chunks_bm25_idx')
+        """).fetchone()
+        if index is None:
+            raise ValueError("BM25 index is missing. Run `wipro init-bm25` first.")
+        return index
+
+    def initialize_bm25(self, ddl: Path, manifest: dict) -> dict:
+        """Build the V2 BM25 index over the finished corpus and pin its configuration."""
+        row = self._verify_ready(manifest)
+        source = ddl.read_text(encoding="utf-8")
+        started = time.perf_counter()
+        with self.conn.transaction():
+            # Blocks concurrent imports for the duration of the index build.
+            self.conn.execute("SELECT 1 FROM v1_manifest FOR UPDATE")
+            if self.conn.execute("SELECT to_regclass('v2_bm25_manifest') AS t").fetchone()["t"]:
+                raise ValueError("BM25 index already initialized for this database.")
+            self.conn.execute(source)
+            state = self._bm25_state()
+            if not state["valid"]:
+                raise ValueError("BM25 index build did not produce a valid index.")
+            bm25 = {"engine": "pg_search", "extension_version": state["extension_version"],
+                    "index_definition": state["index_definition"], "ddl_sha256": text_hash(source)}
+            self.conn.execute("""
+                CREATE TABLE v2_bm25_manifest (
+                  singleton boolean PRIMARY KEY DEFAULT true CHECK (singleton),
+                  config_id text NOT NULL,
+                  config jsonb NOT NULL,
+                  corpus_sha256 text NOT NULL,
+                  build_seconds double precision NOT NULL,
+                  created_at timestamptz NOT NULL DEFAULT CURRENT_TIMESTAMP
+                )
+            """)
+            build_seconds = time.perf_counter() - started
+            self.conn.execute(
+                "INSERT INTO v2_bm25_manifest(config_id,config,corpus_sha256,build_seconds) "
+                "VALUES (%s,%s,%s,%s)",
+                (digest(bm25), Jsonb(bm25), row["corpus_sha256"], build_seconds))
+        return {**bm25, "config_id": digest(bm25), "corpus_sha256": row["corpus_sha256"],
+                "build_seconds": build_seconds}
+
+    def verify_bm25(self, manifest: dict) -> dict:
+        row = self._verify_ready(manifest)
+        if not self.conn.execute("SELECT to_regclass('v2_bm25_manifest') AS t").fetchone()["t"]:
+            raise ValueError("BM25 index is not initialized. Run `wipro init-bm25` first.")
+        pinned = self.conn.execute("SELECT * FROM v2_bm25_manifest WHERE singleton").fetchone()
+        state = self._bm25_state()
+        config = pinned["config"]
+        if (pinned["corpus_sha256"] != row["corpus_sha256"] or not state["valid"]
+                or state["extension_version"] != config["extension_version"]
+                or state["index_definition"] != config["index_definition"]
+                or pinned["config_id"] != digest(config)):
+            raise ValueError("BM25 index differs from its pinned configuration or corpus.")
+        return config
+
+    def _bm25_ranking(self, query: str, limit: int) -> list[dict]:
+        if not isinstance(query, str) or not query.strip():
+            raise ValueError("BM25 query must be non-empty text.")
+        # ||| analyzes the raw query with the index tokenizer; no query-language parsing.
+        return self.conn.execute("""
+            SELECT chunk_id,doc_id,chunk_index,chunk_text,char_start,char_end,
+                   pdb.score(chunk_id)::double precision AS bm25_score
+            FROM chunks WHERE chunk_text ||| %s::text
+            ORDER BY pdb.score(chunk_id) DESC, chunk_id COLLATE "C" LIMIT %s
+        """, (query, limit)).fetchall()
+
+    def search_bm25(self, query: str, manifest: dict) -> tuple[list[dict], dict]:
+        """Optional lexical control B: BM25 only, five chunks, with the pinned index config."""
+        config = self.verify_bm25(manifest)
+        return self._bm25_ranking(query, 5), config
+
+    def search_hybrid(self, vector: list[float], query: str, manifest: dict) -> tuple[list[dict], dict]:
+        """V2: exact cosine and BM25 candidate lists, fused by RRF over chunk_id."""
+        bm25_config = self.verify_bm25(manifest)
+        timings = {}
+        started = time.perf_counter()
+        vector_hits = self._vector_ranking(vector, manifest, RRF_CONFIG["candidates"]["vector"])
+        timings["vector_seconds"] = time.perf_counter() - started
+        started = time.perf_counter()
+        bm25_hits = self._bm25_ranking(query, RRF_CONFIG["candidates"]["bm25"])
+        timings["bm25_seconds"] = time.perf_counter() - started
+        started = time.perf_counter()
+        fused = rrf_fuse({"vector": [h["chunk_id"] for h in vector_hits],
+                          "bm25": [h["chunk_id"] for h in bm25_hits]},
+                         constant=RRF_CONFIG["constant"], weights=RRF_CONFIG["weights"],
+                         top_k=RRF_CONFIG["top_k"])
+        by_id = {h["chunk_id"]: h for h in bm25_hits}
+        by_id.update({h["chunk_id"]: h for h in vector_hits})
+        scores = {"vector": {h["chunk_id"]: h["cosine_similarity"] for h in vector_hits},
+                  "bm25": {h["chunk_id"]: h["bm25_score"] for h in bm25_hits}}
+        hits = []
+        for entry in fused:
+            source = by_id[entry["chunk_id"]]
+            hits.append({key: source[key] for key in
+                         ("chunk_id", "doc_id", "chunk_index", "chunk_text", "char_start", "char_end")}
+                        | {"rrf_score": entry["rrf_score"],
+                           "vector_rank": entry["ranks"]["vector"], "bm25_rank": entry["ranks"]["bm25"],
+                           "cosine_similarity": scores["vector"].get(entry["chunk_id"]),
+                           "bm25_score": scores["bm25"].get(entry["chunk_id"])})
+        timings["fusion_seconds"] = time.perf_counter() - started
+        details = {
+            "retrieval_config": {"bm25": bm25_config, "fusion": RRF_CONFIG},
+            "candidates": {
+                "vector": [{"chunk_id": h["chunk_id"], "doc_id": h["doc_id"],
+                            "score": h["cosine_similarity"]} for h in vector_hits],
+                "bm25": [{"chunk_id": h["chunk_id"], "doc_id": h["doc_id"],
+                          "score": h["bm25_score"]} for h in bm25_hits],
+            },
+            "timings": timings,
+        }
+        return hits, details

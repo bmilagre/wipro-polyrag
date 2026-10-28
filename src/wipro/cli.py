@@ -28,8 +28,28 @@ def report_ingest_stats(progress, timings, *, label="Importzeiten"):
                      f"{timings['embedded_chunks_per_second']:.1f} neue Chunks/s.")
 
 
+VARIANTS = ("v1", "v2", "bm25")
+
+
+def retrieve(variant, query, store, embedder, manifest):
+    """Run one query; returns hits and variant-specific fields for the result record."""
+    started = time.perf_counter()
+    if variant == "bm25":
+        hits, config = store.search_bm25(query, manifest)
+        return hits, {"retrieval_config_id": digest({"bm25": config, "top_k": 5}),
+                      "timings": {"bm25_seconds": time.perf_counter() - started}}
+    vector = embedder.embed(query, query=True).vector
+    embedding_seconds = time.perf_counter() - started
+    if variant == "v1":
+        return store.search(vector, manifest), {}
+    hits, details = store.search_hybrid(vector, query, manifest)
+    return hits, {"retrieval_config_id": digest(details.pop("retrieval_config")),
+                  "timings": {"embedding_seconds": embedding_seconds, **details.pop("timings")},
+                  **details}
+
+
 def main():
-    parser = argparse.ArgumentParser(description="WIPRO V1: exact local vector retrieval")
+    parser = argparse.ArgumentParser(description="WIPRO: exact vector (V1) and hybrid BM25/RRF (V2) retrieval")
     parser.add_argument("--config", type=Path, default=Path("wipro.toml"))
     sub = parser.add_subparsers(dest="command", required=True)
     fetch = sub.add_parser("download-benchmark", help="Download EnterpriseRAG-Bench and export V1 JSONL")
@@ -53,10 +73,15 @@ def main():
                         help="Maximum documents prepared together (default: 64; 1 uses per-document batching)")
     ingest.add_argument("--no-progress", action="store_true",
                         help="Disable terminal progress on stderr (JSON summary is unchanged)")
+    bm25 = sub.add_parser("init-bm25", help="V2: build the BM25 index after a finished import")
+    bm25.add_argument("--ddl", type=Path, default=Path("database/bm25.sql"))
+    variant_help = "v1: exact vector (default); v2: vector + BM25 with RRF; bm25: lexical control only"
     search = sub.add_parser("search", help="Return five chunks, no filters or reranker")
     search.add_argument("query")
+    search.add_argument("--variant", choices=VARIANTS, default="v1", help=variant_help)
     evaluate = sub.add_parser("evaluate", help="Evaluate retrieval against document-level labels")
     evaluate.add_argument("questions", type=Path)
+    evaluate.add_argument("--variant", choices=VARIANTS, default="v1", help=variant_help)
     args = parser.parse_args()
     if args.command == "ingest":
         try:
@@ -133,11 +158,16 @@ def main():
                   "document_batch_size": args.document_batch_size,
                   "ingestion_stats": timings,
                   "embedding_token_diagnostics": getattr(embedder, "token_diagnostics", {})})
+        elif args.command == "init-bm25":
+            print("V2: BM25-Index wird aufgebaut; beim Vollkorpus kann das laenger dauern ...",
+                  file=sys.stderr)
+            emit({"initialized": True, **store.initialize_bm25(args.ddl, manifest)})
         elif args.command == "search":
             started = time.perf_counter()
-            hits = store.search(embedder.embed(args.query, query=True).vector, manifest)
-            emit({"query": args.query, "hits": hits, "elapsed_seconds": time.perf_counter() - started,
-                  "config_id": digest(manifest)})
+            hits, extra = retrieve(args.variant, args.query, store, embedder, manifest)
+            emit({"query": args.query, "variant": args.variant, "hits": hits,
+                  "elapsed_seconds": time.perf_counter() - started,
+                  "config_id": digest(manifest), **extra})
         elif args.command == "evaluate":
             rows = [json.loads(line) for line in args.questions.read_text().splitlines() if line.strip()]
             if not rows:
@@ -153,13 +183,15 @@ def main():
             scores = []
             for row in rows:
                 started = time.perf_counter()
-                hits = store.search(embedder.embed(row["query"], query=True).vector, manifest)
+                hits, extra = retrieve(args.variant, row["query"], store, embedder, manifest)
                 metrics = retrieval_metrics(hits, row["relevant_doc_ids"])
                 scores.append(metrics)
-                emit({"query_id": row["query_id"], "metrics": metrics, "hits": hits,
-                      "elapsed_seconds": time.perf_counter() - started, "config_id": digest(manifest)})
+                emit({"query_id": row["query_id"], "variant": args.variant, "metrics": metrics,
+                      "hits": hits, "elapsed_seconds": time.perf_counter() - started,
+                      "config_id": digest(manifest), **extra})
             eligible = [s for s in scores if s["relevant_documents"]]
             emit({"summary": {
+                "variant": args.variant,
                 "questions": len(rows), "questions_without_relevance_labels": len(rows) - len(eligible),
                 **{key: sum(s[key] for s in eligible) / len(eligible) if eligible else None
                    for key in ("recall_at_5", "mrr_at_5")},
@@ -176,5 +208,5 @@ if __name__ == "__main__":
     try:
         main()
     except (ValueError, OSError, httpx.HTTPError) as exc:
-        print(f"V1 stopped: {exc}", file=sys.stderr)
+        print(f"WIPRO stopped: {exc}", file=sys.stderr)
         sys.exit(1)

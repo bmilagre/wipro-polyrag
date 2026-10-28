@@ -358,3 +358,66 @@ def test_resume_checks_complete_existing_chunk_set_before_sending_new_group(stor
     with pytest.raises(ValueError,match="incomplete/different chunk set"):
         list(s.ingest_many([Document("new","New"),Document("existing"," hello"*901)],
                            manifest,UnexpectedEmbedder()))
+
+
+@pytest.fixture
+def bm25_store(store):
+    s,manifest = store
+    if not s.conn.execute("SELECT 1 FROM pg_available_extensions WHERE name='pg_search'").fetchone():
+        pytest.skip("pg_search is not available in the test database.")
+    class LexicalEmbedder(FakeEmbedder):
+        def embed(self,text):
+            return Embedding({"Alpha beta gamma":[1,0,0],"Weekly sync notes":[0,1,0],
+                              "Invoice ACME-42 is overdue":[-1,0,0]}[text],5,text_hash(text))
+    for doc_id,text in [("vec","Alpha beta gamma"),("mid","Weekly sync notes"),
+                        ("lex","Invoice ACME-42 is overdue")]:
+        s.ingest(Document(doc_id,text),manifest,LexicalEmbedder())
+    s.finish_corpus()
+    return s,manifest
+
+
+@pytest.mark.integration
+def test_bm25_requires_initialization_and_pins_configuration(bm25_store):
+    s,manifest = bm25_store
+    with pytest.raises(ValueError,match="init-bm25"):
+        s.search_bm25("invoice",manifest)
+    built = s.initialize_bm25(Path("database/bm25.sql"),manifest)
+    assert built["corpus_sha256"] == "test-corpus"
+    assert "unicode_words" in built["index_definition"]
+    with pytest.raises(ValueError,match="already initialized"):
+        s.initialize_bm25(Path("database/bm25.sql"),manifest)
+    hits,config = s.search_bm25("overdue invoices",manifest)
+    assert [h["doc_id"] for h in hits] == ["lex"]
+    assert hits[0]["bm25_score"] > 0
+    assert config["engine"] == "pg_search" and config["extension_version"]
+    s.conn.execute("DROP INDEX chunks_bm25_idx")
+    with pytest.raises(ValueError,match="missing"):
+        s.search_bm25("invoice",manifest)
+
+
+@pytest.mark.integration
+def test_bm25_rejects_unfinished_corpus(store):
+    s,manifest = store
+    with pytest.raises(ValueError,match="incomplete"):
+        s.initialize_bm25(Path("database/bm25.sql"),manifest)
+
+
+@pytest.mark.integration
+def test_hybrid_rrf_combines_vector_and_lexical_rankings(bm25_store):
+    s,manifest = bm25_store
+    s.initialize_bm25(Path("database/bm25.sql"),manifest)
+    hits,details = s.search_hybrid([1,0,0],"ACME-42 invoice",manifest)
+    assert [h["doc_id"] for h in hits] == ["lex","vec","mid"]
+    assert hits[0]["vector_rank"] == 3 and hits[0]["bm25_rank"] == 1
+    assert hits[0]["rrf_score"] == pytest.approx(1/63 + 1/61)
+    assert hits[1]["bm25_rank"] is None and hits[1]["bm25_score"] is None
+    assert hits[1]["cosine_similarity"] == pytest.approx(1)
+    assert [c["doc_id"] for c in details["candidates"]["vector"]] == ["vec","mid","lex"]
+    assert [c["doc_id"] for c in details["candidates"]["bm25"]] == ["lex"]
+    assert set(details["timings"]) == {"vector_seconds","bm25_seconds","fusion_seconds"}
+    # V1 is unaffected by the BM25 index.
+    assert [h["doc_id"] for h in s.search([1,0,0],manifest)] == ["vec","mid","lex"]
+    # A query of stopwords only yields no lexical candidates; fusion falls back to vector order.
+    hits,details = s.search_hybrid([1,0,0],"the of and",manifest)
+    assert details["candidates"]["bm25"] == []
+    assert [h["doc_id"] for h in hits] == ["vec","mid","lex"]

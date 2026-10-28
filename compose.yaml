@@ -1,6 +1,9 @@
 services:
   db:
-    image: pgvector/pgvector:0.8.2-pg18
+    # pgvector/pgvector:0.8.2-pg18 + pg_search 0.26.3 (V2/BM25); siehe docker/Dockerfile.
+    build: docker
+    image: wipro-db:pg18-pgvector0.8.2-pgsearch0.26.3
+    command: ["postgres", "-c", "shared_preload_libraries=pg_search"]
     environment:
       POSTGRES_DB: wipro
       POSTGRES_USER: wipro

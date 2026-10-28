@@ -17,7 +17,7 @@ V1 enthält einen ausführbaren Import- und Retrievalkern:
 Antwortgenerierung, Antwortbewertung und eine Weboberfläche sind noch nicht
 implementiert. Das lokale Antwortmodell und sein Kontextbudget sind noch offen.
 Die erste V1-Stufe liefert Quellen und Textausschnitte als überprüfbare Grundlage.
-V2/BM25 und V3/KG sind nicht Teil dieses Implementierungsstands.
+V2/BM25 ist separat beschrieben in [V2 starten](v2-start.md); V3/KG ist noch nicht implementiert.
 
 V1: reine Vektorsuche mit pgvector als Hauptbaseline. V2: BM25 + Vektorsuche mit RRF als ergänzende starke Baseline. V3: strukturierte Dokumentattribute aus JSONB + Apache AGE + Vektorsuche als untersuchter Ansatz. Der primäre wissenschaftliche Vergleich ist V1 vs V3; V2 wird ergänzend ausgewertet. Alle Varianten liefern Text-Chunks als Kontext. Die V1-CLI unten implementiert ausschliesslich die Hauptbaseline; sie führt weder BM25/RRF noch Attributfilter oder Graphtraversierung aus.
 

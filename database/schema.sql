@@ -5,7 +5,7 @@
 -- psql "$DATABASE_URL" -v embedding_dim="$CONFIRMED_EMBEDDING_DIM" -f database/schema.sql
 -- Dimension zuerst am tatsächlich eingesetzten lokalen Modell bestätigen.
 -- Pro Datenbank genau ein Korpusstand und eine Embedding-/Chunking-Konfiguration.
--- Keine Migration, keine BM25-/AGE-Installation, kein ANN-Index.
+-- Keine Migration, keine AGE-Installation, kein ANN-Index. BM25: database/bm25.sql.
 -- V1: pgvector-Hauptbaseline. V2: BM25 + pgvector mit RRF, ergänzend.
 -- V3: JSONB + Apache AGE zur Kandidatenauswahl, danach pgvector; primär V1 vs V3.
 -- Alle Varianten liefern Text-Chunks mit doc_id/chunk_id.
@@ -173,8 +173,7 @@ COMMIT;
 -- ORDER BY embedding <=> $1::vector, chunk_id
 -- LIMIT 5;
 --
--- OFFEN BM25: Erweiterung/Version, Index-DDL, Schlüsselspalte, Textanalyse,
--- Abfrageoperator und Score-Richtung bestätigen. Keine Platzhalter-DDL ausführen.
+-- V2/BM25: separat in database/bm25.sql (pg_search), angewendet über wipro init-bm25.
 -- OFFEN KG/AGE: Kompatibilität mit PostgreSQL 18, Graphschema, bestätigte Kanten,
 -- Provenienz und transaktionale Synchronisierung implementieren.
 --

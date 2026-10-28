@@ -82,4 +82,4 @@ psql "$DATABASE_URL" -v embedding_dim="$CONFIRMED_EMBEDDING_DIM" -f database/sch
 
 Ohne die Variable bricht das Skript ab. Es enthält bewusst keine erfundene BM25- oder AGE-Installationssyntax. Ein erneutes Ausführen über bestehende Tabellen ist keine Migration.
 
-Vor dem ersten Import: Dimension und Modellformat prüfen, PostgreSQL-/Erweiterungsversionen festhalten, Unicode-Chunkgrenzen testen und Korpusstand einfrieren. Vor V2 ist die konkrete BM25-Implementierung mit Index- und Abfragesyntax zu bestätigen. Vor V3 sind Gültigkeitsregeln, Prüfprozess und Graphschema zu finalisieren.
+Vor dem ersten Import: Dimension und Modellformat prüfen, PostgreSQL-/Erweiterungsversionen festhalten, Unicode-Chunkgrenzen testen und Korpusstand einfrieren. Die BM25-Implementierung für V2 ist mit `pg_search` 0.26.3 festgelegt und getestet ([V2 starten](v2-start.md)). Vor V3 sind Gültigkeitsregeln, Prüfprozess und Graphschema zu finalisieren.

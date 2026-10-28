@@ -19,6 +19,7 @@ Stand: 21. Oktober 2026. Quellenlage und Einschränkung zum fehlenden PDF v1: [P
 | E11 | GLiNER v2.5 beziehungsweise GLiNER2 für Entitäten/Dokumentattribute; GLiREL für Relationen | Ergebnisse sind prüfpflichtige Kandidaten; Modellrevisionen und Schwellen dokumentieren |
 | E12 | SLM als TF1-Vergleich | Geeignete manuell annotierte Stichprobe mit denselben Feldern, Relationen und Eingaben |
 | E13 | Apache AGE als physischer KG-Speicher | Keine parallelen relationalen Graphtabellen; stabile Belegverweise auf `doc_id`/`chunk_id` |
+| E14 | BM25 für V2 mit ParadeDB `pg_search` 0.26.3 (28.10.2026) | Eigenes Image auf Basis `pgvector/pgvector:0.8.2-pg18`, bestehendes Volume bleibt nutzbar; englische Analyse, k1 1.2, b 0.75; Index und Manifest über `wipro init-bm25`; siehe [V2 starten](v2-start.md) |
 
 ## Ergänzungen aus dem bisherigen Kontext
 
@@ -40,7 +41,7 @@ Diese Punkte machen die Dateien umsetzbar, sind aber keine behaupteten historisc
 - Zeichenpositionen sind nullbasiert, das Ende ist exklusiv; sie zählen Unicode-Codepoints.
 - Gültigkeitsintervalle sind nach Normalisierung halboffen `[valid_from, valid_to)`. Ein im Original einschliessliches Enddatum wird nachvollziehbar auf den Folgetag umgerechnet.
 - `NULL` bedeutet zunächst unbekannt, nicht automatisch unbegrenzt gültig. Ein gesonderter Status unterscheidet geprüfte offene Intervalle von ungeklärten Angaben.
-- RRF-Startvorschlag: je 50 Kandidaten aus Vektor und BM25, gleiche Gewichte, Konstante 60, finale fünf Chunks. Vor Testauswertung festlegen.
+- RRF: je 50 Kandidaten aus Vektor und BM25, gleiche Gewichte, Konstante 60, finale fünf Chunks. Am 28.10.2026 ohne Tuning auf Testfragen festgelegt und implementiert.
 - Das Schema schützt Quelltext und Quellenidentität gegen Updates und prüft, dass Chunktext exakt zur gespeicherten Quelltextspanne passt.
 
 ## Offene technische Punkte
@@ -51,9 +52,9 @@ Diese Punkte machen die Dateien umsetzbar, sind aber keine behaupteten historisc
 | Modellidentität | Revision/Digest, Quantisierung, Laufzeit und Formatierung ermitteln | Embedding |
 | Modelltokenizer und Limit | Dokument- und Queryeingaben inkl. Spezialtokens/Präfixe validieren; Trunkierung ausschliessen | Vollimport |
 | Unicode-Fenstergrenzen | Exakte Rückabbildung von Tokenbytes zu Originalzeichen testen | Chunking |
-| PostgreSQL/Erweiterungen | PostgreSQL 18, pgvector, BM25-Erweiterung und AGE gemeinsam testen | Deployment |
-| BM25-Indexsyntax | Erweiterung und Version wählen; Schlüsselspalte, Textfelder, Index-DDL, Abfrage und Score-Richtung testen | V2 |
-| BM25-Analyse | Tokenisierung, Sprache, Stemming, Stopwörter und Parameter protokollieren | V2 |
+| PostgreSQL/Erweiterungen | PostgreSQL 18.4 + pgvector 0.8.2 + pg_search 0.26.3 getestet (28.10.2026); AGE noch gemeinsam testen | V3 |
+| ~~BM25-Indexsyntax~~ | Erledigt mit E14: `database/bm25.sql`, Top-K-Scan mit `chunk_id::pdb.literal` geprüft | – |
+| ~~BM25-Analyse~~ | Erledigt mit E14: `unicode_words`, Kleinschreibung, englische Stoppwörter und Stemmer, k1 1.2, b 0.75 | – |
 | AGE/Graphschema | Knoten, gerichtete Kanten, Provenienz, Synchronisierung und Abfrageform festlegen | V3 |
 | Gültigkeitssemantik | Datumspräzision, offene Intervalle, Widersprüche, Referenzdatum und Fallback prüfen | V3 |
 | Extraktionskonfiguration | Checkpoints/Revisionen für GLiNER v2.5 beziehungsweise GLiNER2 und GLiREL sowie Labels und Schwellen festlegen; SLM und Stichprobe für TF1 wählen | Extraktion |
