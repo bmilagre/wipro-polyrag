@@ -1,0 +1,82 @@
+"""Run retrieval evaluations with provenance into runs/<variant>-<timestamp>/ (Windows, macOS, Linux).
+
+Per variant: environment.txt, git.txt, preflight.json, retrieval.jsonl, evaluation.log, time.txt, summary/.
+"""
+import argparse
+import os
+import subprocess
+import sys
+import time
+from datetime import datetime
+from pathlib import Path
+from urllib.parse import quote
+
+from wipro.cli import VARIANTS
+
+ROOT = Path(__file__).resolve().parent.parent
+VERSIONS_SQL = ("SELECT version(), (SELECT string_agg(extname || ' ' || extversion, ', ') "
+                "FROM pg_extension)")
+
+
+def database_url():
+    if os.environ.get('DATABASE_URL'):
+        return os.environ['DATABASE_URL']
+    for line in (ROOT / '.env').read_text(encoding='utf-8').splitlines():
+        if line.startswith('POSTGRES_PASSWORD='):
+            password = line.split('=', 1)[1].strip()
+            return f'postgresql://wipro:{quote(password, safe="")}@127.0.0.1:55432/wipro'
+    raise ValueError('Set DATABASE_URL or POSTGRES_PASSWORD in .env.')
+
+
+def capture(cmd, env):
+    """Command output for provenance; a missing tool is recorded, not fatal (e.g. no NVIDIA GPU)."""
+    try:
+        result = subprocess.run(cmd, cwd=ROOT, env=env, capture_output=True, text=True, encoding='utf-8')
+        return (result.stdout + result.stderr).strip()
+    except FileNotFoundError:
+        return f'{cmd[0]}: not available'
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('questions', type=Path)
+    parser.add_argument('--variants', nargs='+', choices=VARIANTS, default=['v2', 'bm25'])
+    parser.add_argument('--runs', type=Path, default=ROOT / 'runs')
+    args = parser.parse_args()
+    questions = args.questions.resolve()
+    env = {**os.environ, 'DATABASE_URL': database_url(), 'PYTHONUTF8': '1'}
+
+    for variant in args.variants:
+        run = args.runs / f'{variant}-{datetime.now():%Y%m%d-%H%M%S}'
+        run.mkdir(parents=True)
+        (run / 'environment.txt').write_text('\n'.join([
+            capture(['ollama', '--version'], env),
+            'PYTHONUTF8=1',
+            capture(['docker', 'compose', 'exec', '-T', 'db', 'psql', '-U', 'wipro', '-d', 'wipro',
+                     '-Atc', VERSIONS_SQL], env),
+            capture(['nvidia-smi', '--query-gpu=name,driver_version', '--format=csv'], env),
+        ]) + '\n', encoding='utf-8')
+        (run / 'git.txt').write_text(capture(['git', 'rev-parse', 'HEAD'], env) + '\n'
+                                     + capture(['git', 'status', '--short'], env) + '\n', encoding='utf-8')
+        with (run / 'preflight.json').open('w', encoding='utf-8') as out:
+            subprocess.run(['uv', 'run', 'wipro', 'preflight'], cwd=ROOT, env=env, stdout=out, check=True)
+
+        start = time.perf_counter()
+        with (run / 'retrieval.jsonl').open('w', encoding='utf-8') as out, \
+                (run / 'evaluation.log').open('w', encoding='utf-8') as log:
+            code = subprocess.run(['uv', 'run', 'wipro', 'evaluate', '--variant', variant, str(questions)],
+                                  cwd=ROOT, env=env, stdout=out, stderr=log).returncode
+        (run / 'time.txt').write_text(f'exit={code} duration_seconds={time.perf_counter() - start:.1f}\n',
+                                      encoding='utf-8')
+        if code:
+            sys.exit(f'{variant}: evaluate failed (exit {code}), see {run / "evaluation.log"}')
+
+        subprocess.run([sys.executable, str(ROOT / 'scripts' / 'summarize_retrieval.py'),
+                        str(run / 'retrieval.jsonl'), str(questions), '--out', str(run / 'summary')],
+                       cwd=ROOT, env=env, check=True)
+        lines = (run / 'retrieval.jsonl').read_text(encoding='utf-8').splitlines()
+        print(lines[-1] if lines else f'{variant}: no output')
+
+
+if __name__ == '__main__':
+    main()
