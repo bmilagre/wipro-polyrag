@@ -1,0 +1,36 @@
+{
+  "id": "F-03",
+  "klasse": "F",
+  "herkunft": "qst_0383",
+  "frage": "In a Private/VPC deployment, some users could complete SAML SSO but then immediately hit 403s because their admin group wasn't being recognized after an IdP/AD-connector upgrade (early March 2026). What was the underlying parsing problem with the comma-separated \"groups\" SAML attribute (why the first group didn't match), and what server-side patch fixed it?",
+  "benchmark_antwort": "The IdP upgrade caused the comma-separated SAML \"groups\" attribute to be emitted with a leading UTF-8 BOM (U+FEFF / bytes EF BB BF), so the first group value was actually BOM-prefixed and didn't exactly match the configured admin group string. The server-side fix was a patch to normalize/sanitize the groups attribute before role mapping (strip BOM/invisible control characters, then TrimSpace and split on commas), restoring correct first-group matching.",
+  "answer_facts": [
+    "The IdP upgrade caused the comma-separated SAML groups attribute to be emitted with a leading UTF-8 BOM (U+FEFF, bytes EF BB BF).",
+    "Because of the leading BOM, the first group value in the groups attribute was BOM-prefixed and did not exactly match the configured admin group string.",
+    "The server-side patch fixed the issue by normalizing and sanitizing the groups attribute before role mapping (stripping BOM and other invisible control characters, then trimming whitespace and splitting on commas).",
+    "The answer must not attribute the 403s to SAML attribute NameFormat changes or case-sensitive vs case-insensitive attribute name lookup (e.g., 'Role' vs 'role').",
+    "The answer must not claim the problem was Base64 padding ('=') being stripped by an edge proxy causing rolecache invalidation issues.",
+    "The answer must not describe a SCIM provisioning/upsert reconciliation bug (e.g., zero-width characters in externalId/displayName) as the cause.",
+    "The answer must not say the issue was an SSO redirect/login loop due to a missing email/NameID mapping in the SAML assertion.",
+    "The answer must not cite general SCIM/SSO operational playbook guidance as the specific underlying parsing bug or patch."
+  ],
+  "kandidaten": [
+    {
+      "doc_id": "dsid_3fb8a400e0cf42d0b19dc134e2b7f46c",
+      "title": "SAML attribute contains leading UTF-8 BOM, causing first group to be dropped and admin role loss in private VPC",
+      "source_type": "jira",
+      "text": "texte/dsid_3fb8a400e0cf42d0b19dc134e2b7f46c.txt"
+    }
+  ],
+  "muss": [],
+  "darf_nicht": [],
+  "referenzdatum": null,
+  "erwartete_antwort": {
+    "kernfakt": "",
+    "ausgeschlossener_wert": ""
+  },
+  "begruendung": "",
+  "review_status": "unreviewed",
+  "reviewer": [],
+  "review_datum": null
+}

@@ -1,0 +1,40 @@
+{
+  "id": "Z1-07",
+  "klasse": "Z1",
+  "herkunft": "qst_0417",
+  "frage": "What does Redwood Private on-prem recommend for signing backup manifests?",
+  "benchmark_antwort": "As of Private Toolkit v1.8+, Redwood recommends signing backup manifests with Sigstore/cosign (offline key mode). Older deployments may still use GPG signatures, and both are supported during migration.",
+  "answer_facts": [
+    "The answer must state that the current/primary recommendation is Sigstore/cosign in offline key mode.",
+    "The answer must mention that this cosign guidance applies as of Private Toolkit v1.8+.",
+    "The answer must note that older deployments may still use GPG signatures.",
+    "The answer must indicate that both cosign and GPG are supported during migration (not that GPG is the only supported option).",
+    "The answer must not claim manifests are always signed by default; it should reflect that manifests can be signed (optional capability).",
+    "The answer must not introduce other signing tools or methods (e.g., 'JWT signing', 'X.509 CA signing', 'keyless online Sigstore') not stated in the documents."
+  ],
+  "kandidaten": [
+    {
+      "doc_id": "dsid_aa97b7293f9f4f3c8180f645e4fe5911",
+      "title": "MedData Systems - on-prem backup/restore + audit log retention security review",
+      "source_type": "fireflies",
+      "text": "texte/dsid_aa97b7293f9f4f3c8180f645e4fe5911.txt"
+    },
+    {
+      "doc_id": "dsid_10a589a5ee9048d9a33deb4156037171",
+      "title": "Private (On‑Prem) Backup/Restore + Audit Log Retention Guide (Day‑2 Ops)",
+      "source_type": "confluence",
+      "text": "texte/dsid_10a589a5ee9048d9a33deb4156037171.txt"
+    }
+  ],
+  "muss": [],
+  "darf_nicht": [],
+  "referenzdatum": null,
+  "erwartete_antwort": {
+    "kernfakt": "",
+    "ausgeschlossener_wert": ""
+  },
+  "begruendung": "",
+  "review_status": "unreviewed",
+  "reviewer": [],
+  "review_datum": null
+}

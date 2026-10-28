@@ -1,0 +1,40 @@
+{
+  "id": "Z1-09",
+  "klasse": "Z1",
+  "herkunft": "qst_0419",
+  "frage": "What is the API endpoint to start a Unified Capacity Transition migration?",
+  "benchmark_antwort": "Use POST /v1/capacity/migrations/start (updated API namespace). The older POST /v1/migration/start is only a temporary legacy alias.",
+  "answer_facts": [
+    "The answer must state that the updated start endpoint is POST /v1/capacity/migrations/start.",
+    "The answer must not present POST /v1/migration/start as the primary/current endpoint (it is legacy/aliased).",
+    "The answer may mention that POST /v1/migration/start exists as a temporary legacy alias supported behind a feature flag/planned removal post-GA.",
+    "The answer must not invent a different path such as /v1/capacity/migration/start (singular) or /v1/capacity/migrations/create.",
+    "The answer must not claim the start operation is a GET request (it is POST).",
+    "If the answer mentions the status/get endpoint, it must use GET /v1/capacity/migrations/{migration_id} (not /v1/capacity/migrations/status)."
+  ],
+  "kandidaten": [
+    {
+      "doc_id": "dsid_db1c1f64721b468dafb35c2e0080a8f8",
+      "title": "Unified Capacity Transition PRD: SLO-aligned Consumption and Dedicated Migration",
+      "source_type": "confluence",
+      "text": "texte/dsid_db1c1f64721b468dafb35c2e0080a8f8.txt"
+    },
+    {
+      "doc_id": "dsid_113f5cc6931640c3b82adcc07142d829",
+      "title": "Unified Capacity Transition (Migration PRD) — SLO-aligned Consumption + Dedicated Migration (Drive draft)",
+      "source_type": "google_drive",
+      "text": "texte/dsid_113f5cc6931640c3b82adcc07142d829.txt"
+    }
+  ],
+  "muss": [],
+  "darf_nicht": [],
+  "referenzdatum": null,
+  "erwartete_antwort": {
+    "kernfakt": "",
+    "ausgeschlossener_wert": ""
+  },
+  "begruendung": "",
+  "review_status": "unreviewed",
+  "reviewer": [],
+  "review_datum": null
+}

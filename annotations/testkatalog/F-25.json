@@ -1,0 +1,40 @@
+{
+  "id": "F-25",
+  "klasse": "F",
+  "herkunft": "qst_0405",
+  "frage": "For the hosted API rollout in late June 2026 that introduced the Cost-Fallback policy engine and Telemetry Normalization v1, what HTTP response header was added for downstream billing/webhook consumers to understand the fallback reason, and which fields are required in the standardized per-fallback telemetry event envelope used for cost reconciliation?",
+  "benchmark_antwort": "The added HTTP response header was x-redwood-fallback-reason. The required fields in the standardized per-fallback telemetry event envelope are request_id, tenant_id, route_id, original_variant, fallback_variant, reason_code, prefetch_hit, tokens_consumed_estimate, kv_cache_eviction_flag, and timestamp.",
+  "answer_facts": [
+    "For the late June 2026 hosted API rollout introducing the Cost-Fallback policy engine and Telemetry Normalization v1, the added HTTP response header was x-redwood-fallback-reason.",
+    "The standardized per-fallback telemetry event envelope for cost reconciliation requires the fields request_id, tenant_id, route_id, original_variant, fallback_variant, reason_code, prefetch_hit, tokens_consumed_estimate, kv_cache_eviction_flag, and timestamp.",
+    "The answer must not claim the new downstream-consumer header was X-Redwood-Fallback (a variant-id hint) or any cost-estimate token header.",
+    "The answer must not claim the header name is X-Fallback-Reason or X-Model-Variant.",
+    "The answer must not describe the chaos-test-only example that sets X-Redwood-Fallback-Reason specifically to \"partial-response\" as if that were the rollout's billing/webhook transparency change.",
+    "The answer must not substitute a different required telemetry schema (e.g., only event_type/tokens_input/tokens_generated/latency_ms, or a broader optional envelope like token_counts, kv_cache_state, sequence_length, latency_metrics) in place of the PRD's required reconciliation fields."
+  ],
+  "kandidaten": [
+    {
+      "doc_id": "dsid_b41df051e6dc46c48b36a99c366ee5c5",
+      "title": "Hosted Inference: Cost-Fallback & Telemetry Normalization 1.2 Release Notes",
+      "source_type": "confluence",
+      "text": "texte/dsid_b41df051e6dc46c48b36a99c366ee5c5.txt"
+    },
+    {
+      "doc_id": "dsid_9964e71da61e4a92bf3f53699cabbf95",
+      "title": "PRD: Integrated Fallback Analytics & Cost Reconciliation (IFACR)",
+      "source_type": "confluence",
+      "text": "texte/dsid_9964e71da61e4a92bf3f53699cabbf95.txt"
+    }
+  ],
+  "muss": [],
+  "darf_nicht": [],
+  "referenzdatum": null,
+  "erwartete_antwort": {
+    "kernfakt": "",
+    "ausgeschlossener_wert": ""
+  },
+  "begruendung": "",
+  "review_status": "unreviewed",
+  "reviewer": [],
+  "review_datum": null
+}

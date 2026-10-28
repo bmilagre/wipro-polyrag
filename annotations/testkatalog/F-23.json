@@ -1,0 +1,41 @@
+{
+  "id": "F-23",
+  "klasse": "F",
+  "herkunft": "qst_0403",
+  "frage": "In the March 2026 fix for Hosted API issues where SSE streams were truncated/partial behind corporate proxies (e.g., NGINX/Envoy idle timeouts), what resume identifier format did we choose for Last-Event-ID-style reconnects, and per our 2026 partial-result checkpointing/resume standard what are the default checkpoint emission cadence and checkpoint TTL?",
+  "benchmark_antwort": "We chose a Last-Event-ID resume identifier that is a base64-encoded string of the form v1:{stream_id}:{flush_offset}:{crc8}. The 2026 checkpointing/resume standard defaults to emitting checkpoints every 512 tokens or 10 seconds (whichever comes first) and a checkpoint TTL of 86400 seconds (24 hours).",
+  "answer_facts": [
+    "The Last-Event-ID resume identifier format is a base64-encoded string of the form v1:{stream_id}:{flush_offset}:{crc8}.",
+    "The default checkpoint emission cadence is every 512 tokens or 10 seconds, whichever comes first.",
+    "The default checkpoint TTL is 86400 seconds (24 hours).",
+    "The answer must not use the 2025 hosted hotfix scheme that referenced a gateway session id + offset persisted in Redis with a 120-second TTL or the x-stream-offset header emitted every 4 SSE chunks.",
+    "The answer must not claim the resume identifier is a simple monotonically increasing message_id stored in a server ring buffer with a short session TTL (e.g., 30s or 60s).",
+    "The answer must not describe the resume token as an opaque signed base64 JSON payload containing fields like seq, last_app_boundary_seq, checksum, and issued_at, nor mention Resume-Token header / 409 conflict behavior.",
+    "The answer must not give SDK-proposed defaults such as emitting checkpoints every 256 tokens or a resume token TTL of 300 seconds (or <= 5 minutes), since those are not the 2026 checkpointing/resume standard defaults."
+  ],
+  "kandidaten": [
+    {
+      "doc_id": "dsid_a98ada14af2142a7a46266584d05c846",
+      "title": "Graceful SSE resume and partial-output handling for Hosted API disconnects",
+      "source_type": "linear",
+      "text": "texte/dsid_a98ada14af2142a7a46266584d05c846.txt"
+    },
+    {
+      "doc_id": "dsid_91d7f359508c4476a6f717ea2b33aecc",
+      "title": "Partial-result Checkpointing and Client Resume Contract",
+      "source_type": "confluence",
+      "text": "texte/dsid_91d7f359508c4476a6f717ea2b33aecc.txt"
+    }
+  ],
+  "muss": [],
+  "darf_nicht": [],
+  "referenzdatum": null,
+  "erwartete_antwort": {
+    "kernfakt": "",
+    "ausgeschlossener_wert": ""
+  },
+  "begruendung": "",
+  "review_status": "unreviewed",
+  "reviewer": [],
+  "review_datum": null
+}

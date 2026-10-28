@@ -1,0 +1,48 @@
+{
+  "id": "Z1-01",
+  "klasse": "Z1",
+  "herkunft": "qst_0411",
+  "frage": "On Streamly AI's dedicated pool dp-132-usw, what % of interactive burst credits should be reserved exclusively for priority=high routes?",
+  "benchmark_antwort": "Reserve 30% of interactive burst credits exclusively for priority=high routes on dp-132-usw (an earlier suggestion was 20%, but the applied/updated target is 30%).",
+  "answer_facts": [
+    "The answer must state that the updated reservation target is 30% of interactive burst credits exclusively for priority=high routes on dp-132-usw.",
+    "The answer may mention that an earlier/internal suggestion was 20%, but it must clearly indicate 30% is the current/applied target.",
+    "The answer must not claim the reservation target is 20% as the final/current value.",
+    "The answer must not introduce other percentages (e.g., 25%, 40%) not supported by the documents.",
+    "The answer must not attribute the burst reservation change to a different pool or region; it is for dp-132-usw (us-west)."
+  ],
+  "kandidaten": [
+    {
+      "doc_id": "dsid_5f3a672da4974781a5577b0f3d4993e9",
+      "title": "Sustained 429s during sliced ingest with priority class mismatch after dedicated pool migration",
+      "source_type": "jira",
+      "text": "texte/dsid_5f3a672da4974781a5577b0f3d4993e9.txt"
+    },
+    {
+      "doc_id": "dsid_8ffbd9fe82df457ca67d4fbc9ff1090c",
+      "title": "Sliced ingest 429s on dedicated pool after migration — priority class + burst pool debug notes (Streamly AI)",
+      "source_type": "google_drive",
+      "text": "texte/dsid_8ffbd9fe82df457ca67d4fbc9ff1090c.txt"
+    }
+  ],
+  "muss": [
+    "dsid_8ffbd9fe82df457ca67d4fbc9ff1090c"
+  ],
+  "darf_nicht": [
+    {
+      "doc_id": "dsid_5f3a672da4974781a5577b0f3d4993e9",
+      "grund": "zeitlich"
+    }
+  ],
+  "referenzdatum": "2026-03-20",
+  "erwartete_antwort": {
+    "kernfakt": "30% of interactive burst credits on dp-132-usw reserved exclusively for priority=high routes",
+    "ausgeschlossener_wert": "20% as the current/applied value (mentioning it as the earlier suggestion is allowed)"
+  },
+  "begruendung": "Jira ticket (old) proposes 20% under suggested_next_steps. Drive note (new) calls itself the \"newer truth vs the older ticket narrative\" (source ticket SUP-864999) and states 30% as the applied value under \"Config change (applied on 2026-03-12 call)\", with 20% as the previous suggestion. SUP-864999 does not appear in the Jira text; matched via identical logs, customer, pool and reproduction steps. Reference date 2026-03-20: last dated event; 30% applies since the customer call on 2026-03-12. The benchmark lists both documents as relevant; per test class Z1 only the newer one counts. Proposed by Claude, reviewed by CE.",
+  "review_status": "present",
+  "reviewer": [
+    "Cyrill Ettlin"
+  ],
+  "review_datum": "2026-10-28"
+}

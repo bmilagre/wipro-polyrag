@@ -1,0 +1,39 @@
+{
+  "id": "Z1-13",
+  "klasse": "Z1",
+  "herkunft": "qst_0423",
+  "frage": "For the office keycard audit, how many months of access logs should we export?",
+  "benchmark_antwort": "Export the last 12 months of access logs for the initial keycard cross-check (Security will expand the window only if anomalies are found); an earlier note suggested 18 months, but that has been superseded.",
+  "answer_facts": [
+    "The answer must state that Security requested exporting access logs for the last 12 months for the initial cross-check.",
+    "The answer must indicate that the log window would be expanded only if anomalies are found (not expanded by default).",
+    "If older guidance is mentioned, the answer must note that an earlier plan suggested 18 months and that this is outdated/superseded by the 12-month request.",
+    "The answer must not claim the initial export window is 18 months, 24 months, or any value other than 12 months.",
+    "The answer must not introduce unrelated requirements (e.g., disposal categories, sweep schedule times) as part of the log-export request."
+  ],
+  "kandidaten": [
+    {
+      "doc_id": "dsid_c5288dd4874345adb80f4a71c9a18773",
+      "title": "misc-chores-office-inventory-and-keycard-cleanup",
+      "source_type": "linear",
+      "text": "texte/dsid_c5288dd4874345adb80f4a71c9a18773.txt"
+    },
+    {
+      "doc_id": "dsid_03b2db544a6d4cf886fb9869058a05f2",
+      "title": "Office inventory + keycard audit + disposal request (storage shelves + access system cleanup)",
+      "source_type": "jira",
+      "text": "texte/dsid_03b2db544a6d4cf886fb9869058a05f2.txt"
+    }
+  ],
+  "muss": [],
+  "darf_nicht": [],
+  "referenzdatum": null,
+  "erwartete_antwort": {
+    "kernfakt": "",
+    "ausgeschlossener_wert": ""
+  },
+  "begruendung": "",
+  "review_status": "unreviewed",
+  "reviewer": [],
+  "review_datum": null
+}

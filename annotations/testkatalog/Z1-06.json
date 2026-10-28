@@ -1,0 +1,40 @@
+{
+  "id": "Z1-06",
+  "klasse": "Z1",
+  "herkunft": "qst_0416",
+  "frage": "Copperfield Nimbus Dedicated sizing: latest baseline/growth/peak QPS and peak concurrent chat sessions?",
+  "benchmark_antwort": "Latest projection (2026-03-12 follow-up): baseline 60 QPS, 6-month growth 140 QPS, peak 260 QPS, with ~150 concurrent chat sessions at peak. Earlier assumptions were lower: 50/120/220 QPS and 120 concurrent sessions.",
+  "answer_facts": [
+    "The answer must state the latest baseline QPS is 60.",
+    "The answer must state the latest expected 6-month growth QPS is 140.",
+    "The answer must state the latest peak QPS is 260.",
+    "The answer must state the latest peak concurrent chat sessions is ~150.",
+    "If earlier numbers are mentioned, the answer must identify them as earlier assumptions and give 50 baseline QPS, 120 growth QPS, 220 peak QPS, and 120 concurrent sessions.",
+    "The answer must not claim any other baseline/growth/peak QPS values (e.g., 70/150/300) or any other concurrency number (e.g., 200) for this account."
+  ],
+  "kandidaten": [
+    {
+      "doc_id": "dsid_8ca703d991844bd195b4b8fdc16040fd",
+      "title": "Copperfield Nimbus Solutions",
+      "source_type": "hubspot",
+      "text": "texte/dsid_8ca703d991844bd195b4b8fdc16040fd.txt"
+    },
+    {
+      "doc_id": "dsid_3c3ab5813b264367877e0d02f652ca32",
+      "title": "Copperfield Nimbus Solutions — Dedicated sizing + security notes (GTM working doc)",
+      "source_type": "google_drive",
+      "text": "texte/dsid_3c3ab5813b264367877e0d02f652ca32.txt"
+    }
+  ],
+  "muss": [],
+  "darf_nicht": [],
+  "referenzdatum": null,
+  "erwartete_antwort": {
+    "kernfakt": "",
+    "ausgeschlossener_wert": ""
+  },
+  "begruendung": "",
+  "review_status": "unreviewed",
+  "reviewer": [],
+  "review_datum": null
+}

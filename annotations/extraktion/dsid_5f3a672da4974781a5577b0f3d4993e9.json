@@ -1,0 +1,207 @@
+{
+  "schema_version": "1.0.0",
+  "doc_id": "dsid_5f3a672da4974781a5577b0f3d4993e9",
+  "text_sha256": "768e39426a4ca82a3cadd1a2b2be754ffc27d12bfd8e5d93c45a625c5589f953",
+  "split": "test",
+  "fields": {
+    "document_title": {
+      "review_status": "unreviewed",
+      "values": []
+    },
+    "document_type": {
+      "review_status": "present",
+      "values": [
+        {
+          "raw_value": "support_ticket",
+          "subject": "dsid_5f3a672da4974781a5577b0f3d4993e9",
+          "origin": "classification",
+          "assertion_status": "stated",
+          "evidence": [
+            {
+              "text": "Acknowledged ticket",
+              "start": 2931,
+              "end": 2950
+            }
+          ],
+          "note": "Classified from structure (steps_to_reproduce, workaround, customer_impact_summary, comments) and \"Acknowledged ticket\". Label from a document-type list still to be defined; source_type jira is not a document type."
+        }
+      ]
+    },
+    "document_identifier": {
+      "review_status": "not_stated",
+      "values": [],
+      "note": "The ticket ID (SUP-864999 per the Drive note) does not appear in this text."
+    },
+    "document_version": {
+      "review_status": "not_stated",
+      "values": [],
+      "note": "2026.02.3 and 1.14.0-canary are software versions (product_version), not the document version."
+    },
+    "document_status": {
+      "review_status": "unreviewed",
+      "values": []
+    },
+    "issue_date": {
+      "review_status": "unreviewed",
+      "values": []
+    },
+    "effective_date": {
+      "review_status": "not_stated",
+      "values": [],
+      "note": "Dates in the text are events (incident, logs, comments), not a validity start of the ticket. 2026-03-10 09:20 is the support acknowledgement (event_date)."
+    },
+    "expiration_date": {
+      "review_status": "not_stated",
+      "values": []
+    },
+    "target_effective_date": {
+      "review_status": "unreviewed",
+      "values": []
+    },
+    "event_date": {
+      "review_status": "unreviewed",
+      "values": []
+    },
+    "organization_name": {
+      "review_status": "present",
+      "values": [
+        {
+          "raw_value": "Streamly AI",
+          "subject": "dsid_5f3a672da4974781a5577b0f3d4993e9",
+          "origin": "text",
+          "assertion_status": "stated",
+          "evidence": [
+            {
+              "start": 551,
+              "text": "Streamly AI",
+              "end": 562
+            },
+            {
+              "start": 3122,
+              "text": "Streamly AI",
+              "end": 3133
+            },
+            {
+              "start": 4028,
+              "text": "Streamly AI",
+              "end": 4039
+            }
+          ]
+        }
+      ]
+    },
+    "person_name": {
+      "review_status": "unreviewed",
+      "values": []
+    },
+    "customer_name": {
+      "review_status": "present",
+      "values": [
+        {
+          "raw_value": "Streamly AI",
+          "subject": "dsid_5f3a672da4974781a5577b0f3d4993e9",
+          "origin": "text",
+          "assertion_status": "stated",
+          "evidence": [
+            {
+              "start": 3122,
+              "text": "Streamly AI",
+              "end": 3133
+            },
+            {
+              "start": 4028,
+              "text": "Streamly AI",
+              "end": 4039
+            }
+          ],
+          "role": "customer"
+        }
+      ]
+    },
+    "supplier_name": {
+      "review_status": "unreviewed",
+      "values": []
+    },
+    "product_name": {
+      "review_status": "ambiguous",
+      "values": [],
+      "note": "Rate-limiter service, Ingest coordinator: internal components with versions but without proper names. Rule needed whether internal components count as product_name."
+    },
+    "service_name": {
+      "review_status": "unreviewed",
+      "values": []
+    },
+    "project_name": {
+      "review_status": "unreviewed",
+      "values": []
+    },
+    "contract_name": {
+      "review_status": "unreviewed",
+      "values": []
+    },
+    "contract_identifier": {
+      "review_status": "unreviewed",
+      "values": []
+    },
+    "contract_version": {
+      "review_status": "unreviewed",
+      "values": []
+    },
+    "order_id": {
+      "review_status": "unreviewed",
+      "values": []
+    },
+    "supersedes_reference": {
+      "review_status": "not_stated",
+      "values": []
+    },
+    "amends_reference": {
+      "review_status": "unreviewed",
+      "values": []
+    },
+    "references_document": {
+      "review_status": "unreviewed",
+      "values": []
+    },
+    "applicability_scope": {
+      "review_status": "unreviewed",
+      "values": []
+    },
+    "department_name": {
+      "review_status": "unreviewed",
+      "values": []
+    },
+    "responsible_party": {
+      "review_status": "unreviewed",
+      "values": []
+    },
+    "location_name": {
+      "review_status": "unreviewed",
+      "values": []
+    },
+    "product_version": {
+      "review_status": "unreviewed",
+      "values": []
+    },
+    "deadline_date": {
+      "review_status": "unreviewed",
+      "values": []
+    },
+    "email_address": {
+      "review_status": "unreviewed",
+      "values": []
+    },
+    "document_owner": {
+      "review_status": "unreviewed",
+      "values": []
+    },
+    "last_modified_date": {
+      "review_status": "unreviewed",
+      "values": []
+    },
+    "referenced_record_identifier": {
+      "review_status": "unreviewed",
+      "values": []
+    }
+  }
+}

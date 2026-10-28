@@ -1,0 +1,41 @@
+{
+  "id": "F-24",
+  "klasse": "F",
+  "herkunft": "qst_0404",
+  "frage": "We saw quality regressions after enabling an INT8/mixed-precision variant and suspect KV-cache rounding on long-context requests. What request header can we set as a quick mitigation to bypass the KV cache, and in the dynamic quant handoff policy for the interactive-chat route what minimum KV-cache hit-rate and max sequence length are required before routing to a quant variant?",
+  "benchmark_antwort": "Set the request header X-RW-Cache-Mode: bypass to bypass the KV cache. For the interactive-chat dynamic quant handoff policy, only route to a quant variant when KV-cache hit-rate is at least 60% and the request sequence length is at most 2048 tokens.",
+  "answer_facts": [
+    "Setting the request header X-RW-Cache-Mode: bypass bypasses the KV cache.",
+    "For the interactive-chat dynamic quant handoff policy, routing to a quant variant requires a KV-cache hit-rate of at least 60%.",
+    "For the interactive-chat dynamic quant handoff policy, routing to a quant variant requires the request sequence length to be at most 2048 tokens.",
+    "The answer must not use a different cache-bypass header name (e.g., anything other than X-RW-Cache-Mode: bypass).",
+    "The answer must not claim the interactive-chat route's minimum KV-cache hit-rate is 30% or 0% (those appear for other routes in the routing matrix).",
+    "The answer must not claim the interactive-chat route's max sequence length for quant routing is 8192 or 1024 (those limits belong to other routes in the routing matrix).",
+    "The answer must not substitute general quantization rollback/eval thresholds (RSI, fidelity deltas, etc.) in place of the routing requirements requested."
+  ],
+  "kandidaten": [
+    {
+      "doc_id": "dsid_ad70fa7335294e2988193e2a6645a5ba",
+      "title": "Quantized output degradation: detection and repair protocol",
+      "source_type": "confluence",
+      "text": "texte/dsid_ad70fa7335294e2988193e2a6645a5ba.txt"
+    },
+    {
+      "doc_id": "dsid_8f0301d7b2414031b392da5566f98ce6",
+      "title": "Dynamic quant handoff and latency budgeting manifest",
+      "source_type": "confluence",
+      "text": "texte/dsid_8f0301d7b2414031b392da5566f98ce6.txt"
+    }
+  ],
+  "muss": [],
+  "darf_nicht": [],
+  "referenzdatum": null,
+  "erwartete_antwort": {
+    "kernfakt": "",
+    "ausgeschlossener_wert": ""
+  },
+  "begruendung": "",
+  "review_status": "unreviewed",
+  "reviewer": [],
+  "review_datum": null
+}

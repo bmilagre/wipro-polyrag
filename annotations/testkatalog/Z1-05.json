@@ -1,0 +1,44 @@
+{
+  "id": "Z1-05",
+  "klasse": "Z1",
+  "herkunft": "qst_0415",
+  "frage": "What must `--deterministic true` enforce in the eval runner (decoding settings)?",
+  "benchmark_antwort": "`--deterministic true` must hard-enforce `do_sample=false`, `temperature=0.0`, `top_k=1`, `top_p=1.0`, and `num_beams=1` (unless a suite explicitly tests beam search), and it must pass an explicit per-example `torch.Generator` plus use a stable batching/example order. (Earlier notes only called out `do_sample=false`, `temperature=0`, `top_k=1`, and explicit generator.)",
+  "answer_facts": [
+    "The answer must state that deterministic mode enforces `do_sample = false`.",
+    "The answer must state that deterministic mode enforces `temperature = 0.0`.",
+    "The answer must state that deterministic mode enforces `top_k = 1`.",
+    "The answer must state that deterministic mode enforces `top_p = 1.0`.",
+    "The answer must state that deterministic mode enforces `num_beams = 1`, with an exception if a suite explicitly tests beam search.",
+    "The answer must mention that an explicit generator (`torch.Generator`) is passed into generation APIs (not just setting a global seed).",
+    "The answer must mention stable batching/order (e.g., no shuffling; stable sort by example_id).",
+    "The answer may mention that earlier guidance omitted `top_p`, `num_beams`, and stable ordering, but if it does it must still present the updated required set above as current.",
+    "The answer must not claim deterministic mode uses sampling settings like `temperature=0.8` or `top_p=0.9`.",
+    "The answer must not invent additional enforced decoding params not present in the documents (e.g., mandatory `max_new_tokens` values)."
+  ],
+  "kandidaten": [
+    {
+      "doc_id": "dsid_1d487c52d79a44c2b40eb19a0db51122",
+      "title": "eng-ml",
+      "source_type": "slack",
+      "text": "texte/dsid_1d487c52d79a44c2b40eb19a0db51122.txt"
+    },
+    {
+      "doc_id": "dsid_05841423a55e4c35abd276d9899b7134",
+      "title": "CI Eval Determinism and Flake Mitigation",
+      "source_type": "confluence",
+      "text": "texte/dsid_05841423a55e4c35abd276d9899b7134.txt"
+    }
+  ],
+  "muss": [],
+  "darf_nicht": [],
+  "referenzdatum": null,
+  "erwartete_antwort": {
+    "kernfakt": "",
+    "ausgeschlossener_wert": ""
+  },
+  "begruendung": "",
+  "review_status": "unreviewed",
+  "reviewer": [],
+  "review_datum": null
+}

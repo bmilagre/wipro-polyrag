@@ -1,0 +1,40 @@
+{
+  "id": "F-12",
+  "klasse": "F",
+  "herkunft": "qst_0392",
+  "frage": "During the us-east canary that normalized/rotated the session cookie domain for cross-subdomain routing, long-poll streaming clients started losing their pinned model version and getting routed to a fallback model. What was the root cause in the edge/session-manager flow, and what immediate mitigations were applied (platform-side and customer-side)?",
+  "benchmark_antwort": "Root cause: the edge canary rewrote/normalized the Set-Cookie domain (e.g., to .redwood.ai) and long-poll streaming clients kept sending the old host-scoped cookie; session-manager treated the cookie domain as mismatched/invalid, considered the session unauthenticated for pin reconciliation, dropped the pinned routing key, and the router then selected the fallback model. Immediate mitigations: platform rolled back/disabled the cookie-domain rewrite for the us-east canary cohort; customer was instructed to force a session refresh (POST /v1/sessions/refresh) to restore the pin for affected long-poll sessions.",
+  "answer_facts": [
+    "The us-east edge canary rewrote or normalized the Set-Cookie Domain attribute to a cross-subdomain domain (for example, .redwood.ai).",
+    "Long-poll streaming clients continued sending an old host-scoped session cookie after the domain normalization.",
+    "In the edge to session-manager flow, session-manager treated the cookie as domain-mismatched or invalid and considered the session unauthenticated for pin reconciliation.",
+    "Because the session was treated as unauthenticated, session-manager dropped the pinned routing key (pinned model version).",
+    "With the pinned routing key dropped, the router selected a fallback model.",
+    "Platform-side mitigation was to roll back or disable the cookie-domain rewrite for the us-east canary cohort.",
+    "Customer-side mitigation was to force a session refresh via POST /v1/sessions/refresh to restore the pin for affected long-poll sessions.",
+    "The answer must not attribute the incident to an edge header rewrite dropping an affinity cookie when both legacy and new cookies with different path/domain attributes are present (BrightLearn scenario).",
+    "The answer must not claim the pin loss was due to a deferred pin-commit race with a concurrent canary weight update and an admin sweep/commit-coordinator gating fix (AcmePayments scenario).",
+    "The answer must not cite backpressure-induced control-plane commit delays or commit-worker CPU throttling during a QPS spike as the reason for fallback routing (NarrativeAI scenario).",
+    "The answer must not blame a dedicated pool migration, edge-cache stale TTL/refresh suppression, or an orchestrator pin reconciler batching delay/max_batch_delay setting for the fallback behavior (NimbleHealth scenario).",
+    "The answer must not mention preemptive backfill/standby node reassignment missing pin metadata or the customer workaround header 'x-redwood-disable-prewarm-backfill: true' (NovaChat scenario)."
+  ],
+  "kandidaten": [
+    {
+      "doc_id": "dsid_7fd136dd100c4c9cbbe1958c94c26152",
+      "title": "Cookie-domain rotation during canary causes pinned session eviction for long-poll streaming clients",
+      "source_type": "jira",
+      "text": "texte/dsid_7fd136dd100c4c9cbbe1958c94c26152.txt"
+    }
+  ],
+  "muss": [],
+  "darf_nicht": [],
+  "referenzdatum": null,
+  "erwartete_antwort": {
+    "kernfakt": "",
+    "ausgeschlossener_wert": ""
+  },
+  "begruendung": "",
+  "review_status": "unreviewed",
+  "reviewer": [],
+  "review_datum": null
+}

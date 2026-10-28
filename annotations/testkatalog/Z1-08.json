@@ -1,0 +1,44 @@
+{
+  "id": "Z1-08",
+  "klasse": "Z1",
+  "herkunft": "qst_0418",
+  "frage": "In the SLO→customer impact classifier, what score ranges map to Tiers 1-4 in v2, and what were the previous thresholds?",
+  "benchmark_antwort": "V2 thresholds: Score ≥85 → Tier 1; 70-84 → Tier 2; 35-69 → Tier 3; <35 → Tier 4. Previous thresholds: Score ≥80 → Tier 1; 60-79 → Tier 2; 30-59 → Tier 3; <30 → Tier 4.",
+  "answer_facts": [
+    "The answer must state the v2 tier mapping uses Score ≥85 for Tier 1.",
+    "The answer must state the v2 tier mapping uses 70-84 for Tier 2.",
+    "The answer must state the v2 tier mapping uses 35-69 for Tier 3.",
+    "The answer must state the v2 tier mapping uses Score <35 for Tier 4.",
+    "The answer must state the previous tier mapping used Score ≥80 for Tier 1.",
+    "The answer must state the previous tier mapping used 60-79 for Tier 2.",
+    "The answer must state the previous tier mapping used 30-59 for Tier 3.",
+    "The answer must state the previous tier mapping used Score <30 for Tier 4.",
+    "The answer must not invent additional tiers beyond 1-4.",
+    "The answer must not change the v2 Tier 1 threshold to any value other than 85 (e.g., not 80, 90, or 100)."
+  ],
+  "kandidaten": [
+    {
+      "doc_id": "dsid_981f4a0281054f9aaaec7887156eebc4",
+      "title": "SLO to Customer Impact Classifier and Remediation Workflow",
+      "source_type": "confluence",
+      "text": "texte/dsid_981f4a0281054f9aaaec7887156eebc4.txt"
+    },
+    {
+      "doc_id": "dsid_b837e1140d1a4c3d8efd2f42d9b6a799",
+      "title": "Add SLO→Customer Impact Classifier & Remediation Workflow doc (v2 scoring + updated comms)",
+      "source_type": "github",
+      "text": "texte/dsid_b837e1140d1a4c3d8efd2f42d9b6a799.txt"
+    }
+  ],
+  "muss": [],
+  "darf_nicht": [],
+  "referenzdatum": null,
+  "erwartete_antwort": {
+    "kernfakt": "",
+    "ausgeschlossener_wert": ""
+  },
+  "begruendung": "",
+  "review_status": "unreviewed",
+  "reviewer": [],
+  "review_datum": null
+}

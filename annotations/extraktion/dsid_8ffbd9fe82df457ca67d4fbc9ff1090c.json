@@ -1,0 +1,236 @@
+{
+  "schema_version": "1.0.0",
+  "doc_id": "dsid_8ffbd9fe82df457ca67d4fbc9ff1090c",
+  "text_sha256": "2d1eb86bb4f220bfa340dd0c1c22aa14e8fe96eaf4bd28e7adde959b69969673",
+  "split": "test",
+  "fields": {
+    "document_title": {
+      "review_status": "unreviewed",
+      "values": []
+    },
+    "document_type": {
+      "review_status": "present",
+      "values": [
+        {
+          "raw_value": "working_notes",
+          "subject": "dsid_8ffbd9fe82df457ca67d4fbc9ff1090c",
+          "origin": "classification",
+          "assertion_status": "stated",
+          "evidence": [
+            {
+              "start": 42,
+              "end": 60,
+              "text": "working scratchpad"
+            }
+          ],
+          "note": "Label from a document-type list still to be defined; source_type google_drive is not a document type."
+        }
+      ]
+    },
+    "document_identifier": {
+      "review_status": "not_stated",
+      "values": [],
+      "note": "SUP-864999 identifies the source ticket, not this document."
+    },
+    "document_version": {
+      "review_status": "not_stated",
+      "values": []
+    },
+    "document_status": {
+      "review_status": "unreviewed",
+      "values": []
+    },
+    "issue_date": {
+      "review_status": "unreviewed",
+      "values": []
+    },
+    "effective_date": {
+      "review_status": "not_stated",
+      "values": [],
+      "note": "2026-03-12 is the event date of the config change, not the start of validity of this document."
+    },
+    "expiration_date": {
+      "review_status": "not_stated",
+      "values": []
+    },
+    "target_effective_date": {
+      "review_status": "unreviewed",
+      "values": []
+    },
+    "event_date": {
+      "review_status": "unreviewed",
+      "values": []
+    },
+    "organization_name": {
+      "review_status": "present",
+      "values": [
+        {
+          "raw_value": "Streamly AI",
+          "subject": "dsid_8ffbd9fe82df457ca67d4fbc9ff1090c",
+          "origin": "text",
+          "assertion_status": "stated",
+          "evidence": [
+            {
+              "start": 89,
+              "text": "Streamly AI",
+              "end": 100
+            },
+            {
+              "start": 418,
+              "text": "Streamly AI",
+              "end": 429
+            },
+            {
+              "start": 6200,
+              "text": "Streamly AI",
+              "end": 6211
+            }
+          ]
+        },
+        {
+          "raw_value": "Streamly",
+          "subject": "dsid_8ffbd9fe82df457ca67d4fbc9ff1090c",
+          "origin": "text",
+          "assertion_status": "stated",
+          "evidence": [
+            {
+              "start": 3838,
+              "text": "Streamly",
+              "end": 3846
+            }
+          ],
+          "note": "Short form of Streamly AI."
+        }
+      ]
+    },
+    "person_name": {
+      "review_status": "unreviewed",
+      "values": []
+    },
+    "customer_name": {
+      "review_status": "present",
+      "values": [
+        {
+          "raw_value": "Streamly AI",
+          "subject": "dsid_8ffbd9fe82df457ca67d4fbc9ff1090c",
+          "origin": "text",
+          "assertion_status": "stated",
+          "role": "customer",
+          "evidence": [
+            {
+              "start": 418,
+              "end": 429,
+              "text": "Streamly AI"
+            }
+          ]
+        }
+      ]
+    },
+    "supplier_name": {
+      "review_status": "unreviewed",
+      "values": []
+    },
+    "product_name": {
+      "review_status": "ambiguous",
+      "values": [],
+      "note": "Rate-limiter, Ingest coordinator, Edge proxy: internal components with versions but without proper names. Rule needed whether internal components count as product_name."
+    },
+    "service_name": {
+      "review_status": "unreviewed",
+      "values": []
+    },
+    "project_name": {
+      "review_status": "unreviewed",
+      "values": []
+    },
+    "contract_name": {
+      "review_status": "unreviewed",
+      "values": []
+    },
+    "contract_identifier": {
+      "review_status": "unreviewed",
+      "values": []
+    },
+    "contract_version": {
+      "review_status": "unreviewed",
+      "values": []
+    },
+    "order_id": {
+      "review_status": "unreviewed",
+      "values": []
+    },
+    "supersedes_reference": {
+      "review_status": "present",
+      "values": [
+        {
+          "raw_value": "SUP-864999",
+          "subject": "dsid_8ffbd9fe82df457ca67d4fbc9ff1090c",
+          "origin": "text",
+          "assertion_status": "stated",
+          "target": "SUP-864999",
+          "evidence": [
+            {
+              "start": 188,
+              "end": 198,
+              "text": "SUP-864999"
+            },
+            {
+              "start": 231,
+              "end": 290,
+              "text": "meant to be the “newer truth” vs the older ticket narrative"
+            }
+          ],
+          "note": "Resolution of SUP-864999 to a doc_id checked separately: the Jira text does not contain the ID; match via identical logs, customer, pool and reproduction steps. Supersedes the ticket narrative, not necessarily every statement in it."
+        }
+      ]
+    },
+    "amends_reference": {
+      "review_status": "unreviewed",
+      "values": []
+    },
+    "references_document": {
+      "review_status": "unreviewed",
+      "values": []
+    },
+    "applicability_scope": {
+      "review_status": "unreviewed",
+      "values": []
+    },
+    "department_name": {
+      "review_status": "unreviewed",
+      "values": []
+    },
+    "responsible_party": {
+      "review_status": "unreviewed",
+      "values": []
+    },
+    "location_name": {
+      "review_status": "unreviewed",
+      "values": []
+    },
+    "product_version": {
+      "review_status": "unreviewed",
+      "values": []
+    },
+    "deadline_date": {
+      "review_status": "unreviewed",
+      "values": []
+    },
+    "email_address": {
+      "review_status": "unreviewed",
+      "values": []
+    },
+    "document_owner": {
+      "review_status": "unreviewed",
+      "values": []
+    },
+    "last_modified_date": {
+      "review_status": "unreviewed",
+      "values": []
+    },
+    "referenced_record_identifier": {
+      "review_status": "unreviewed",
+      "values": []
+    }
+  }
+}

@@ -1,0 +1,42 @@
+{
+  "id": "Z1-03",
+  "klasse": "Z1",
+  "herkunft": "qst_0413",
+  "frage": "Who approves terminating STALE-ORPHAN test instances after the 72h grace window-infra manager or cost-ops?",
+  "benchmark_antwort": "The ticket indicates cost-ops approval is sufficient: Priya Desai states that cost-ops approves termination after the 72h grace window. Miguel Reyes asked whether an infra manager approval is needed, but no infra-manager approval is recorded in the ticket text.",
+  "answer_facts": [
+    "The answer must state that Priya Desai (cost-ops) says cost-ops approves termination after the grace window.",
+    "The answer must mention that Miguel Reyes asked about needing a short approval from the infra manager, but that this approval is not confirmed/recorded in the ticket.",
+    "The answer must keep the grace window as 72 hours (not a different duration).",
+    "The answer must not claim an infra manager explicitly approved the termination (no such approval is present).",
+    "The answer must not introduce names not present in the documents as the approver.",
+    "The answer may mention that the runbook suggests notifying owners for 48 hours before cleanup, but must not change that duration.",
+    "The answer must not change the stated monthly spend estimate (~$1.2k).",
+    "The answer must not invent additional volumes beyond vol-0a1b2c3d being snapshotted."
+  ],
+  "kandidaten": [
+    {
+      "doc_id": "dsid_6df52fdb96ae4edcb76464738bca3340",
+      "title": "Cleanup stale test instances and grant access for infra-eco team (archived volumes)",
+      "source_type": "jira",
+      "text": "texte/dsid_6df52fdb96ae4edcb76464738bca3340.txt"
+    },
+    {
+      "doc_id": "dsid_6df52fdb96ae4edcb76464738bca3340",
+      "title": "Cleanup stale test instances and grant access for infra-eco team (archived volumes)",
+      "source_type": "jira",
+      "text": "texte/dsid_6df52fdb96ae4edcb76464738bca3340.txt"
+    }
+  ],
+  "muss": [],
+  "darf_nicht": [],
+  "referenzdatum": null,
+  "erwartete_antwort": {
+    "kernfakt": "",
+    "ausgeschlossener_wert": ""
+  },
+  "begruendung": "",
+  "review_status": "unreviewed",
+  "reviewer": [],
+  "review_datum": null
+}

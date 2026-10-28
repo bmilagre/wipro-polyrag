@@ -1,0 +1,42 @@
+{
+  "id": "Z1-19",
+  "klasse": "Z1",
+  "herkunft": "qst_0429",
+  "frage": "Do I need to set enable_tool_signal for tool-signal in the Responses v9 OpenAI-compat streaming bridge?",
+  "benchmark_antwort": "No. Tool-signal is now automatically enabled when tool calls are present (model emits tool-call events or the request includes tools), and there is no per-request enable_tool_signal flag on the public OpenAI-compatible surface. Private deployments can disable it via server config: openai_compat.tool_signal_enabled=false. (Older PR notes mentioned an enable_tool_signal flag with default true for hosted; that is outdated.)",
+  "answer_facts": [
+    "The answer must state that there is no per-request enable_tool_signal flag exposed on the public OpenAI-compatible surface.",
+    "The answer must state that tool-signal is automatically enabled when tool calls are present (e.g., tools are included or tool-call events occur).",
+    "The answer must state that private deployments can disable tool-signal via server configuration.",
+    "The answer must include the exact config key/value: openai_compat.tool_signal_enabled=false.",
+    "The answer may mention that earlier documentation/PR text described an enable_tool_signal flag with default true for hosted, but it must label that as outdated.",
+    "The answer must not claim that callers must set enable_tool_signal to get tool-signal in hosted/public usage.",
+    "The answer must not claim tool-signal is always enabled regardless of whether tool calls are present.",
+    "The answer must not introduce any additional flags or different config keys not present in the documents."
+  ],
+  "kandidaten": [
+    {
+      "doc_id": "dsid_96912c22b0b04024b573606105bd5ea0",
+      "title": "OpenAI-compat: resilient chunking + tool-signal proxy for Responses v9 (seed passthrough & metadata routing)",
+      "source_type": "github",
+      "text": "texte/dsid_96912c22b0b04024b573606105bd5ea0.txt"
+    },
+    {
+      "doc_id": "dsid_8a085e12606b4ea79f43ee176cba2ccb",
+      "title": "OpenAI Responses v9 streaming: tool-signal + backpressure framing (post-merge notes)",
+      "source_type": "google_drive",
+      "text": "texte/dsid_8a085e12606b4ea79f43ee176cba2ccb.txt"
+    }
+  ],
+  "muss": [],
+  "darf_nicht": [],
+  "referenzdatum": null,
+  "erwartete_antwort": {
+    "kernfakt": "",
+    "ausgeschlossener_wert": ""
+  },
+  "begruendung": "",
+  "review_status": "unreviewed",
+  "reviewer": [],
+  "review_datum": null
+}

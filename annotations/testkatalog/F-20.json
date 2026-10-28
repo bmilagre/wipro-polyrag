@@ -1,0 +1,43 @@
+{
+  "id": "F-20",
+  "klasse": "F",
+  "herkunft": "qst_0400",
+  "frage": "For a shadow evaluation running in a private deployment using an evaluator sidecar, what fields are required in each shadow probe telemetry record, and which run-lifecycle telemetry events must the evaluator emit?",
+  "benchmark_antwort": "Each shadow probe telemetry record must include: probe_id, tenant_id, deployed_model, deployment_variant, quant_profile, hardware_tag, prompt_family, seed_context_hash, latency_ms, tokens_input, tokens_generated, top_level_metrics, error_code, timestamp_utc. The evaluator must emit these run-lifecycle telemetry events: eval.run.start, eval.run.progress, eval.run.complete.",
+  "answer_facts": [
+    "Each shadow probe telemetry record must include probe_id, tenant_id, deployed_model, deployment_variant, quant_profile, hardware_tag, prompt_family, seed_context_hash, latency_ms, tokens_input, tokens_generated, top_level_metrics, error_code, and timestamp_utc.",
+    "The evaluator must emit the eval.run.start run-lifecycle telemetry event.",
+    "The evaluator must emit the eval.run.progress run-lifecycle telemetry event.",
+    "The evaluator must emit the eval.run.complete run-lifecycle telemetry event.",
+    "Do not include optional probe fields like raw_response_snippet, annotator_score, or kv_cache_hit as required fields.",
+    "Do not use the anchored shadow fleet per-request fields (e.g., request_id, origin_route, model_variant, tokens_in/tokens_out, scorer_metrics, exposure_tag) in place of the private shadow probe record fields.",
+    "Do not use the slice handoff/shadow fields (e.g., bundle_id, slice_id, token_count, perplexity_window, rsi, safety_flag) as the required fields for each private shadow probe telemetry record.",
+    "Do not list non-lifecycle telemetry such as backpressure decision events/metrics (e.g., eval.backpressure.* or telemetry/backpressure schema) as required run-lifecycle events.",
+    "Do not replace the required run-lifecycle events with artifact/index output requirements (e.g., index.json fields like started_at, completed_at, checksums, telemetry_digest)."
+  ],
+  "kandidaten": [
+    {
+      "doc_id": "dsid_10a7359bb6ad4b959ad2171abdb9f620",
+      "title": "Edge Shadow Telemetry Contract for Private and Dedicated Evaluations",
+      "source_type": "confluence",
+      "text": "texte/dsid_10a7359bb6ad4b959ad2171abdb9f620.txt"
+    },
+    {
+      "doc_id": "dsid_b52a8760cae1451a9504edcf9ff58e31",
+      "title": "Evaluator CLI and Sidecar Plugin Spec",
+      "source_type": "confluence",
+      "text": "texte/dsid_b52a8760cae1451a9504edcf9ff58e31.txt"
+    }
+  ],
+  "muss": [],
+  "darf_nicht": [],
+  "referenzdatum": null,
+  "erwartete_antwort": {
+    "kernfakt": "",
+    "ausgeschlossener_wert": ""
+  },
+  "begruendung": "",
+  "review_status": "unreviewed",
+  "reviewer": [],
+  "review_datum": null
+}

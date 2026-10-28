@@ -1,0 +1,39 @@
+{
+  "id": "Z1-18",
+  "klasse": "Z1",
+  "herkunft": "qst_0428",
+  "frage": "What monthly token volume discount breakpoints apply for Hosted pricing in the enterprise playbook?",
+  "benchmark_antwort": "Use the updated Hosted volume discount breakpoints of 250k, 2M, and 10M monthly tokens (the older 100k/1M/5M breakpoints are outdated; the working draft also notes to confirm the final breakpoints with Sales Ops/Finance).",
+  "answer_facts": [
+    "The answer must state that the Hosted volume discount breakpoints are 250k, 2M, and 10M monthly tokens.",
+    "If the answer mentions prior breakpoints, it must identify 100k, 1M, and 5M monthly tokens as the older/outdated values.",
+    "The answer must not introduce any other token-breakpoint numbers beyond 250k/2M/10M and (optionally) the outdated 100k/1M/5M.",
+    "The answer must not invent specific discount percentages or per-token rates associated with the breakpoints.",
+    "The answer may note that the updated breakpoints are in a working draft and should be confirmed with Sales Ops/Finance; it must not claim they are definitively finalized if it includes that caveat."
+  ],
+  "kandidaten": [
+    {
+      "doc_id": "dsid_1214ee9ab5e44de487c800f7a4771d7d",
+      "title": "Deal acceleration playbook and enterprise messaging + security FAQ",
+      "source_type": "confluence",
+      "text": "texte/dsid_1214ee9ab5e44de487c800f7a4771d7d.txt"
+    },
+    {
+      "doc_id": "dsid_10559147d3014931898864f22c311e47",
+      "title": "Enterprise deal acceleration playbook + security FAQ (working draft)",
+      "source_type": "google_drive",
+      "text": "texte/dsid_10559147d3014931898864f22c311e47.txt"
+    }
+  ],
+  "muss": [],
+  "darf_nicht": [],
+  "referenzdatum": null,
+  "erwartete_antwort": {
+    "kernfakt": "",
+    "ausgeschlossener_wert": ""
+  },
+  "begruendung": "",
+  "review_status": "unreviewed",
+  "reviewer": [],
+  "review_datum": null
+}
