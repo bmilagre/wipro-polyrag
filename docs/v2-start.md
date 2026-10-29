@@ -64,8 +64,29 @@ Eine abweichende Ollama-Version wird wie bei V1 nur für Retrieval mit Warnung z
 
 ```sh
 uv run wipro search --variant v2 "Wann findet die Wartung statt?"
+uv run python scripts/run_evaluation.py data/enterpriserag-full/questions.jsonl
+```
+
+`scripts/run_evaluation.py` läuft unter Windows, macOS und Linux gleich. Standardmässig
+werden `v2` und `bm25` nacheinander ausgeführt (`--variants v1 v2 bm25` wählt andere).
+Pro Variante entsteht `runs/<variante>-<zeit>/` mit:
+
+| Datei | Inhalt |
+|---|---|
+| `environment.txt` | Ollama-, PostgreSQL- und Erweiterungsversionen, GPU (falls vorhanden) |
+| `git.txt` | Commit und ungesicherte Änderungen |
+| `preflight.json` | Ausgabe von `wipro preflight` |
+| `retrieval.jsonl`, `evaluation.log` | Ergebnis von `wipro evaluate` und Fehlerausgabe |
+| `time.txt` | Exitcode und Gesamtdauer in Sekunden |
+| `summary/` | Auswertung mit `scripts/summarize_retrieval.py` |
+
+`DATABASE_URL` wird übernommen, falls gesetzt, sonst aus `POSTGRES_PASSWORD` in `.env`
+gebildet (`127.0.0.1:55432`). `PYTHONUTF8=1` und UTF-8-Ausgabedateien setzt das Skript
+selbst. Bricht `evaluate` ab, stoppt das Skript mit Verweis auf `evaluation.log`.
+Einzeln von Hand bleibt möglich:
+
+```sh
 uv run wipro evaluate --variant v2 data/enterpriserag-full/questions.jsonl > runs/v2-<zeit>/retrieval.jsonl
-uv run wipro evaluate --variant bm25 data/enterpriserag-full/questions.jsonl > runs/bm25-<zeit>/retrieval.jsonl
 ```
 
 Ohne `--variant` läuft weiterhin V1. Jede Ergebniszeile enthält zusätzlich:
@@ -79,7 +100,7 @@ Ohne `--variant` läuft weiterhin V1. Jede Ergebniszeile enthält zusätzlich:
   Die Komponenten laufen sequenziell auf einer Verbindung; `elapsed_seconds`
   enthält zusätzlich die Manifestprüfungen.
 
-Unter Windows (PowerShell 5.1):
+Bei manuellem Aufruf unter Windows (PowerShell 5.1; `run_evaluation.py` erledigt das selbst):
 
 - `DATABASE_URL` mit `127.0.0.1` statt `localhost` setzen; `localhost` versucht zuerst
   IPv6, der Port ist aber nur an IPv4 gebunden, und die Verbindung kann hängen.

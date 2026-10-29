@@ -50,6 +50,31 @@ noch nicht vollständig geprüft. Einzelwertbestätigungen bestätigen nicht die
 Vollständigkeit eines Feldes. Reviewer, Datum, geprüfter Umfang und offene Fragen
 separat protokollieren. Widersprüche bewahren. Kein Modellscore ist ein Prüfstatus.
 
+## Arbeitsregeln (ergänzt 28.10.2026, vor Testbeginn)
+
+Präzisierungen aus der ersten Annotation (Z1-01); die Felddefinitionen bleiben unverändert,
+daher keine neue Schemaversion. Praktische Anleitung: [annotations/ANLEITUNG.md](../annotations/ANLEITUNG.md).
+
+- Entitätsfelder: jedes Vorkommen als eigene Evidenz, damit korrekte Modelltreffer beim
+  strikten Spanvergleich nicht als Fehler zählen. Rollenfelder nur dort, wo die Rolle
+  ausdrücklich steht (z. B. „Customer: …").
+- Kurzformen (z. B. „Streamly" für „Streamly AI") als eigener Wert mit Hinweis.
+- Rollen ohne Zusätze (`customer`, nicht „customer (dedicated tier)").
+- `document_type` wird klassifiziert (`origin: classification`) und muss nicht wörtlich
+  im Text stehen; eine stützende Stelle wird als Evidenz angegeben.
+- Ereignisdaten (Incident, Kommentar, Konfigurationsänderung) sind kein `effective_date`.
+  Tickets und Notizen haben in der Regel keinen Gültigkeitszeitraum.
+- Softwareversionen gehören zu `product_version`, nicht zu `document_version`.
+- Namen nur aus URLs oder E-Mail-Domains (z. B. `redwood.internal`) sind kein Textfund für
+  `organization_name`.
+- Notizen und Begründungen auf Englisch (Sprache des Korpus).
+
+Offen, bis zur Klärung als `ambiguous` markiert:
+
+- Labelliste für `document_type` (bisher verwendet: `support_ticket`, `working_notes`).
+- Ob interne Komponenten ohne Eigennamen (Rate-limiter, Ingest coordinator) als
+  `product_name` zählen.
+
 ## Zeit und Gültigkeit
 
 Kein Jahr oder Datum aus Dateinamen ergänzen. Relative Angaben bleiben im Original;

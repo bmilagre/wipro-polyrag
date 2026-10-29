@@ -40,6 +40,22 @@ Für TF1 werden GLiNER v2.5 beziehungsweise GLiNER2 für Entitäten/Dokumentattr
 
 Die annotierte Wahrheit darf nicht aus denselben ungeprüften GLiNER-Ausgaben übernommen werden, die evaluiert werden. Referenzdatum und Begründung jeder zeitlichen Ground Truth müssen nachvollziehbar sein.
 
+### Umsetzung (Stand 28.10.2026)
+
+Der Goldstandard liegt in [`annotations/`](../annotations/ANLEITUNG.md), erzeugt mit `scripts/annotation_worklist.py` und geprüft mit `scripts/check_annotations.py`:
+
+| Teil | Inhalt | Quelle |
+|---|---|---|
+| `testkatalog/Z1-xx` | 20 Fälle Ablösung (Muss, Darf-nicht, Referenzdatum) | Benchmark `conflicting_info` |
+| `testkatalog/F-xx` | 30 Fälle fachliche Abgrenzung | Benchmark `constrained` |
+| `extraktion/` | 39 Dokumente der Z1-Fälle, 9 Kernfelder (TF1) | manuell |
+
+Klassen N (`info_not_found`) und K (`basic`) übernehmen die Benchmarklabels unverändert; Z2/Z3 folgen als Eigenbau. Ausgewertet werden nur die Kernfelder `document_type`, `document_identifier`, `document_version`, `effective_date`, `expiration_date`, `organization_name`, `customer_name`, `product_name`, `supersedes_reference`; die übrigen Schemafelder bleiben `unreviewed`.
+
+**Abweichung vom Benchmark:** Bei `conflicting_info` führt der Benchmark beide Dokumente als relevant. Gemäss Testklasse Z1 zählt nur das neuere als Muss, das ältere als Darf-nicht (zeitlich). Benchmark-Recall und Zeitlich@k können deshalb gegenläufig sein; beide werden getrennt berichtet.
+
+**Herkunft:** Z1-01 wurde von Claude vorgeschlagen und von Cyrill Ettlin geprüft; Z1-01 gehört deshalb nicht zur gemeinsamen Teilmenge für die Übereinstimmungsmessung (vorgesehen: Z1-02 bis Z1-06).
+
 ## Gleiche Bedingungen
 
 - Derselbe Korpusstand, identische Originaltexte, Chunks und IDs.

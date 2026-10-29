@@ -59,6 +59,23 @@ Belegpflicht und Entwicklungs-/Testtrennung. Maschinenlesbare Definitionen liege
 im Python-Paket; Zugriff über `wipro.extraction_schema`. Die GLiNER-Anbindung folgt
 separat.
 
+Der Goldstandard (Testkatalog Z1/F und Extraktions-Kernfelder) liegt in
+[annotations/](annotations/ANLEITUNG.md):
+
+```sh
+uv run python scripts/annotation_worklist.py <questions.raw.jsonl> <corpus.jsonl>
+uv run python scripts/check_annotations.py --write
+```
+
+## Evaluationsläufe
+
+Plattformunabhängig mit Provenienz in `runs/<variante>-<zeit>/`, siehe
+[V2-Anleitung](docs/v2-start.md#suche-und-evaluation):
+
+```sh
+uv run python scripts/run_evaluation.py data/enterpriserag-full/questions.jsonl --variants v1 v2 bm25
+```
+
 ## Erster V1-Benchmark
 
 [Durchführung, Resultate und Berichtseinordnung](docs/v1-baseline.md), einschliesslich
