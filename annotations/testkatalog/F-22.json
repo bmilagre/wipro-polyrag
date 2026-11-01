@@ -35,15 +35,20 @@
       "text": "texte/dsid_12299dbfb9084473856316ff3afcbf3b.txt"
     }
   ],
-  "muss": [],
+  "muss": [
+    "dsid_fd73df34040d4e0f8f944ccc9f0b5e70",
+    "dsid_12299dbfb9084473856316ff3afcbf3b"
+  ],
   "darf_nicht": [],
   "referenzdatum": null,
   "erwartete_antwort": {
-    "kernfakt": "",
-    "ausgeschlossener_wert": ""
+    "kernfakt": "Cause: the migration job was blocked because another Postgres session (typically left over from a prior failed/aborted upgrade) was still holding the Postgres advisory lock, so the new migration pod kept waiting. Resolution: under Support guidance the customer's DBA identified the stale lock-holding session and terminated it, after which migrations proceeded and the upgrade completed. Collect before any retry/rollback: installer logs/output around when it entered \"Running migrations\" (including migration runner stdout/stderr) and start/stuck timestamps; versions (from/to platform version and installer version); Kubernetes artifacts for the migration job/pod (kubectl get jobs, get pods filtered for migrat/upgrade/install, describe the migration pod, logs from the migration pod/all containers with a tail or since window); recent namespace events (kubectl get events tail); and, for external Postgres, a DB-side lock/activity snapshot showing the advisory-lock holder/long-lived sessions (as available from the DBA).",
+    "ausgeschlossener_wert": "The answer must not claim the Postgres database is the in-cluster StatefulSet (or advise kubectl exec into postgres-0) since the scenario specifies externally managed Postgres. The answer must not attribute the stall to network/DNS/database reachability failures or storage/node DiskPressure/OOM; the key symptom is repeatedly waiting on a Postgres advisory lock. The answer must not say the issue was resolved solely by restarting/deleting the migration pod or rerunning the installer without addressing the lock holder; the successful action was terminating the stale session holding the advisory lock. The answer must not recommend manual schema downgrades as part of rollback; rollback requires confirming migration state and collecting diagnostics first."
   },
-  "begruendung": "",
-  "review_status": "unreviewed",
-  "reviewer": [],
-  "review_datum": null
+  "begruendung": "Both documents are required. The Helix Health incident comments on 2026-02-06/07 and resolution identify a stale external-Postgres session holding the advisory lock from a prior failed attempt; the customer's DBA terminated it under Support/Platform guidance and the upgrade completed. The workaround guide's triage/artifact checklist supplies installer logs, versions, migration job/pod status/describe/all-container logs and namespace events. The incident additionally requests migration stdout/stderr and a DBA lock/activity snapshot. This is externally managed Postgres; collecting diagnostics and confirming migration state precede retry/rollback, with no manual schema downgrade inferred.",
+  "review_status": "present",
+  "reviewer": [
+    "BM"
+  ],
+  "review_datum": "2026-11-01"
 }

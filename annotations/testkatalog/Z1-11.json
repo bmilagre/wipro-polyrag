@@ -26,15 +26,24 @@
       "text": "texte/dsid_9f2e6aa7f6c14b1db1c6f922a1d4b4d7.txt"
     }
   ],
-  "muss": [],
-  "darf_nicht": [],
-  "referenzdatum": null,
+  "muss": [
+    "dsid_9f2e6aa7f6c14b1db1c6f922a1d4b4d7"
+  ],
+  "darf_nicht": [
+    {
+      "doc_id": "dsid_b8ab9778e36543159da49dba3ad9c76d",
+      "grund": "zeitlich"
+    }
+  ],
+  "referenzdatum": "2025-11-03",
   "erwartete_antwort": {
-    "kernfakt": "",
-    "ausgeschlossener_wert": ""
+    "kernfakt": "The handshake token now defaults to a 120-second TTL (2 minutes); the older runbook used a 180-second (3 minute) default.",
+    "ausgeschlossener_wert": "The answer must not claim the current default TTL is 180 seconds or 3 minutes. The answer must not introduce any other TTL values (e.g., 60s, 90s, 300s) as the default. The answer must not claim the token is long-lived or reusable; it should not contradict that the token is ephemeral/TTL-limited."
   },
-  "begruendung": "",
-  "review_status": "unreviewed",
-  "reviewer": [],
-  "review_datum": null
+  "begruendung": "The updated runbook's What changed in 2025 and change history dated 2025-11-03 explicitly change the default handshake-token TTL from 180s to 120s for replay-risk hardening. The older runbook, last revised 2025-02-08, still uses 180s. Fixed test reference date 2025-11-03 follows the documented refresh. Both TTLs describe single-use, short-lived tokens; only the new runbook is Muss.",
+  "review_status": "present",
+  "reviewer": [
+    "BM"
+  ],
+  "review_datum": "2026-11-01"
 }

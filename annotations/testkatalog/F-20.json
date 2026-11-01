@@ -29,15 +29,20 @@
       "text": "texte/dsid_b52a8760cae1451a9504edcf9ff58e31.txt"
     }
   ],
-  "muss": [],
+  "muss": [
+    "dsid_10a7359bb6ad4b959ad2171abdb9f620",
+    "dsid_b52a8760cae1451a9504edcf9ff58e31"
+  ],
   "darf_nicht": [],
   "referenzdatum": null,
   "erwartete_antwort": {
-    "kernfakt": "",
-    "ausgeschlossener_wert": ""
+    "kernfakt": "Each shadow probe telemetry record must include: probe_id, tenant_id, deployed_model, deployment_variant, quant_profile, hardware_tag, prompt_family, seed_context_hash, latency_ms, tokens_input, tokens_generated, top_level_metrics, error_code, timestamp_utc. The evaluator must emit these run-lifecycle telemetry events: eval.run.start, eval.run.progress, eval.run.complete.",
+    "ausgeschlossener_wert": "Do not include optional probe fields like raw_response_snippet, annotator_score, or kv_cache_hit as required fields. Do not use the anchored shadow fleet per-request fields (e.g., request_id, origin_route, model_variant, tokens_in/tokens_out, scorer_metrics, exposure_tag) in place of the private shadow probe record fields. Do not use the slice handoff/shadow fields (e.g., bundle_id, slice_id, token_count, perplexity_window, rsi, safety_flag) as the required fields for each private shadow probe telemetry record. Do not list non-lifecycle telemetry such as backpressure decision events/metrics (e.g., eval.backpressure.* or telemetry/backpressure schema) as required run-lifecycle events. Do not replace the required run-lifecycle events with artifact/index output requirements (e.g., index.json fields like started_at, completed_at, checksums, telemetry_digest)."
   },
-  "begruendung": "",
-  "review_status": "unreviewed",
-  "reviewer": [],
-  "review_datum": null
+  "begruendung": "Both documents are required. The private shadow telemetry contract, Telemetry payload spec (minimal required fields), lists all 14 required probe fields; its Optional fields section is excluded from that list. The evaluator sidecar contract, Telemetry and observability, requires eval.run.start, eval.run.progress and eval.run.complete. Artifact index requirements and non-lifecycle telemetry are separate obligations.",
+  "review_status": "present",
+  "reviewer": [
+    "BM"
+  ],
+  "review_datum": "2026-11-01"
 }

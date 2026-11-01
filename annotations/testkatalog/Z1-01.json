@@ -36,13 +36,13 @@
   ],
   "referenzdatum": "2026-03-20",
   "erwartete_antwort": {
-    "kernfakt": "30% of interactive burst credits on dp-132-usw reserved exclusively for priority=high routes",
-    "ausgeschlossener_wert": "20% as the current/applied value (mentioning it as the earlier suggestion is allowed)"
+    "kernfakt": "Reserve 30% of interactive burst credits exclusively for priority=high routes on dp-132-usw (an earlier suggestion was 20%, but the applied/updated target is 30%).",
+    "ausgeschlossener_wert": "The answer must not claim the reservation target is 20% as the final/current value. The answer must not introduce other percentages (e.g., 25%, 40%) not supported by the documents. The answer must not attribute the burst reservation change to a different pool or region; it is for dp-132-usw (us-west)."
   },
-  "begruendung": "Jira ticket (old) proposes 20% under suggested_next_steps. Drive note (new) calls itself the \"newer truth vs the older ticket narrative\" (source ticket SUP-864999) and states 30% as the applied value under \"Config change (applied on 2026-03-12 call)\", with 20% as the previous suggestion. SUP-864999 does not appear in the Jira text; matched via identical logs, customer, pool and reproduction steps. Reference date 2026-03-20: last dated event; 30% applies since the customer call on 2026-03-12. The benchmark lists both documents as relevant; per test class Z1 only the newer one counts. Proposed by Claude, reviewed by CE.",
+  "begruendung": "The older Jira ticket proposes 20% under suggested_next_steps. The Drive note explicitly calls itself the newer truth and documents 30% applied on the 2026-03-12 customer call, retained through validation on 2026-03-20. SUP-864999 is not present in the Jira text; the relation is supported by matching customer, pool, logs and reproduction steps. Fixed test reference date 2026-03-20 is the last documented validation event and is after the applied change. Only the updated note is Muss for Z1, although the benchmark lists both documents. Historical provenance: originally proposed by Claude and reviewed by CE; BM is the current recorded reviewer.",
   "review_status": "present",
   "reviewer": [
-    "Cyrill Ettlin"
+    "BM"
   ],
-  "review_datum": "2026-10-28"
+  "review_datum": "2026-11-01"
 }

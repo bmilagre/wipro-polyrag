@@ -28,15 +28,24 @@
       "text": "texte/dsid_8a085e12606b4ea79f43ee176cba2ccb.txt"
     }
   ],
-  "muss": [],
-  "darf_nicht": [],
-  "referenzdatum": null,
+  "muss": [
+    "dsid_8a085e12606b4ea79f43ee176cba2ccb"
+  ],
+  "darf_nicht": [
+    {
+      "doc_id": "dsid_96912c22b0b04024b573606105bd5ea0",
+      "grund": "zeitlich"
+    }
+  ],
+  "referenzdatum": "2026-11-01",
   "erwartete_antwort": {
-    "kernfakt": "",
-    "ausgeschlossener_wert": ""
+    "kernfakt": "No. Tool-signal is now automatically enabled when tool calls are present (model emits tool-call events or the request includes tools), and there is no per-request enable_tool_signal flag on the public OpenAI-compatible surface. Private deployments can disable it via server config: openai_compat.tool_signal_enabled=false. (Older PR notes mentioned an enable_tool_signal flag with default true for hosted; that is outdated.)",
+    "ausgeschlossener_wert": "The answer must not claim that callers must set enable_tool_signal to get tool-signal in hosted/public usage. The answer must not claim tool-signal is always enabled regardless of whether tool calls are present. The answer must not introduce any additional flags or different config keys not present in the documents."
   },
-  "begruendung": "",
-  "review_status": "unreviewed",
-  "reviewer": [],
-  "review_datum": null
+  "begruendung": "The post-merge notes explicitly correct the older PR under Key updates section 3: automatic tool-signal when tools/tool calls are present, no public per-request enable_tool_signal, and private opt-out via openai_compat.tool_signal_enabled=false. The only explicit 2026-03-01 date belongs to the audit-metadata allowlist update in section 5; it does not establish the tool-signal change's activation date or the document publication date. Fixed test reference date 2026-11-01 is an annotation-time evaluation convention for the supplied corpus snapshot; relative precedence follows the explicit post-merge corrections.",
+  "review_status": "present",
+  "reviewer": [
+    "BM"
+  ],
+  "review_datum": "2026-11-01"
 }

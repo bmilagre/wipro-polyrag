@@ -27,15 +27,20 @@
       "text": "texte/dsid_8f0301d7b2414031b392da5566f98ce6.txt"
     }
   ],
-  "muss": [],
+  "muss": [
+    "dsid_ad70fa7335294e2988193e2a6645a5ba",
+    "dsid_8f0301d7b2414031b392da5566f98ce6"
+  ],
   "darf_nicht": [],
   "referenzdatum": null,
   "erwartete_antwort": {
-    "kernfakt": "",
-    "ausgeschlossener_wert": ""
+    "kernfakt": "Set the request header X-RW-Cache-Mode: bypass to bypass the KV cache. For the interactive-chat dynamic quant handoff policy, only route to a quant variant when KV-cache hit-rate is at least 60% and the request sequence length is at most 2048 tokens.",
+    "ausgeschlossener_wert": "The answer must not use a different cache-bypass header name (e.g., anything other than X-RW-Cache-Mode: bypass). The answer must not claim the interactive-chat route's minimum KV-cache hit-rate is 30% or 0% (those appear for other routes in the routing matrix). The answer must not claim the interactive-chat route's max sequence length for quant routing is 8192 or 1024 (those limits belong to other routes in the routing matrix). The answer must not substitute general quantization rollback/eval thresholds (RSI, fidelity deltas, etc.) in place of the routing requirements requested."
   },
-  "begruendung": "",
-  "review_status": "unreviewed",
-  "reviewer": [],
-  "review_datum": null
+  "begruendung": "Both documents are required. The quantization repair playbook, Fast triage checklist step 5, provides X-RW-Cache-Mode: bypass. The dynamic handoff contract's interactive-chat row in its example Routing policy matrix gives minimum KV-cache hit-rate 60% and maximum sequence length 2048 tokens. These are the requested route-specific conditions, not the thresholds for assistant-long or rerank-api, and do not replace the contract's other quality/latency gates.",
+  "review_status": "present",
+  "reviewer": [
+    "BM"
+  ],
+  "review_datum": "2026-11-01"
 }

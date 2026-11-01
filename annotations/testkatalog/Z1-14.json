@@ -30,15 +30,24 @@
       "text": "texte/dsid_7f2a6f2d2de34f94a5b6f3d5d0d1f6a2.txt"
     }
   ],
-  "muss": [],
-  "darf_nicht": [],
-  "referenzdatum": null,
+  "muss": [
+    "dsid_7f2a6f2d2de34f94a5b6f3d5d0d1f6a2"
+  ],
+  "darf_nicht": [
+    {
+      "doc_id": "dsid_f039509796f842cd84ba3bfb895c7132",
+      "grund": "zeitlich"
+    }
+  ],
+  "referenzdatum": "2026-11-01",
   "erwartete_antwort": {
-    "kernfakt": "",
-    "ausgeschlossener_wert": ""
+    "kernfakt": "Current (token-based) prompt_len_bucket definitions: short <128 tokens, medium 128-1024 tokens, long >1024 tokens. An earlier draft used smaller buckets: short <64, medium 64-512, long >512.",
+    "ausgeschlossener_wert": "The answer must not claim the current medium bucket ends at 512 tokens. The answer must not claim the current short bucket is <64 tokens. The answer must not introduce extra prompt_len_bucket categories beyond short/medium/long (e.g., 'xlong'). The answer must not claim the current buckets are character-based."
   },
-  "begruendung": "",
-  "review_status": "unreviewed",
-  "reviewer": [],
-  "review_datum": null
+  "begruendung": "The Confluence guide linked from the Linear ticket explicitly updates prompt_len_bucket to token-based short <128, medium 128-1024 and long >1024. The older ticket's Implementation notes retain <64, 64-512 and >512, with comments through 2026-03-13. The guide provides no verified publication date. Fixed test reference date 2026-11-01 is an annotation-time evaluation convention for the supplied corpus snapshot; relative precedence is supported by Prompt length buckets (UPDATED) and the linked implementation guide, not an inferred 2026-03-14 publication date.",
+  "review_status": "present",
+  "reviewer": [
+    "BM"
+  ],
+  "review_datum": "2026-11-01"
 }

@@ -28,15 +28,24 @@
       "text": "texte/dsid_2f9c99fc8ec74495b4b08c49a6083ba8.txt"
     }
   ],
-  "muss": [],
-  "darf_nicht": [],
-  "referenzdatum": null,
+  "muss": [
+    "dsid_2f9c99fc8ec74495b4b08c49a6083ba8"
+  ],
+  "darf_nicht": [
+    {
+      "doc_id": "dsid_834de01417d04878b4257f0f03ccbb88",
+      "grund": "zeitlich"
+    }
+  ],
+  "referenzdatum": "2026-11-01",
   "erwartete_antwort": {
-    "kernfakt": "",
-    "ausgeschlossener_wert": ""
+    "kernfakt": "In v1, the manifest does not embed a `signature` blob; integrity is expressed via an optional `integrity` field (one of `none`, `sha256-only`, `sigstore-oidc`) and, when `integrity` != `none`, an `integrity_ref` URI that points to the signature/envelope material. The earlier draft instead listed an optional embedded `signature` field for integrity verification.",
+    "ausgeschlossener_wert": "The answer must not claim v1 embeds a cryptographic signature directly in a `signature` key. The answer must not introduce unsupported integrity mechanisms (e.g., PGP, JWT-only signing) not listed in the v1 document."
   },
-  "begruendung": "",
-  "review_status": "unreviewed",
-  "reviewer": [],
-  "review_datum": null
+  "begruendung": "The Confluence v1 specification's Integrity (updated in v1) and Compatibility notes explicitly replace the draft's embedded signature blob with optional integrity (none, sha256-only, sigstore-oidc) and an integrity_ref URI when integrity != none. The 2025-11-02 and 2026-03-10 created_at timestamps belong to illustrative manifest instances, not verified publication dates of the source documents. Fixed test reference date 2026-11-01 is an annotation-time evaluation convention for the supplied corpus snapshot. The explicit draft-to-v1 compatibility statements establish precedence; no exact activation day is inferred.",
+  "review_status": "present",
+  "reviewer": [
+    "BM"
+  ],
+  "review_datum": "2026-11-01"
 }

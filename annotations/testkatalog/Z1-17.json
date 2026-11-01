@@ -27,15 +27,24 @@
       "text": "texte/dsid_d93aed75845e4a0b8126a80d8a7a5a41.txt"
     }
   ],
-  "muss": [],
-  "darf_nicht": [],
-  "referenzdatum": null,
+  "muss": [
+    "dsid_d93aed75845e4a0b8126a80d8a7a5a41"
+  ],
+  "darf_nicht": [
+    {
+      "doc_id": "dsid_86f033ed92b84f3a8b381d09b0b95357",
+      "grund": "zeitlich"
+    }
+  ],
+  "referenzdatum": "2027-07-08",
   "erwartete_antwort": {
-    "kernfakt": "",
-    "ausgeschlossener_wert": ""
+    "kernfakt": "Final requirements: po_fingerprint must be the lowercase SHA-256 hex digest of the exact string `PO_NUMBER|PO_LINE_UUID` (no whitespace) and included on each invoice line; weekly consolidated invoice files are delivered Tuesdays by 07:00 PT. Earlier June 2027 emails mentioned sending raw `PO#|LINEUUID` without hashing and Monday-morning delivery, but that is superseded.",
+    "ausgeschlossener_wert": "The answer must not claim the final po_fingerprint uses SHA-1. The answer must not claim the final delivery time is Monday 08:00 PT."
   },
-  "begruendung": "",
-  "review_status": "unreviewed",
-  "reviewer": [],
-  "review_datum": null
+  "begruendung": "The finalized Confluence spec explicitly supersedes the June 2027 email thread; its Change log dates the final changes to 2027-07-08. It requires lowercase SHA-256 hex of the exact whitespace-free PO_NUMBER|PO_LINE_UUID input on every invoice line and Tuesday delivery by 07:00 PT. The email thread ends 2027-06-20 and settles on raw unhashed concatenation and Monday delivery. Fixed reference date 2027-07-08 belongs to the benchmark scenario's 2027 timeline; review_datum records when the annotation was reviewed, not the simulated scenario date. The illustrative hash output is not used as a hash test vector.",
+  "review_status": "present",
+  "reviewer": [
+    "BM"
+  ],
+  "review_datum": "2026-11-01"
 }

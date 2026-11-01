@@ -27,15 +27,24 @@
       "text": "texte/dsid_8f0b7a8c1dbb4df0b23f6c4e61c9f1a6.txt"
     }
   ],
-  "muss": [],
-  "darf_nicht": [],
-  "referenzdatum": null,
+  "muss": [
+    "dsid_8f0b7a8c1dbb4df0b23f6c4e61c9f1a6"
+  ],
+  "darf_nicht": [
+    {
+      "doc_id": "dsid_3c9fe2220c204f13b878bd7d3a168f91",
+      "grund": "zeitlich"
+    }
+  ],
+  "referenzdatum": "2026-03-12",
   "erwartete_antwort": {
-    "kernfakt": "",
-    "ausgeschlossener_wert": ""
+    "kernfakt": "Updated (2026 FAQ): Hosted uses provider-managed KMS keys by default, but customer-managed KMS (BYOK) is available for enterprise tenants in select regions as an add-on (subject to feasibility); if it's not available in the target region, Hosted remains provider-managed. Dedicated supports customer-managed keys in many configurations, and Private/VPC supports customer-managed keys and is typically recommended when BYOK is a hard requirement. (Note: an earlier Northpeak call indicated Hosted could not do BYOK and suggested Private as the path.)",
+    "ausgeschlossener_wert": "The answer must NOT claim Hosted BYOK is available in all regions or for all tenants."
   },
-  "begruendung": "",
-  "review_status": "unreviewed",
-  "reviewer": [],
-  "review_datum": null
+  "begruendung": "The Confluence FAQ's BYOK section and 2026-03-12 Change log establish the updated Hosted enterprise/select-region add-on guidance, subject to feasibility, with provider-managed keys as default and where unavailable; many Dedicated configurations and Private support customer-managed keys, with Private recommended for hard requirements. Fixed reference date 2026-03-12 follows this documented update. The 2026-01-22 call at 03:37-04:01 describes provider-managed keys for standard multi-tenant Hosted and recommends Private for hard BYOK requirements; it does not explicitly prove that every conceivable Hosted configuration was impossible. The FAQ supplies the newer explicit exception guidance, so only it is Muss for this Z1 question.",
+  "review_status": "present",
+  "reviewer": [
+    "BM"
+  ],
+  "review_datum": "2026-11-01"
 }

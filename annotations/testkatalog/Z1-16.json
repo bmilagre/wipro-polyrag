@@ -27,15 +27,24 @@
       "text": "texte/dsid_553e1651575a416dae6b92d019d2f9f4.txt"
     }
   ],
-  "muss": [],
-  "darf_nicht": [],
-  "referenzdatum": null,
+  "muss": [
+    "dsid_553e1651575a416dae6b92d019d2f9f4"
+  ],
+  "darf_nicht": [
+    {
+      "doc_id": "dsid_c90bd544f3b5437fba711492db31aeea",
+      "grund": "zeitlich"
+    }
+  ],
+  "referenzdatum": "2025-12-03",
   "erwartete_antwort": {
-    "kernfakt": "",
-    "ausgeschlossener_wert": ""
+    "kernfakt": "Updated PRD thresholds: (a) immediate throttle if any safety sentinel shows >0.3% absolute regression sustained for 5 minutes; (b) automatic cohort-level divert to the previous stable variant if composite quality score drops >3% sustained for 10 minutes in that cohort; (c) full rollback if business KPI regression >4% sustained for 10 minutes. The earlier draft used (a) >0.5% immediate safety-sentinel regression, (b) an automatic 50% traffic revert (not cohort divert) for >3% quality drop sustained 10 minutes, and (c) full rollback for >5% KPI regression for 5 minutes.",
+    "ausgeschlossener_wert": "The answer must not present the older KPI threshold (>5% for 5 minutes) as the current policy. The answer must not claim the current safety-sentinel threshold is >0.5% or that the current KPI threshold is >5% for 5 minutes. The answer must not introduce additional rollback triggers or thresholds (e.g., latency/token cost thresholds) that are not part of the listed automated rollback triggers."
   },
-  "begruendung": "",
-  "review_status": "unreviewed",
-  "reviewer": [],
-  "review_datum": null
+  "begruendung": "The Confluence PRD's Acceptance Criteria specify >0.3% absolute safety-sentinel regression for 5m (immediate throttle), >3% composite-quality drop for 10m in the affected cohort (divert that cohort to the previous stable variant) and >4% business-KPI regression for 10m (full rollback). Its 2025-12-03 Change Log documents the calibration, supporting that fixed test reference date. The older Linear draft's Acceptance Criteria instead specify >0.5% safety regression, a 50% traffic revert for >3% quality drop over 10m, and >5% KPI regression over 5m.",
+  "review_status": "present",
+  "reviewer": [
+    "BM"
+  ],
+  "review_datum": "2026-11-01"
 }

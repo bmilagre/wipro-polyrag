@@ -27,15 +27,19 @@
       "text": "texte/dsid_663ae6b555814a779d9abffba8339e84.txt"
     }
   ],
-  "muss": [],
+  "muss": [
+    "dsid_663ae6b555814a779d9abffba8339e84"
+  ],
   "darf_nicht": [],
   "referenzdatum": null,
   "erwartete_antwort": {
-    "kernfakt": "",
-    "ausgeschlossener_wert": ""
+    "kernfakt": "The policy evaluator coerced an absent entitlements claim to a single empty-string value; membership checks returned false and the exclusion expression evaluated true, granting access. Workarounds: supply entitlements as [] or explicitly check exists(user.entitlements) and deny when missing. The prepared server fix treats absent claims as an empty set for not_in without absent-to-empty-string coercion. Deployment was planned for a staging canary on 2026-03-15 and hosted rollout/private control-plane patch bundle on 2026-03-18; the source does not confirm those deployments occurred.",
+    "ausgeschlossener_wert": "Do not attribute the incident to identity-proxy header trimming or max header size enforcement (that issue causes missing roles/tenant_bindings and 401/403s for service-account jobs, not an RBAC exclusion bypass). Do not claim Azure AD Conditional Access/device compliance policy changes were the cause (that scenario yields 403 device_compliance_required and is driven by IdP policy/claim availability, not not_in evaluation). Do not describe tenant-claim namespace stripping or tolerant tenant lookup as the root cause (that leads to cross-tenant 403 denies due to claim key rewriting, not unexpected admin-route allows). Do not explain this as SCIM/entitlement propagation lag or indexer batching delays (those cause transient 403s after group updates, not a security bypass when a claim is omitted). Do not blame gateway routing fallthrough/predicate mismatches (those are route-selection issues typically producing 401s, unrelated to RBAC not_in claim-missing behavior). Do not reference route predicate serialization/rollout pinning incidents (those concern canary rollout mechanics and predicate encoding mismatches, not JWT claim handling in RBAC)."
   },
-  "begruendung": "",
-  "review_status": "unreviewed",
-  "reviewer": [],
-  "review_datum": null
+  "begruendung": "The single Jira ticket supports the absent-claim to empty-string coercion under investigation and the empty-array workaround and explicit exists(user.entitlements)/deny-if-missing policy under resolution. Resolution describes the fix and a deployment PLAN: staging canary on 2026-03-15, hosted rollout and a private control-plane patch bundle on 2026-03-18. It does not confirm execution on either date. The ticket itself leaves some empty-set policy semantics unclear; the annotation reports the documented fix rather than inventing additional evaluator behavior.",
+  "review_status": "present",
+  "reviewer": [
+    "BM"
+  ],
+  "review_datum": "2026-11-01"
 }

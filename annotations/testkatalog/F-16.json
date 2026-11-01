@@ -22,15 +22,19 @@
       "text": "texte/dsid_f90b68cdda834c6fb4c76508d359c72f.txt"
     }
   ],
-  "muss": [],
+  "muss": [
+    "dsid_f90b68cdda834c6fb4c76508d359c72f"
+  ],
   "darf_nicht": [],
   "referenzdatum": null,
   "erwartete_antwort": {
-    "kernfakt": "",
-    "ausgeschlossener_wert": ""
+    "kernfakt": "Because the Console Usage/Ad-hoc Query was serving stale/legacy cached usage rows and trace metadata keyed to the old api_key_id (not properly invalidated on rotation, with some pods still reading the legacy cache prefix), and the usage/trace indexing hadn't been remapped yet so generated trace anchors still referenced the old key, leading to trace lookups that 404. Support/SRE mitigated immediately by flushing the org's legacy Redis cache prefix and enabling a temporary console bypass so orgs with a recent rotation read live from the index instead of cache.",
+    "ausgeschlossener_wert": "The answer must not attribute the 404 trace links to saved dashboard query timeouts, analytics-engine query planner full-scan behavior, OOM/GC issues, or missing/empty trace_id payloads for >24h ranges. The answer must not claim the post-rotation problem was cross-region routing/residency-claim omission that caused p95 latency spikes, nor suggest using API rotation with a residency header as the mitigation. The answer must not describe tenant concurrency exhaustion or 429 bursts during key handover, nor mitigations like backoff/jitter, reducing overlap windows, or increasing concurrency limits. The answer must not mention duplicate webhook deliveries from SDK retry behavior during mid-request rotation in a private/VPC deployment, nor mitigations like webhook idempotency checks or SDK version pinning. The answer must not explain the symptom as intermittent 401s due to customer not updating all services, propagation delays after revocation, pasting key IDs instead of key values, or environment variable mismatches."
   },
-  "begruendung": "",
-  "review_status": "unreviewed",
-  "reviewer": [],
-  "review_datum": null
+  "begruendung": "The single Jira incident ticket directly supports both causes under investigation_notes/root_cause: legacy api_key_id-scoped cache entries were not invalidated, and historical usage/trace metadata had not been remapped. The workaround and actions_taken sections document the per-org legacy Redis prefix flush and ff/console/rotation-cache-bypass, forcing live index reads after recent rotations. The partial indexing migration and residual 404s are not evidence that the permanent fix had already shipped.",
+  "review_status": "present",
+  "reviewer": [
+    "BM"
+  ],
+  "review_datum": "2026-11-01"
 }

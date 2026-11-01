@@ -25,15 +25,24 @@
       "text": "texte/dsid_10559147d3014931898864f22c311e47.txt"
     }
   ],
-  "muss": [],
-  "darf_nicht": [],
-  "referenzdatum": null,
+  "muss": [
+    "dsid_10559147d3014931898864f22c311e47"
+  ],
+  "darf_nicht": [
+    {
+      "doc_id": "dsid_1214ee9ab5e44de487c800f7a4771d7d",
+      "grund": "zeitlich"
+    }
+  ],
+  "referenzdatum": "2026-03-10",
   "erwartete_antwort": {
-    "kernfakt": "",
-    "ausgeschlossener_wert": ""
+    "kernfakt": "Use the updated Hosted volume discount breakpoints of 250k, 2M, and 10M monthly tokens (the older 100k/1M/5M breakpoints are outdated; the working draft also notes to confirm the final breakpoints with Sales Ops/Finance).",
+    "ausgeschlossener_wert": "The answer must not introduce any other token-breakpoint numbers beyond 250k/2M/10M and (optionally) the outdated 100k/1M/5M. The answer must not invent specific discount percentages or per-token rates associated with the breakpoints. The answer may note that the updated breakpoints are in a working draft and should be confirmed with Sales Ops/Finance; it must not claim they are definitively finalized if it includes that caveat."
   },
-  "begruendung": "",
-  "review_status": "unreviewed",
-  "reviewer": [],
-  "review_datum": null
+  "begruendung": "The Drive working copy's Discount guardrails (UPDATED from Confluence) explicitly labels 100k/1M/5M outdated and gives 250k/2M/10M monthly tokens. The 2026-03-10 Change notes support the fixed reference date; the older Confluence copy was last updated 2026-02-15. The Drive TODO explicitly says Sales Ops supplied these values but final Finance confirmation is still needed. Status present denotes a supported benchmark answer about the updated working guidance, with this caveat mandatory in the expected answer; it does not certify final commercial approval. If the case is used to test finalized policy rather than the latest documented guidance, it must be adjudicated before inclusion as a confirmed-valid Z1 case.",
+  "review_status": "present",
+  "reviewer": [
+    "BM"
+  ],
+  "review_datum": "2026-11-01"
 }

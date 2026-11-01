@@ -27,15 +27,24 @@
       "text": "texte/dsid_8733ed2132dc4232b2797c1d9a167cb9.txt"
     }
   ],
-  "muss": [],
-  "darf_nicht": [],
-  "referenzdatum": null,
+  "muss": [
+    "dsid_8733ed2132dc4232b2797c1d9a167cb9"
+  ],
+  "darf_nicht": [
+    {
+      "doc_id": "dsid_9cde32cd0645459b80ec513df27d1eb6",
+      "grund": "zeitlich"
+    }
+  ],
+  "referenzdatum": "2026-11-01",
   "erwartete_antwort": {
-    "kernfakt": "",
-    "ausgeschlossener_wert": ""
+    "kernfakt": "Exports cannot pull records older than the tenant retention cutoff. The older \"super-admin retention override\" is deprecated; now any retrieval beyond retention requires an explicit Legal Hold using a legal_hold_id (only for tenants with Legal Hold enabled), and use of the legal_hold_id is logged to the immutable audit stream with a ticket reference.",
+    "ausgeschlossener_wert": "The answer must not claim that super-admins can currently bypass retention without a legal_hold_id. The answer must not invent specific retention durations, cutoff dates, or other requirements not present in the documents."
   },
-  "begruendung": "",
-  "review_status": "unreviewed",
-  "reviewer": [],
-  "review_datum": null
+  "begruendung": "The Confluence specification's Retention and legal holds and ADR-EXPORT-005 explicitly replace the older Linear design's super-admin retention override with Legal Hold, legal_hold_id, tenant enablement and immutable auditing with a ticket reference. The older Linear ticket's last comment is 2026-03-12. The string 2026-03-18 appears only as an illustrative manifest schema_version, not a verified publication/effective date. Fixed test reference date 2026-11-01 is an annotation-time evaluation convention for the supplied corpus snapshot; relative precedence comes from explicit update wording, not from that example date. No exact activation day is inferred.",
+  "review_status": "present",
+  "reviewer": [
+    "BM"
+  ],
+  "review_datum": "2026-11-01"
 }

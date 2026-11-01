@@ -26,15 +26,19 @@
       "text": "texte/dsid_f983fca1510e4cf492c0f39a4984d80c.txt"
     }
   ],
-  "muss": [],
+  "muss": [
+    "dsid_f983fca1510e4cf492c0f39a4984d80c"
+  ],
   "darf_nicht": [],
   "referenzdatum": null,
   "erwartete_antwort": {
-    "kernfakt": "",
-    "ausgeschlossener_wert": ""
+    "kernfakt": "Non-ASCII idempotency-key bytes differed across SDK NFD/NFC normalization and HTTP/2 edge percent-encoding/folding, so raw-byte dedupe treated logical retries as distinct keys and repeated tool/webhook execution. Workaround: avoid non-ASCII or pre-encode as base64/hex; Support also recommended X-RW-Idempotency-Encoding: base64 for base64 keys. The merged server patch canonicalizes incoming keys to UTF-8 NFC; staging/prod deployment was scheduled for 2026-03-15/18. Normalization-tolerant lookup of both stored and incoming keys and reconciliation of existing entries are documented follow-ups, not confirmed completed rollout steps.",
+    "ausgeschlossener_wert": "The answer must not attribute the duplicates to chunked transfer encoding or an idempotency header being split/folded across chunk boundaries, nor recommend the 'idempotency_in_body=true' workaround (that is a different incident). The answer must not claim the duplicates were caused by reusing the same ephemeral idempotency key across a client-side batch (per-batch token reuse under burst streaming load). The answer must not claim the issue was due to customers truncating an MD5-based idempotency token, proxy fixed-size header buffers, or proxy case-folding of hex strings, nor recommend sending the full 32-character MD5 as the workaround. The answer must not reference webhook delivery retry schedules, SLO targets, HMAC signature verification, or recipient-side Redis/DynamoDB/Postgres dedupe-store guidance from the general webhook guide. The answer must not describe the fix as a streaming timebox, idempotent cancel handling, or resume tokens/checkpoints for reconnect; those changes are unrelated to the non-ASCII idempotency key normalization bug."
   },
-  "begruendung": "",
-  "review_status": "unreviewed",
-  "reviewer": [],
-  "review_datum": null
+  "begruendung": "The single Jira ticket supports SDK NFD/NFC byte differences and HTTP/2 edge percent-encoding/folding under investigation_notes. The customer applied base64 encoding and reported no duplicates for 24h. The server ingestion canonicalization patch was merged; deployment was scheduled for 2026-03-15/18, not confirmed completed. Normalization-tolerant lookup of stored/incoming keys and migration of existing entries remain follow-up work. UTF-8 NFC is the documented normalization; for the base64 workaround the Support comment also recommends X-RW-Idempotency-Encoding: base64.",
+  "review_status": "present",
+  "reviewer": [
+    "BM"
+  ],
+  "review_datum": "2026-11-01"
 }

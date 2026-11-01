@@ -25,15 +25,24 @@
       "text": "texte/dsid_03b2db544a6d4cf886fb9869058a05f2.txt"
     }
   ],
-  "muss": [],
-  "darf_nicht": [],
-  "referenzdatum": null,
+  "muss": [
+    "dsid_03b2db544a6d4cf886fb9869058a05f2"
+  ],
+  "darf_nicht": [
+    {
+      "doc_id": "dsid_c5288dd4874345adb80f4a71c9a18773",
+      "grund": "zeitlich"
+    }
+  ],
+  "referenzdatum": "2025-11-19",
   "erwartete_antwort": {
-    "kernfakt": "",
-    "ausgeschlossener_wert": ""
+    "kernfakt": "Export the last 12 months of access logs for the initial keycard cross-check (Security will expand the window only if anomalies are found); an earlier note suggested 18 months, but that has been superseded.",
+    "ausgeschlossener_wert": "The answer must not claim the initial export window is 18 months, 24 months, or any value other than 12 months. The answer must not introduce unrelated requirements (e.g., disposal categories, sweep schedule times) as part of the log-export request."
   },
-  "begruendung": "",
-  "review_status": "unreviewed",
-  "reviewer": [],
-  "review_datum": null
+  "begruendung": "The Jira ticket's Updates vs earlier plan and 2025-11-14 Security comment specify an initial 12-month access-log export, expanded only if anomalies are found, replacing 18 months. It references the earlier tracker ENG-4721. The Linear ticket was created on 2025-11-10, contains the 18-month suggestion in the 2025-11-11 comment and has a last comment on 2025-11-12. The Jira comments continue through 2025-11-19, the fixed test reference date.",
+  "review_status": "present",
+  "reviewer": [
+    "BM"
+  ],
+  "review_datum": "2026-11-01"
 }
