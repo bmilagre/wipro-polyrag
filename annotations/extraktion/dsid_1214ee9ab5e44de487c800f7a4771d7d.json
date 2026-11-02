@@ -9,16 +9,19 @@
       "values": []
     },
     "document_type": {
-      "review_status": "unreviewed",
-      "values": []
+      "review_status": "ambiguous",
+      "values": [],
+      "note": "AI draft; human review pending. Proposed document_type: sales_playbook. Supporting text: 'This document is a single-source playbook'. The document-type label vocabulary is not finalized; confirm the label before treating it as gold."
     },
     "document_identifier": {
-      "review_status": "unreviewed",
-      "values": []
+      "review_status": "not_stated",
+      "values": [],
+      "note": "AI draft; human review pending. No explicit self-identifier for this source document; linked tickets and incidents are not automatically its own ID."
     },
     "document_version": {
-      "review_status": "unreviewed",
-      "values": []
+      "review_status": "not_stated",
+      "values": [],
+      "note": "AI draft; human review pending. No explicit version of this source document. Product versions, revision dates and example-instance timestamps are excluded."
     },
     "document_status": {
       "review_status": "unreviewed",
@@ -29,12 +32,14 @@
       "values": []
     },
     "effective_date": {
-      "review_status": "unreviewed",
-      "values": []
+      "review_status": "not_stated",
+      "values": [],
+      "note": "AI draft; human review pending. No explicit actual validity start of this source document. Event, comment, revision and deployment dates are excluded."
     },
     "expiration_date": {
-      "review_status": "unreviewed",
-      "values": []
+      "review_status": "not_stated",
+      "values": [],
+      "note": "AI draft; human review pending. No explicit validity end of this source document. Retention periods, deadlines and token TTLs are not document expiration dates."
     },
     "target_effective_date": {
       "review_status": "unreviewed",
@@ -45,24 +50,182 @@
       "values": []
     },
     "organization_name": {
-      "review_status": "unreviewed",
-      "values": []
+      "review_status": "present",
+      "values": [
+        {
+          "raw_value": "Redwood Inference",
+          "subject": "dsid_1214ee9ab5e44de487c800f7a4771d7d",
+          "origin": "text",
+          "assertion_status": "stated",
+          "evidence": [
+            {
+              "start": 121,
+              "end": 138,
+              "text": "Redwood Inference"
+            },
+            {
+              "start": 543,
+              "end": 560,
+              "text": "Redwood Inference"
+            }
+          ]
+        },
+        {
+          "raw_value": "Redwood",
+          "subject": "dsid_1214ee9ab5e44de487c800f7a4771d7d",
+          "origin": "text",
+          "assertion_status": "stated",
+          "evidence": [
+            {
+              "start": 1131,
+              "end": 1138,
+              "text": "Redwood"
+            },
+            {
+              "start": 2900,
+              "end": 2907,
+              "text": "Redwood"
+            },
+            {
+              "start": 3144,
+              "end": 3151,
+              "text": "Redwood"
+            },
+            {
+              "start": 3262,
+              "end": 3269,
+              "text": "Redwood"
+            },
+            {
+              "start": 3566,
+              "end": 3573,
+              "text": "Redwood"
+            },
+            {
+              "start": 4086,
+              "end": 4093,
+              "text": "Redwood"
+            },
+            {
+              "start": 7968,
+              "end": 7975,
+              "text": "Redwood"
+            },
+            {
+              "start": 10628,
+              "end": 10635,
+              "text": "Redwood"
+            }
+          ],
+          "note": "Short form of Redwood Inference; branded product mentions are handled under product_name."
+        },
+        {
+          "raw_value": "LeadingPaymentsCo",
+          "subject": "dsid_1214ee9ab5e44de487c800f7a4771d7d",
+          "origin": "text",
+          "assertion_status": "stated",
+          "evidence": [
+            {
+              "start": 8626,
+              "end": 8643,
+              "text": "LeadingPaymentsCo"
+            }
+          ]
+        }
+      ],
+      "note": "AI draft; human review pending. All explicitly supported values and relevant mentions in this field are included."
     },
     "person_name": {
       "review_status": "unreviewed",
       "values": []
     },
     "customer_name": {
-      "review_status": "unreviewed",
-      "values": []
+      "review_status": "present",
+      "values": [
+        {
+          "raw_value": "LeadingPaymentsCo",
+          "subject": "dsid_1214ee9ab5e44de487c800f7a4771d7d",
+          "origin": "text",
+          "assertion_status": "stated",
+          "evidence": [
+            {
+              "start": 8626,
+              "end": 8643,
+              "text": "LeadingPaymentsCo"
+            }
+          ],
+          "note": "Explicit anonymized customer alias in the case study; no attempt to deanonymize the company.",
+          "role": "customer"
+        }
+      ],
+      "note": "AI draft; human review pending. All explicitly supported values and relevant mentions in this field are included."
     },
     "supplier_name": {
       "review_status": "unreviewed",
       "values": []
     },
     "product_name": {
-      "review_status": "unreviewed",
-      "values": []
+      "review_status": "present",
+      "values": [
+        {
+          "raw_value": "Redwood Private",
+          "subject": "dsid_1214ee9ab5e44de487c800f7a4771d7d",
+          "origin": "text",
+          "assertion_status": "stated",
+          "evidence": [
+            {
+              "start": 3782,
+              "end": 3797,
+              "text": "Redwood Private"
+            },
+            {
+              "start": 9549,
+              "end": 9564,
+              "text": "Redwood Private"
+            }
+          ]
+        },
+        {
+          "raw_value": "Redwood Optimize",
+          "subject": "dsid_1214ee9ab5e44de487c800f7a4771d7d",
+          "origin": "text",
+          "assertion_status": "stated",
+          "evidence": [
+            {
+              "start": 4447,
+              "end": 4463,
+              "text": "Redwood Optimize"
+            }
+          ]
+        },
+        {
+          "raw_value": "Redwood Dedicated",
+          "subject": "dsid_1214ee9ab5e44de487c800f7a4771d7d",
+          "origin": "text",
+          "assertion_status": "stated",
+          "evidence": [
+            {
+              "start": 8777,
+              "end": 8794,
+              "text": "Redwood Dedicated"
+            }
+          ]
+        },
+        {
+          "raw_value": "redwoodctl",
+          "subject": "dsid_1214ee9ab5e44de487c800f7a4771d7d",
+          "origin": "text",
+          "assertion_status": "stated",
+          "evidence": [
+            {
+              "start": 11905,
+              "end": 11915,
+              "text": "redwoodctl"
+            }
+          ]
+        }
+      ],
+      "note": "AI draft; human review pending. All explicitly supported values and relevant mentions in this field are included."
     },
     "service_name": {
       "review_status": "unreviewed",
@@ -89,8 +252,9 @@
       "values": []
     },
     "supersedes_reference": {
-      "review_status": "unreviewed",
-      "values": []
+      "review_status": "not_stated",
+      "values": [],
+      "note": "AI draft; human review pending. No explicit replacement of an identifiable source document. Merely linking a record or renaming software/roles is insufficient."
     },
     "amends_reference": {
       "review_status": "unreviewed",

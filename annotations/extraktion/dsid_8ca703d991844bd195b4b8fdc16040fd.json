@@ -9,16 +9,19 @@
       "values": []
     },
     "document_type": {
-      "review_status": "unreviewed",
-      "values": []
+      "review_status": "ambiguous",
+      "values": [],
+      "note": "AI draft; human review pending. Proposed document_type: account_notes. Supporting text: 'timeline:'. The document-type label vocabulary is not finalized; confirm the label before treating it as gold."
     },
     "document_identifier": {
-      "review_status": "unreviewed",
-      "values": []
+      "review_status": "not_stated",
+      "values": [],
+      "note": "AI draft; human review pending. No explicit self-identifier for this source document; linked tickets and incidents are not automatically its own ID."
     },
     "document_version": {
-      "review_status": "unreviewed",
-      "values": []
+      "review_status": "not_stated",
+      "values": [],
+      "note": "AI draft; human review pending. No explicit version of this source document. Product versions, revision dates and example-instance timestamps are excluded."
     },
     "document_status": {
       "review_status": "unreviewed",
@@ -29,12 +32,14 @@
       "values": []
     },
     "effective_date": {
-      "review_status": "unreviewed",
-      "values": []
+      "review_status": "not_stated",
+      "values": [],
+      "note": "AI draft; human review pending. No explicit actual validity start of this source document. Event, comment, revision and deployment dates are excluded."
     },
     "expiration_date": {
-      "review_status": "unreviewed",
-      "values": []
+      "review_status": "not_stated",
+      "values": [],
+      "note": "AI draft; human review pending. No explicit validity end of this source document. Retention periods, deadlines and token TTLs are not document expiration dates."
     },
     "target_effective_date": {
       "review_status": "unreviewed",
@@ -45,24 +50,41 @@
       "values": []
     },
     "organization_name": {
-      "review_status": "unreviewed",
-      "values": []
+      "review_status": "present",
+      "values": [
+        {
+          "raw_value": "Redwood",
+          "subject": "dsid_8ca703d991844bd195b4b8fdc16040fd",
+          "origin": "text",
+          "assertion_status": "stated",
+          "evidence": [
+            {
+              "start": 1937,
+              "end": 1944,
+              "text": "Redwood"
+            }
+          ]
+        }
+      ],
+      "note": "AI draft; human review pending. All explicitly supported values and relevant mentions in this field are included."
     },
     "person_name": {
       "review_status": "unreviewed",
       "values": []
     },
     "customer_name": {
-      "review_status": "unreviewed",
-      "values": []
+      "review_status": "not_stated",
+      "values": [],
+      "note": "AI draft; human review pending. The customer is described but never named in the original body. Copperfield Nimbus Solutions appears in source title metadata only and is not imported as a text extraction."
     },
     "supplier_name": {
       "review_status": "unreviewed",
       "values": []
     },
     "product_name": {
-      "review_status": "unreviewed",
-      "values": []
+      "review_status": "ambiguous",
+      "values": [],
+      "note": "AI draft; human review pending. Hosted API and Dedicated denote deployment offerings, while Redwood-verified is a provider qualifier and 13B/70B/Q4/7B are sizes/quantization labels. Whether deployment offering labels belong in product_name is not finalized."
     },
     "service_name": {
       "review_status": "unreviewed",
@@ -89,8 +111,9 @@
       "values": []
     },
     "supersedes_reference": {
-      "review_status": "unreviewed",
-      "values": []
+      "review_status": "not_stated",
+      "values": [],
+      "note": "AI draft; human review pending. No explicit replacement of an identifiable source document. Merely linking a record or renaming software/roles is insufficient."
     },
     "amends_reference": {
       "review_status": "unreviewed",

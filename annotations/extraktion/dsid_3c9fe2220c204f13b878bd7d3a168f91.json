@@ -9,16 +9,19 @@
       "values": []
     },
     "document_type": {
-      "review_status": "unreviewed",
-      "values": []
+      "review_status": "ambiguous",
+      "values": [],
+      "note": "AI draft; human review pending. Proposed document_type: meeting_transcript. Supporting text: 'Northpeak Analytics - procurement via AWS Marketplace'. The document-type label vocabulary is not finalized; confirm the label before treating it as gold."
     },
     "document_identifier": {
-      "review_status": "unreviewed",
-      "values": []
+      "review_status": "not_stated",
+      "values": [],
+      "note": "AI draft; human review pending. No explicit self-identifier for this source document; linked tickets and incidents are not automatically its own ID."
     },
     "document_version": {
-      "review_status": "unreviewed",
-      "values": []
+      "review_status": "not_stated",
+      "values": [],
+      "note": "AI draft; human review pending. No explicit version of this source document. Product versions, revision dates and example-instance timestamps are excluded."
     },
     "document_status": {
       "review_status": "unreviewed",
@@ -29,12 +32,14 @@
       "values": []
     },
     "effective_date": {
-      "review_status": "unreviewed",
-      "values": []
+      "review_status": "not_stated",
+      "values": [],
+      "note": "AI draft; human review pending. No explicit actual validity start of this source document. Event, comment, revision and deployment dates are excluded."
     },
     "expiration_date": {
-      "review_status": "unreviewed",
-      "values": []
+      "review_status": "not_stated",
+      "values": [],
+      "note": "AI draft; human review pending. No explicit validity end of this source document. Retention periods, deadlines and token TTLs are not document expiration dates."
     },
     "target_effective_date": {
       "review_status": "unreviewed",
@@ -45,24 +50,416 @@
       "values": []
     },
     "organization_name": {
-      "review_status": "unreviewed",
-      "values": []
+      "review_status": "present",
+      "values": [
+        {
+          "raw_value": "Northpeak Analytics",
+          "subject": "dsid_3c9fe2220c204f13b878bd7d3a168f91",
+          "origin": "text",
+          "assertion_status": "stated",
+          "evidence": [
+            {
+              "start": 9,
+              "end": 28,
+              "text": "Northpeak Analytics"
+            },
+            {
+              "start": 2714,
+              "end": 2733,
+              "text": "Northpeak Analytics"
+            },
+            {
+              "start": 2911,
+              "end": 2930,
+              "text": "Northpeak Analytics"
+            }
+          ]
+        },
+        {
+          "raw_value": "Northpeak",
+          "subject": "dsid_3c9fe2220c204f13b878bd7d3a168f91",
+          "origin": "text",
+          "assertion_status": "stated",
+          "evidence": [
+            {
+              "start": 1872,
+              "end": 1881,
+              "text": "Northpeak"
+            },
+            {
+              "start": 2036,
+              "end": 2045,
+              "text": "Northpeak"
+            },
+            {
+              "start": 2183,
+              "end": 2192,
+              "text": "Northpeak"
+            },
+            {
+              "start": 2273,
+              "end": 2282,
+              "text": "Northpeak"
+            }
+          ],
+          "note": "Short form of Northpeak Analytics."
+        },
+        {
+          "raw_value": "Redwood Inference",
+          "subject": "dsid_3c9fe2220c204f13b878bd7d3a168f91",
+          "origin": "text",
+          "assertion_status": "stated",
+          "evidence": [
+            {
+              "start": 47,
+              "end": 64,
+              "text": "Redwood Inference"
+            },
+            {
+              "start": 2803,
+              "end": 2820,
+              "text": "Redwood Inference"
+            },
+            {
+              "start": 3992,
+              "end": 4009,
+              "text": "Redwood Inference"
+            }
+          ]
+        },
+        {
+          "raw_value": "Redwood",
+          "subject": "dsid_3c9fe2220c204f13b878bd7d3a168f91",
+          "origin": "text",
+          "assertion_status": "stated",
+          "evidence": [
+            {
+              "start": 390,
+              "end": 397,
+              "text": "Redwood"
+            },
+            {
+              "start": 448,
+              "end": 455,
+              "text": "Redwood"
+            },
+            {
+              "start": 1433,
+              "end": 1440,
+              "text": "Redwood"
+            },
+            {
+              "start": 1603,
+              "end": 1610,
+              "text": "Redwood"
+            },
+            {
+              "start": 1730,
+              "end": 1737,
+              "text": "Redwood"
+            },
+            {
+              "start": 2324,
+              "end": 2331,
+              "text": "Redwood"
+            },
+            {
+              "start": 3280,
+              "end": 3287,
+              "text": "Redwood"
+            },
+            {
+              "start": 3388,
+              "end": 3395,
+              "text": "Redwood"
+            },
+            {
+              "start": 5890,
+              "end": 5897,
+              "text": "Redwood"
+            },
+            {
+              "start": 12347,
+              "end": 12354,
+              "text": "Redwood"
+            },
+            {
+              "start": 12709,
+              "end": 12716,
+              "text": "Redwood"
+            },
+            {
+              "start": 14466,
+              "end": 14473,
+              "text": "Redwood"
+            },
+            {
+              "start": 14819,
+              "end": 14826,
+              "text": "Redwood"
+            }
+          ],
+          "note": "Short form of Redwood Inference."
+        },
+        {
+          "raw_value": "AWS",
+          "subject": "dsid_3c9fe2220c204f13b878bd7d3a168f91",
+          "origin": "text",
+          "assertion_status": "stated",
+          "evidence": [
+            {
+              "start": 152,
+              "end": 155,
+              "text": "AWS"
+            },
+            {
+              "start": 694,
+              "end": 697,
+              "text": "AWS"
+            },
+            {
+              "start": 1514,
+              "end": 1517,
+              "text": "AWS"
+            },
+            {
+              "start": 1931,
+              "end": 1934,
+              "text": "AWS"
+            },
+            {
+              "start": 3154,
+              "end": 3157,
+              "text": "AWS"
+            },
+            {
+              "start": 5785,
+              "end": 5788,
+              "text": "AWS"
+            },
+            {
+              "start": 6226,
+              "end": 6229,
+              "text": "AWS"
+            },
+            {
+              "start": 6358,
+              "end": 6361,
+              "text": "AWS"
+            },
+            {
+              "start": 9455,
+              "end": 9458,
+              "text": "AWS"
+            },
+            {
+              "start": 9611,
+              "end": 9614,
+              "text": "AWS"
+            },
+            {
+              "start": 12278,
+              "end": 12281,
+              "text": "AWS"
+            },
+            {
+              "start": 13670,
+              "end": 13673,
+              "text": "AWS"
+            },
+            {
+              "start": 13724,
+              "end": 13727,
+              "text": "AWS"
+            },
+            {
+              "start": 14171,
+              "end": 14174,
+              "text": "AWS"
+            },
+            {
+              "start": 14256,
+              "end": 14259,
+              "text": "AWS"
+            },
+            {
+              "start": 19121,
+              "end": 19124,
+              "text": "AWS"
+            },
+            {
+              "start": 19638,
+              "end": 19641,
+              "text": "AWS"
+            },
+            {
+              "start": 21099,
+              "end": 21102,
+              "text": "AWS"
+            },
+            {
+              "start": 21466,
+              "end": 21469,
+              "text": "AWS"
+            }
+          ]
+        }
+      ],
+      "note": "AI draft; human review pending. All explicitly supported values and relevant mentions in this field are included."
     },
     "person_name": {
       "review_status": "unreviewed",
       "values": []
     },
     "customer_name": {
-      "review_status": "unreviewed",
-      "values": []
+      "review_status": "ambiguous",
+      "values": [],
+      "note": "AI draft; human review pending. Northpeak Analytics is explicitly the prospective buyer in the summary; an auto-summary calls the participant Customer without repeating its name. Confirm the role linkage before assigning all name-bearing spans as customer evidence."
     },
     "supplier_name": {
       "review_status": "unreviewed",
       "values": []
     },
     "product_name": {
-      "review_status": "unreviewed",
-      "values": []
+      "review_status": "present",
+      "values": [
+        {
+          "raw_value": "AWS Marketplace",
+          "subject": "dsid_3c9fe2220c204f13b878bd7d3a168f91",
+          "origin": "text",
+          "assertion_status": "stated",
+          "evidence": [
+            {
+              "start": 73,
+              "end": 88,
+              "text": "AWS Marketplace"
+            },
+            {
+              "start": 762,
+              "end": 777,
+              "text": "AWS Marketplace"
+            },
+            {
+              "start": 1460,
+              "end": 1475,
+              "text": "AWS Marketplace"
+            },
+            {
+              "start": 2294,
+              "end": 2309,
+              "text": "AWS Marketplace"
+            },
+            {
+              "start": 2433,
+              "end": 2448,
+              "text": "AWS Marketplace"
+            },
+            {
+              "start": 2752,
+              "end": 2767,
+              "text": "AWS Marketplace"
+            },
+            {
+              "start": 3078,
+              "end": 3093,
+              "text": "AWS Marketplace"
+            },
+            {
+              "start": 3821,
+              "end": 3836,
+              "text": "AWS Marketplace"
+            },
+            {
+              "start": 4390,
+              "end": 4405,
+              "text": "AWS Marketplace"
+            },
+            {
+              "start": 4967,
+              "end": 4982,
+              "text": "AWS Marketplace"
+            },
+            {
+              "start": 5768,
+              "end": 5783,
+              "text": "AWS Marketplace"
+            },
+            {
+              "start": 9373,
+              "end": 9388,
+              "text": "AWS Marketplace"
+            }
+          ]
+        },
+        {
+          "raw_value": "Fireflies.ai",
+          "subject": "dsid_3c9fe2220c204f13b878bd7d3a168f91",
+          "origin": "text",
+          "assertion_status": "stated",
+          "evidence": [
+            {
+              "start": 2694,
+              "end": 2706,
+              "text": "Fireflies.ai"
+            }
+          ]
+        },
+        {
+          "raw_value": "Splunk",
+          "subject": "dsid_3c9fe2220c204f13b878bd7d3a168f91",
+          "origin": "text",
+          "assertion_status": "stated",
+          "evidence": [
+            {
+              "start": 3733,
+              "end": 3739,
+              "text": "Splunk"
+            },
+            {
+              "start": 11711,
+              "end": 11717,
+              "text": "Splunk"
+            }
+          ]
+        },
+        {
+          "raw_value": "Bedrock",
+          "subject": "dsid_3c9fe2220c204f13b878bd7d3a168f91",
+          "origin": "text",
+          "assertion_status": "stated",
+          "evidence": [
+            {
+              "start": 12549,
+              "end": 12556,
+              "text": "Bedrock"
+            },
+            {
+              "start": 12594,
+              "end": 12601,
+              "text": "Bedrock"
+            },
+            {
+              "start": 12635,
+              "end": 12642,
+              "text": "Bedrock"
+            }
+          ]
+        },
+        {
+          "raw_value": "AWS cost explorer",
+          "subject": "dsid_3c9fe2220c204f13b878bd7d3a168f91",
+          "origin": "text",
+          "assertion_status": "stated",
+          "evidence": [
+            {
+              "start": 9611,
+              "end": 9628,
+              "text": "AWS cost explorer"
+            }
+          ]
+        }
+      ],
+      "note": "AI draft; human review pending. Named platforms and recording tool are explicit, including the case-preserving AWS cost explorer mention. Hosted/Dedicated/Private alone are deployment categories; KMS/SSO/SAML/TLS alone are generic services/protocols."
     },
     "service_name": {
       "review_status": "unreviewed",
@@ -89,8 +486,9 @@
       "values": []
     },
     "supersedes_reference": {
-      "review_status": "unreviewed",
-      "values": []
+      "review_status": "not_stated",
+      "values": [],
+      "note": "AI draft; human review pending. No explicit replacement of an identifiable source document. Merely linking a record or renaming software/roles is insufficient."
     },
     "amends_reference": {
       "review_status": "unreviewed",

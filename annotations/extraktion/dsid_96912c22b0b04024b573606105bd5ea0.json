@@ -9,16 +9,19 @@
       "values": []
     },
     "document_type": {
-      "review_status": "unreviewed",
-      "values": []
+      "review_status": "ambiguous",
+      "values": [],
+      "note": "AI draft; human review pending. Proposed document_type: pull_request. Supporting text: 'This PR adds a resilience layer'. The document-type label vocabulary is not finalized; confirm the label before treating it as gold."
     },
     "document_identifier": {
-      "review_status": "unreviewed",
-      "values": []
+      "review_status": "not_stated",
+      "values": [],
+      "note": "AI draft; human review pending. No explicit self-identifier for this source document; linked tickets and incidents are not automatically its own ID."
     },
     "document_version": {
-      "review_status": "unreviewed",
-      "values": []
+      "review_status": "not_stated",
+      "values": [],
+      "note": "AI draft; human review pending. v9 refers to the Responses runtime/API, not this source document. PR numbers and implementation reassembly sizes are not document versions."
     },
     "document_status": {
       "review_status": "unreviewed",
@@ -29,12 +32,14 @@
       "values": []
     },
     "effective_date": {
-      "review_status": "unreviewed",
-      "values": []
+      "review_status": "not_stated",
+      "values": [],
+      "note": "AI draft; human review pending. No explicit actual validity start of this source document. Event, comment, revision and deployment dates are excluded."
     },
     "expiration_date": {
-      "review_status": "unreviewed",
-      "values": []
+      "review_status": "not_stated",
+      "values": [],
+      "note": "AI draft; human review pending. No explicit validity end of this source document. Retention periods, deadlines and token TTLs are not document expiration dates."
     },
     "target_effective_date": {
       "review_status": "unreviewed",
@@ -45,24 +50,168 @@
       "values": []
     },
     "organization_name": {
-      "review_status": "unreviewed",
-      "values": []
+      "review_status": "present",
+      "values": [
+        {
+          "raw_value": "OpenAI",
+          "subject": "dsid_96912c22b0b04024b573606105bd5ea0",
+          "origin": "text",
+          "assertion_status": "stated",
+          "evidence": [
+            {
+              "start": 45,
+              "end": 51,
+              "text": "OpenAI"
+            },
+            {
+              "start": 288,
+              "end": 294,
+              "text": "OpenAI"
+            },
+            {
+              "start": 1034,
+              "end": 1040,
+              "text": "OpenAI"
+            },
+            {
+              "start": 1267,
+              "end": 1273,
+              "text": "OpenAI"
+            }
+          ]
+        }
+      ],
+      "note": "AI draft; human review pending. All explicitly supported values and relevant mentions in this field are included."
     },
     "person_name": {
       "review_status": "unreviewed",
       "values": []
     },
     "customer_name": {
-      "review_status": "unreviewed",
-      "values": []
+      "review_status": "not_stated",
+      "values": [],
+      "note": "AI draft; human review pending. No explicitly named organization/person with a customer role in this source text."
     },
     "supplier_name": {
       "review_status": "unreviewed",
       "values": []
     },
     "product_name": {
-      "review_status": "unreviewed",
-      "values": []
+      "review_status": "present",
+      "values": [
+        {
+          "raw_value": "OpenAI Responses",
+          "subject": "dsid_96912c22b0b04024b573606105bd5ea0",
+          "origin": "text",
+          "assertion_status": "stated",
+          "evidence": [
+            {
+              "start": 45,
+              "end": 61,
+              "text": "OpenAI Responses"
+            }
+          ]
+        },
+        {
+          "raw_value": "OpenAI API",
+          "subject": "dsid_96912c22b0b04024b573606105bd5ea0",
+          "origin": "text",
+          "assertion_status": "stated",
+          "evidence": [
+            {
+              "start": 288,
+              "end": 298,
+              "text": "OpenAI API"
+            }
+          ]
+        },
+        {
+          "raw_value": "Responses v9",
+          "subject": "dsid_96912c22b0b04024b573606105bd5ea0",
+          "origin": "text",
+          "assertion_status": "stated",
+          "evidence": [
+            {
+              "start": 249,
+              "end": 261,
+              "text": "Responses v9"
+            },
+            {
+              "start": 3322,
+              "end": 3334,
+              "text": "Responses v9"
+            }
+          ]
+        },
+        {
+          "raw_value": "openai-compat",
+          "subject": "dsid_96912c22b0b04024b573606105bd5ea0",
+          "origin": "text",
+          "assertion_status": "stated",
+          "evidence": [
+            {
+              "start": 1987,
+              "end": 2000,
+              "text": "openai-compat"
+            }
+          ]
+        },
+        {
+          "raw_value": "crypto/rand",
+          "subject": "dsid_96912c22b0b04024b573606105bd5ea0",
+          "origin": "text",
+          "assertion_status": "stated",
+          "evidence": [
+            {
+              "start": 2658,
+              "end": 2669,
+              "text": "crypto/rand"
+            },
+            {
+              "start": 3922,
+              "end": 3933,
+              "text": "crypto/rand"
+            }
+          ]
+        },
+        {
+          "raw_value": "Windows",
+          "subject": "dsid_96912c22b0b04024b573606105bd5ea0",
+          "origin": "text",
+          "assertion_status": "stated",
+          "evidence": [
+            {
+              "start": 2803,
+              "end": 2810,
+              "text": "Windows"
+            }
+          ]
+        },
+        {
+          "raw_value": "perf-canary",
+          "subject": "dsid_96912c22b0b04024b573606105bd5ea0",
+          "origin": "text",
+          "assertion_status": "stated",
+          "evidence": [
+            {
+              "start": 2043,
+              "end": 2054,
+              "text": "perf-canary"
+            },
+            {
+              "start": 2900,
+              "end": 2911,
+              "text": "perf-canary"
+            },
+            {
+              "start": 2950,
+              "end": 2961,
+              "text": "perf-canary"
+            }
+          ]
+        }
+      ],
+      "note": "AI draft; human review pending. All explicitly supported values and relevant mentions in this field are included."
     },
     "service_name": {
       "review_status": "unreviewed",
@@ -89,8 +238,9 @@
       "values": []
     },
     "supersedes_reference": {
-      "review_status": "unreviewed",
-      "values": []
+      "review_status": "not_stated",
+      "values": [],
+      "note": "AI draft; human review pending. No explicit replacement of an identifiable source document. Merely linking a record or renaming software/roles is insufficient."
     },
     "amends_reference": {
       "review_status": "unreviewed",

@@ -9,16 +9,19 @@
       "values": []
     },
     "document_type": {
-      "review_status": "unreviewed",
-      "values": []
+      "review_status": "ambiguous",
+      "values": [],
+      "note": "AI draft; human review pending. Proposed document_type: working_notes. Supporting text: 'This Drive doc is meant to capture deltas'. The document-type label vocabulary is not finalized; confirm the label before treating it as gold."
     },
     "document_identifier": {
-      "review_status": "unreviewed",
-      "values": []
+      "review_status": "not_stated",
+      "values": [],
+      "note": "AI draft; human review pending. No explicit self-identifier for this source document; linked tickets and incidents are not automatically its own ID."
     },
     "document_version": {
-      "review_status": "unreviewed",
-      "values": []
+      "review_status": "not_stated",
+      "values": [],
+      "note": "AI draft; human review pending. No explicit version of this source document. Product versions, revision dates and example-instance timestamps are excluded."
     },
     "document_status": {
       "review_status": "unreviewed",
@@ -29,12 +32,14 @@
       "values": []
     },
     "effective_date": {
-      "review_status": "unreviewed",
-      "values": []
+      "review_status": "not_stated",
+      "values": [],
+      "note": "AI draft; human review pending. No explicit actual validity start of this source document. Event, comment, revision and deployment dates are excluded."
     },
     "expiration_date": {
-      "review_status": "unreviewed",
-      "values": []
+      "review_status": "not_stated",
+      "values": [],
+      "note": "AI draft; human review pending. No explicit validity end of this source document. Retention periods, deadlines and token TTLs are not document expiration dates."
     },
     "target_effective_date": {
       "review_status": "unreviewed",
@@ -45,24 +50,96 @@
       "values": []
     },
     "organization_name": {
-      "review_status": "unreviewed",
-      "values": []
+      "review_status": "not_stated",
+      "values": [],
+      "note": "AI draft; human review pending. No explicit organization name in the body; names inferred solely from URLs/domains are excluded."
     },
     "person_name": {
       "review_status": "unreviewed",
       "values": []
     },
     "customer_name": {
-      "review_status": "unreviewed",
-      "values": []
+      "review_status": "not_stated",
+      "values": [],
+      "note": "AI draft; human review pending. No explicitly named organization/person with a customer role in this source text."
     },
     "supplier_name": {
       "review_status": "unreviewed",
       "values": []
     },
     "product_name": {
-      "review_status": "unreviewed",
-      "values": []
+      "review_status": "present",
+      "values": [
+        {
+          "raw_value": "Confluence",
+          "subject": "dsid_113f5cc6931640c3b82adcc07142d829",
+          "origin": "text",
+          "assertion_status": "stated",
+          "evidence": [
+            {
+              "start": 51,
+              "end": 61,
+              "text": "Confluence"
+            },
+            {
+              "start": 888,
+              "end": 898,
+              "text": "Confluence"
+            },
+            {
+              "start": 7655,
+              "end": 7665,
+              "text": "Confluence"
+            },
+            {
+              "start": 12927,
+              "end": 12937,
+              "text": "Confluence"
+            }
+          ]
+        },
+        {
+          "raw_value": "redwood/gemini-13b",
+          "subject": "dsid_113f5cc6931640c3b82adcc07142d829",
+          "origin": "text",
+          "assertion_status": "stated",
+          "evidence": [
+            {
+              "start": 6724,
+              "end": 6742,
+              "text": "redwood/gemini-13b"
+            }
+          ]
+        },
+        {
+          "raw_value": "open/guanaco-7b",
+          "subject": "dsid_113f5cc6931640c3b82adcc07142d829",
+          "origin": "text",
+          "assertion_status": "stated",
+          "evidence": [
+            {
+              "start": 6746,
+              "end": 6761,
+              "text": "open/guanaco-7b"
+            }
+          ]
+        },
+        {
+          "raw_value": "redwood",
+          "subject": "dsid_113f5cc6931640c3b82adcc07142d829",
+          "origin": "text",
+          "assertion_status": "stated",
+          "evidence": [
+            {
+              "start": 12043,
+              "end": 12050,
+              "text": "redwood"
+            }
+          ],
+          "note": "Internal CLI command, not an organization name inferred from the model namespace or email domains."
+        }
+      ],
+      "note": "AI draft; human review pending. Named model IDs are illustrative API input values, not claims of actual deployment. Migration Orchestrator/Estimate Engine/Staging Proxy/Billing Reconciler/SLO Validator are descriptive internal services; pricing bundle labels are not automatically product names."
     },
     "service_name": {
       "review_status": "unreviewed",
@@ -89,8 +166,9 @@
       "values": []
     },
     "supersedes_reference": {
-      "review_status": "unreviewed",
-      "values": []
+      "review_status": "ambiguous",
+      "values": [],
+      "note": "AI draft; human review pending. The Drive draft captures deltas to the Confluence PRD, which it still calls the formal version. It updates requirements but does not explicitly say it replaces the entire PRD; an amends relation would be more directly supported than a confirmed supersedes relation."
     },
     "amends_reference": {
       "review_status": "unreviewed",

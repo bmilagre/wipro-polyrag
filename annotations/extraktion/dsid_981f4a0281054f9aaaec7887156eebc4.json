@@ -9,16 +9,19 @@
       "values": []
     },
     "document_type": {
-      "review_status": "unreviewed",
-      "values": []
+      "review_status": "ambiguous",
+      "values": [],
+      "note": "AI draft; human review pending. Proposed document_type: operations_guide. Supporting text: 'This page defines a reproducible classifier'. The document-type label vocabulary is not finalized; confirm the label before treating it as gold."
     },
     "document_identifier": {
-      "review_status": "unreviewed",
-      "values": []
+      "review_status": "not_stated",
+      "values": [],
+      "note": "AI draft; human review pending. No explicit self-identifier for this source document; linked tickets and incidents are not automatically its own ID."
     },
     "document_version": {
-      "review_status": "unreviewed",
-      "values": []
+      "review_status": "not_stated",
+      "values": [],
+      "note": "AI draft; human review pending. No explicit version of this source document. Product versions, revision dates and example-instance timestamps are excluded."
     },
     "document_status": {
       "review_status": "unreviewed",
@@ -29,12 +32,14 @@
       "values": []
     },
     "effective_date": {
-      "review_status": "unreviewed",
-      "values": []
+      "review_status": "not_stated",
+      "values": [],
+      "note": "AI draft; human review pending. No explicit actual validity start of this source document. Event, comment, revision and deployment dates are excluded."
     },
     "expiration_date": {
-      "review_status": "unreviewed",
-      "values": []
+      "review_status": "not_stated",
+      "values": [],
+      "note": "AI draft; human review pending. No explicit validity end of this source document. Retention periods, deadlines and token TTLs are not document expiration dates."
     },
     "target_effective_date": {
       "review_status": "unreviewed",
@@ -45,24 +50,105 @@
       "values": []
     },
     "organization_name": {
-      "review_status": "unreviewed",
-      "values": []
+      "review_status": "not_stated",
+      "values": [],
+      "note": "AI draft; human review pending. No explicit organization name in the body; names inferred solely from URLs/domains are excluded."
     },
     "person_name": {
       "review_status": "unreviewed",
       "values": []
     },
     "customer_name": {
-      "review_status": "unreviewed",
-      "values": []
+      "review_status": "not_stated",
+      "values": [],
+      "note": "AI draft; human review pending. No explicitly named organization/person with a customer role in this source text."
     },
     "supplier_name": {
       "review_status": "unreviewed",
       "values": []
     },
     "product_name": {
-      "review_status": "unreviewed",
-      "values": []
+      "review_status": "present",
+      "values": [
+        {
+          "raw_value": "Slack",
+          "subject": "dsid_981f4a0281054f9aaaec7887156eebc4",
+          "origin": "text",
+          "assertion_status": "stated",
+          "evidence": [
+            {
+              "start": 3810,
+              "end": 3815,
+              "text": "Slack"
+            },
+            {
+              "start": 3884,
+              "end": 3889,
+              "text": "Slack"
+            },
+            {
+              "start": 5918,
+              "end": 5923,
+              "text": "Slack"
+            }
+          ]
+        },
+        {
+          "raw_value": "Jira",
+          "subject": "dsid_981f4a0281054f9aaaec7887156eebc4",
+          "origin": "text",
+          "assertion_status": "stated",
+          "evidence": [
+            {
+              "start": 3816,
+              "end": 3820,
+              "text": "Jira"
+            },
+            {
+              "start": 6204,
+              "end": 6208,
+              "text": "Jira"
+            }
+          ]
+        },
+        {
+          "raw_value": "Prometheus",
+          "subject": "dsid_981f4a0281054f9aaaec7887156eebc4",
+          "origin": "text",
+          "assertion_status": "stated",
+          "evidence": [
+            {
+              "start": 4424,
+              "end": 4434,
+              "text": "Prometheus"
+            },
+            {
+              "start": 7459,
+              "end": 7469,
+              "text": "Prometheus"
+            }
+          ]
+        },
+        {
+          "raw_value": "rcmd",
+          "subject": "dsid_981f4a0281054f9aaaec7887156eebc4",
+          "origin": "text",
+          "assertion_status": "stated",
+          "evidence": [
+            {
+              "start": 5675,
+              "end": 5679,
+              "text": "rcmd"
+            },
+            {
+              "start": 5812,
+              "end": 5816,
+              "text": "rcmd"
+            }
+          ]
+        }
+      ],
+      "note": "AI draft; human review pending. Explicit tool/platform names are captured; model-xyz-v1/v2 are illustrative placeholders, not identified production models. Classifier-v2/shared-burst-v2 label software behavior/pools, not this document version."
     },
     "service_name": {
       "review_status": "unreviewed",
@@ -89,8 +175,9 @@
       "values": []
     },
     "supersedes_reference": {
-      "review_status": "unreviewed",
-      "values": []
+      "review_status": "not_stated",
+      "values": [],
+      "note": "AI draft; human review pending. No explicit replacement of an identifiable source document. Merely linking a record or renaming software/roles is insufficient."
     },
     "amends_reference": {
       "review_status": "unreviewed",

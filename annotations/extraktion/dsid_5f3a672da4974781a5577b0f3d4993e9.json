@@ -9,33 +9,19 @@
       "values": []
     },
     "document_type": {
-      "review_status": "present",
-      "values": [
-        {
-          "raw_value": "support_ticket",
-          "subject": "dsid_5f3a672da4974781a5577b0f3d4993e9",
-          "origin": "classification",
-          "assertion_status": "stated",
-          "evidence": [
-            {
-              "text": "Acknowledged ticket",
-              "start": 2931,
-              "end": 2950
-            }
-          ],
-          "note": "Classified from structure (steps_to_reproduce, workaround, customer_impact_summary, comments) and \"Acknowledged ticket\". Label from a document-type list still to be defined; source_type jira is not a document type."
-        }
-      ]
+      "review_status": "ambiguous",
+      "values": [],
+      "note": "AI draft; human review pending. Proposed document_type: support_ticket. Supporting text: 'Acknowledged ticket'. The document-type label vocabulary is not finalized; confirm the label before treating it as gold."
     },
     "document_identifier": {
       "review_status": "not_stated",
       "values": [],
-      "note": "The ticket ID (SUP-864999 per the Drive note) does not appear in this text."
+      "note": "AI draft; human review pending. No explicit self-identifier for this source document; linked tickets and incidents are not automatically its own ID."
     },
     "document_version": {
       "review_status": "not_stated",
       "values": [],
-      "note": "2026.02.3 and 1.14.0-canary are software versions (product_version), not the document version."
+      "note": "AI draft; human review pending. No explicit version of this source document. Product versions, revision dates and example-instance timestamps are excluded."
     },
     "document_status": {
       "review_status": "unreviewed",
@@ -48,11 +34,12 @@
     "effective_date": {
       "review_status": "not_stated",
       "values": [],
-      "note": "Dates in the text are events (incident, logs, comments), not a validity start of the ticket. 2026-03-10 09:20 is the support acknowledgement (event_date)."
+      "note": "AI draft; human review pending. No explicit actual validity start of this source document. Event, comment, revision and deployment dates are excluded."
     },
     "expiration_date": {
       "review_status": "not_stated",
-      "values": []
+      "values": [],
+      "note": "AI draft; human review pending. No explicit validity end of this source document. Retention periods, deadlines and token TTLs are not document expiration dates."
     },
     "target_effective_date": {
       "review_status": "unreviewed",
@@ -73,22 +60,23 @@
           "evidence": [
             {
               "start": 551,
-              "text": "Streamly AI",
-              "end": 562
+              "end": 562,
+              "text": "Streamly AI"
             },
             {
               "start": 3122,
-              "text": "Streamly AI",
-              "end": 3133
+              "end": 3133,
+              "text": "Streamly AI"
             },
             {
               "start": 4028,
-              "text": "Streamly AI",
-              "end": 4039
+              "end": 4039,
+              "text": "Streamly AI"
             }
           ]
         }
-      ]
+      ],
+      "note": "AI draft; human review pending. All explicitly supported values and relevant mentions in this field are included."
     },
     "person_name": {
       "review_status": "unreviewed",
@@ -105,18 +93,19 @@
           "evidence": [
             {
               "start": 3122,
-              "text": "Streamly AI",
-              "end": 3133
+              "end": 3133,
+              "text": "Streamly AI"
             },
             {
               "start": 4028,
-              "text": "Streamly AI",
-              "end": 4039
+              "end": 4039,
+              "text": "Streamly AI"
             }
           ],
           "role": "customer"
         }
-      ]
+      ],
+      "note": "AI draft; human review pending. All explicitly supported values and relevant mentions in this field are included."
     },
     "supplier_name": {
       "review_status": "unreviewed",
@@ -125,7 +114,7 @@
     "product_name": {
       "review_status": "ambiguous",
       "values": [],
-      "note": "Rate-limiter service, Ingest coordinator: internal components with versions but without proper names. Rule needed whether internal components count as product_name."
+      "note": "AI draft; human review pending. Ingest coordinator, Rate-limiter and Edge/API gateway are internally described components without distinct product proper names. The instructions explicitly leave their product_name scope unresolved; software versions do not settle this decision."
     },
     "service_name": {
       "review_status": "unreviewed",
@@ -153,7 +142,8 @@
     },
     "supersedes_reference": {
       "review_status": "not_stated",
-      "values": []
+      "values": [],
+      "note": "AI draft; human review pending. No explicit replacement of an identifiable source document. Merely linking a record or renaming software/roles is insufficient."
     },
     "amends_reference": {
       "review_status": "unreviewed",

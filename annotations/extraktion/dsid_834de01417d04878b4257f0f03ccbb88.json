@@ -9,16 +9,19 @@
       "values": []
     },
     "document_type": {
-      "review_status": "unreviewed",
-      "values": []
+      "review_status": "ambiguous",
+      "values": [],
+      "note": "AI draft; human review pending. Proposed document_type: working_notes. Supporting text: 'This is a working sketch'. The document-type label vocabulary is not finalized; confirm the label before treating it as gold."
     },
     "document_identifier": {
-      "review_status": "unreviewed",
-      "values": []
+      "review_status": "not_stated",
+      "values": [],
+      "note": "AI draft; human review pending. No explicit self-identifier for this source document; linked tickets and incidents are not automatically its own ID."
     },
     "document_version": {
-      "review_status": "unreviewed",
-      "values": []
+      "review_status": "not_stated",
+      "values": [],
+      "note": "AI draft; human review pending. v1/v2 and manifest_version describe the playback format/schema or planned tooling generations, not an explicitly independent version of this source document. Example created_at timestamps are not publication/effective dates."
     },
     "document_status": {
       "review_status": "unreviewed",
@@ -29,12 +32,14 @@
       "values": []
     },
     "effective_date": {
-      "review_status": "unreviewed",
-      "values": []
+      "review_status": "not_stated",
+      "values": [],
+      "note": "AI draft; human review pending. No explicit actual validity start of this source document. Event, comment, revision and deployment dates are excluded."
     },
     "expiration_date": {
-      "review_status": "unreviewed",
-      "values": []
+      "review_status": "not_stated",
+      "values": [],
+      "note": "AI draft; human review pending. No explicit validity end of this source document. Retention periods, deadlines and token TTLs are not document expiration dates."
     },
     "target_effective_date": {
       "review_status": "unreviewed",
@@ -45,24 +50,150 @@
       "values": []
     },
     "organization_name": {
-      "review_status": "unreviewed",
-      "values": []
+      "review_status": "not_stated",
+      "values": [],
+      "note": "AI draft; human review pending. No explicit organization name in the body; names inferred solely from URLs/domains are excluded."
     },
     "person_name": {
       "review_status": "unreviewed",
       "values": []
     },
     "customer_name": {
-      "review_status": "unreviewed",
-      "values": []
+      "review_status": "not_stated",
+      "values": [],
+      "note": "AI draft; human review pending. No explicitly named organization/person with a customer role in this source text."
     },
     "supplier_name": {
       "review_status": "unreviewed",
       "values": []
     },
     "product_name": {
-      "review_status": "unreviewed",
-      "values": []
+      "review_status": "present",
+      "values": [
+        {
+          "raw_value": "GitHub",
+          "subject": "dsid_834de01417d04878b4257f0f03ccbb88",
+          "origin": "text",
+          "assertion_status": "stated",
+          "evidence": [
+            {
+              "start": 992,
+              "end": 998,
+              "text": "GitHub"
+            }
+          ]
+        },
+        {
+          "raw_value": "S3",
+          "subject": "dsid_834de01417d04878b4257f0f03ccbb88",
+          "origin": "text",
+          "assertion_status": "stated",
+          "evidence": [
+            {
+              "start": 2409,
+              "end": 2411,
+              "text": "S3"
+            }
+          ]
+        },
+        {
+          "raw_value": "GCS",
+          "subject": "dsid_834de01417d04878b4257f0f03ccbb88",
+          "origin": "text",
+          "assertion_status": "stated",
+          "evidence": [
+            {
+              "start": 2412,
+              "end": 2415,
+              "text": "GCS"
+            }
+          ]
+        },
+        {
+          "raw_value": "redwood/runtime-infer",
+          "subject": "dsid_834de01417d04878b4257f0f03ccbb88",
+          "origin": "text",
+          "assertion_status": "stated",
+          "evidence": [
+            {
+              "start": 3106,
+              "end": 3127,
+              "text": "redwood/runtime-infer"
+            }
+          ]
+        },
+        {
+          "raw_value": "ubuntu-22.04",
+          "subject": "dsid_834de01417d04878b4257f0f03ccbb88",
+          "origin": "text",
+          "assertion_status": "stated",
+          "evidence": [
+            {
+              "start": 3076,
+              "end": 3088,
+              "text": "ubuntu-22.04"
+            }
+          ]
+        },
+        {
+          "raw_value": "a100-80gb",
+          "subject": "dsid_834de01417d04878b4257f0f03ccbb88",
+          "origin": "text",
+          "assertion_status": "stated",
+          "evidence": [
+            {
+              "start": 3146,
+              "end": 3155,
+              "text": "a100-80gb"
+            }
+          ]
+        },
+        {
+          "raw_value": "gptx-4-quant-v2",
+          "subject": "dsid_834de01417d04878b4257f0f03ccbb88",
+          "origin": "text",
+          "assertion_status": "stated",
+          "evidence": [
+            {
+              "start": 4089,
+              "end": 4104,
+              "text": "gptx-4-quant-v2"
+            }
+          ]
+        },
+        {
+          "raw_value": "tokenizer-v3",
+          "subject": "dsid_834de01417d04878b4257f0f03ccbb88",
+          "origin": "text",
+          "assertion_status": "stated",
+          "evidence": [
+            {
+              "start": 4146,
+              "end": 4158,
+              "text": "tokenizer-v3"
+            }
+          ]
+        },
+        {
+          "raw_value": "jaeger",
+          "subject": "dsid_834de01417d04878b4257f0f03ccbb88",
+          "origin": "text",
+          "assertion_status": "stated",
+          "evidence": [
+            {
+              "start": 3335,
+              "end": 3341,
+              "text": "jaeger"
+            },
+            {
+              "start": 4684,
+              "end": 4690,
+              "text": "jaeger"
+            }
+          ]
+        }
+      ],
+      "note": "AI draft; human review pending. Literal named platforms, OS/hardware/tool/model identifiers are captured, including illustrative manifest examples. Example references do not prove actual deployment or organizational ownership. Code paths/image names are not expanded into invented vendor names."
     },
     "service_name": {
       "review_status": "unreviewed",
@@ -89,8 +220,9 @@
       "values": []
     },
     "supersedes_reference": {
-      "review_status": "unreviewed",
-      "values": []
+      "review_status": "not_stated",
+      "values": [],
+      "note": "AI draft; human review pending. No explicit replacement of an identifiable source document. Merely linking a record or renaming software/roles is insufficient."
     },
     "amends_reference": {
       "review_status": "unreviewed",

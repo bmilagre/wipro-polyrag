@@ -9,16 +9,19 @@
       "values": []
     },
     "document_type": {
-      "review_status": "unreviewed",
-      "values": []
+      "review_status": "ambiguous",
+      "values": [],
+      "note": "AI draft; human review pending. Proposed document_type: working_notes. Supporting text: 'working doc intended to supersede the older Confluence page'. The document-type label vocabulary is not finalized; confirm the label before treating it as gold."
     },
     "document_identifier": {
-      "review_status": "unreviewed",
-      "values": []
+      "review_status": "not_stated",
+      "values": [],
+      "note": "AI draft; human review pending. No explicit self-identifier for this source document; linked tickets and incidents are not automatically its own ID."
     },
     "document_version": {
-      "review_status": "unreviewed",
-      "values": []
+      "review_status": "not_stated",
+      "values": [],
+      "note": "AI draft; human review pending. No explicit version of this source document. Product versions, revision dates and example-instance timestamps are excluded."
     },
     "document_status": {
       "review_status": "unreviewed",
@@ -29,12 +32,14 @@
       "values": []
     },
     "effective_date": {
-      "review_status": "unreviewed",
-      "values": []
+      "review_status": "not_stated",
+      "values": [],
+      "note": "AI draft; human review pending. No explicit actual validity start of this source document. Event, comment, revision and deployment dates are excluded."
     },
     "expiration_date": {
-      "review_status": "unreviewed",
-      "values": []
+      "review_status": "not_stated",
+      "values": [],
+      "note": "AI draft; human review pending. No explicit validity end of this source document. Retention periods, deadlines and token TTLs are not document expiration dates."
     },
     "target_effective_date": {
       "review_status": "unreviewed",
@@ -45,24 +50,241 @@
       "values": []
     },
     "organization_name": {
-      "review_status": "unreviewed",
-      "values": []
+      "review_status": "not_stated",
+      "values": [],
+      "note": "AI draft; human review pending. No explicit organization name in the body; names inferred solely from URLs/domains are excluded."
     },
     "person_name": {
       "review_status": "unreviewed",
       "values": []
     },
     "customer_name": {
-      "review_status": "unreviewed",
-      "values": []
+      "review_status": "not_stated",
+      "values": [],
+      "note": "AI draft; human review pending. No explicitly named organization/person with a customer role in this source text."
     },
     "supplier_name": {
       "review_status": "unreviewed",
       "values": []
     },
     "product_name": {
-      "review_status": "unreviewed",
-      "values": []
+      "review_status": "present",
+      "values": [
+        {
+          "raw_value": "Llama-70B",
+          "subject": "dsid_7b2f4b37dfb642e19d78c5f9d2c43f16",
+          "origin": "text",
+          "assertion_status": "stated",
+          "evidence": [
+            {
+              "start": 2914,
+              "end": 2923,
+              "text": "Llama-70B"
+            }
+          ]
+        },
+        {
+          "raw_value": "Llama-13B-int8",
+          "subject": "dsid_7b2f4b37dfb642e19d78c5f9d2c43f16",
+          "origin": "text",
+          "assertion_status": "stated",
+          "evidence": [
+            {
+              "start": 2927,
+              "end": 2941,
+              "text": "Llama-13B-int8"
+            }
+          ]
+        },
+        {
+          "raw_value": "L70B",
+          "subject": "dsid_7b2f4b37dfb642e19d78c5f9d2c43f16",
+          "origin": "text",
+          "assertion_status": "stated",
+          "evidence": [
+            {
+              "start": 6042,
+              "end": 6046,
+              "text": "L70B"
+            },
+            {
+              "start": 6199,
+              "end": 6203,
+              "text": "L70B"
+            }
+          ]
+        },
+        {
+          "raw_value": "L13B-int8",
+          "subject": "dsid_7b2f4b37dfb642e19d78c5f9d2c43f16",
+          "origin": "text",
+          "assertion_status": "stated",
+          "evidence": [
+            {
+              "start": 6050,
+              "end": 6059,
+              "text": "L13B-int8"
+            }
+          ]
+        },
+        {
+          "raw_value": "redwood/llama-70b",
+          "subject": "dsid_7b2f4b37dfb642e19d78c5f9d2c43f16",
+          "origin": "text",
+          "assertion_status": "stated",
+          "evidence": [
+            {
+              "start": 9462,
+              "end": 9479,
+              "text": "redwood/llama-70b"
+            },
+            {
+              "start": 9556,
+              "end": 9573,
+              "text": "redwood/llama-70b"
+            }
+          ]
+        },
+        {
+          "raw_value": "redwoodctl",
+          "subject": "dsid_7b2f4b37dfb642e19d78c5f9d2c43f16",
+          "origin": "text",
+          "assertion_status": "stated",
+          "evidence": [
+            {
+              "start": 599,
+              "end": 609,
+              "text": "redwoodctl"
+            },
+            {
+              "start": 9077,
+              "end": 9087,
+              "text": "redwoodctl"
+            },
+            {
+              "start": 9218,
+              "end": 9228,
+              "text": "redwoodctl"
+            },
+            {
+              "start": 9425,
+              "end": 9435,
+              "text": "redwoodctl"
+            },
+            {
+              "start": 12246,
+              "end": 12256,
+              "text": "redwoodctl"
+            }
+          ]
+        },
+        {
+          "raw_value": "Prometheus",
+          "subject": "dsid_7b2f4b37dfb642e19d78c5f9d2c43f16",
+          "origin": "text",
+          "assertion_status": "stated",
+          "evidence": [
+            {
+              "start": 10522,
+              "end": 10532,
+              "text": "Prometheus"
+            }
+          ]
+        },
+        {
+          "raw_value": "S3",
+          "subject": "dsid_7b2f4b37dfb642e19d78c5f9d2c43f16",
+          "origin": "text",
+          "assertion_status": "stated",
+          "evidence": [
+            {
+              "start": 10453,
+              "end": 10455,
+              "text": "S3"
+            }
+          ]
+        },
+        {
+          "raw_value": "L34B",
+          "subject": "dsid_7b2f4b37dfb642e19d78c5f9d2c43f16",
+          "origin": "text",
+          "assertion_status": "stated",
+          "evidence": [
+            {
+              "start": 6207,
+              "end": 6211,
+              "text": "L34B"
+            }
+          ]
+        },
+        {
+          "raw_value": "rfctl",
+          "subject": "dsid_7b2f4b37dfb642e19d78c5f9d2c43f16",
+          "origin": "text",
+          "assertion_status": "stated",
+          "evidence": [
+            {
+              "start": 689,
+              "end": 694,
+              "text": "rfctl"
+            },
+            {
+              "start": 9136,
+              "end": 9141,
+              "text": "rfctl"
+            },
+            {
+              "start": 9310,
+              "end": 9315,
+              "text": "rfctl"
+            },
+            {
+              "start": 9524,
+              "end": 9529,
+              "text": "rfctl"
+            },
+            {
+              "start": 12257,
+              "end": 12262,
+              "text": "rfctl"
+            },
+            {
+              "start": 12613,
+              "end": 12618,
+              "text": "rfctl"
+            }
+          ]
+        },
+        {
+          "raw_value": "Confluence",
+          "subject": "dsid_7b2f4b37dfb642e19d78c5f9d2c43f16",
+          "origin": "text",
+          "assertion_status": "stated",
+          "evidence": [
+            {
+              "start": 33,
+              "end": 43,
+              "text": "Confluence"
+            },
+            {
+              "start": 154,
+              "end": 164,
+              "text": "Confluence"
+            },
+            {
+              "start": 207,
+              "end": 217,
+              "text": "Confluence"
+            },
+            {
+              "start": 12477,
+              "end": 12487,
+              "text": "Confluence"
+            }
+          ]
+        }
+      ],
+      "note": "AI draft; human review pending. Explicit model labels (including catalog shorthand) and named tools/platforms are included with all textual occurrences. Example/model-command mentions remain examples, not proof of a production deployment; PromQL is a query language, not a separate product."
     },
     "service_name": {
       "review_status": "unreviewed",
@@ -89,8 +311,24 @@
       "values": []
     },
     "supersedes_reference": {
-      "review_status": "unreviewed",
-      "values": []
+      "review_status": "present",
+      "values": [
+        {
+          "raw_value": "older Confluence page",
+          "subject": "dsid_7b2f4b37dfb642e19d78c5f9d2c43f16",
+          "origin": "text",
+          "assertion_status": "planned",
+          "evidence": [
+            {
+              "start": 148,
+              "end": 169,
+              "text": "older Confluence page"
+            }
+          ],
+          "target": "older Confluence page"
+        }
+      ],
+      "note": "AI draft; human review pending. The source explicitly says intended to supersede, so the replacement is planned rather than confirmed completed. The target is the literal reference; no resolved doc_id is invented."
     },
     "amends_reference": {
       "review_status": "unreviewed",

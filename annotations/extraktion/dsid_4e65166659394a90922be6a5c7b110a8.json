@@ -9,16 +9,19 @@
       "values": []
     },
     "document_type": {
-      "review_status": "unreviewed",
-      "values": []
+      "review_status": "ambiguous",
+      "values": [],
+      "note": "AI draft; human review pending. Proposed document_type: experiment_guide. Supporting text: 'This document captures a reproducible experiment matrix'. The document-type label vocabulary is not finalized; confirm the label before treating it as gold."
     },
     "document_identifier": {
-      "review_status": "unreviewed",
-      "values": []
+      "review_status": "not_stated",
+      "values": [],
+      "note": "AI draft; human review pending. No explicit self-identifier for this source document; linked tickets and incidents are not automatically its own ID."
     },
     "document_version": {
-      "review_status": "unreviewed",
-      "values": []
+      "review_status": "not_stated",
+      "values": [],
+      "note": "AI draft; human review pending. No explicit version of this source document. Product versions, revision dates and example-instance timestamps are excluded."
     },
     "document_status": {
       "review_status": "unreviewed",
@@ -29,12 +32,14 @@
       "values": []
     },
     "effective_date": {
-      "review_status": "unreviewed",
-      "values": []
+      "review_status": "not_stated",
+      "values": [],
+      "note": "AI draft; human review pending. No explicit actual validity start of this source document. Event, comment, revision and deployment dates are excluded."
     },
     "expiration_date": {
-      "review_status": "unreviewed",
-      "values": []
+      "review_status": "not_stated",
+      "values": [],
+      "note": "AI draft; human review pending. No explicit validity end of this source document. Retention periods, deadlines and token TTLs are not document expiration dates."
     },
     "target_effective_date": {
       "review_status": "unreviewed",
@@ -45,24 +50,142 @@
       "values": []
     },
     "organization_name": {
-      "review_status": "unreviewed",
-      "values": []
+      "review_status": "not_stated",
+      "values": [],
+      "note": "AI draft; human review pending. No explicit organization name in the body; names inferred solely from URLs/domains are excluded."
     },
     "person_name": {
       "review_status": "unreviewed",
       "values": []
     },
     "customer_name": {
-      "review_status": "unreviewed",
-      "values": []
+      "review_status": "not_stated",
+      "values": [],
+      "note": "AI draft; human review pending. No explicitly named organization/person with a customer role in this source text."
     },
     "supplier_name": {
       "review_status": "unreviewed",
       "values": []
     },
     "product_name": {
-      "review_status": "unreviewed",
-      "values": []
+      "review_status": "present",
+      "values": [
+        {
+          "raw_value": "Llama-70B",
+          "subject": "dsid_4e65166659394a90922be6a5c7b110a8",
+          "origin": "text",
+          "assertion_status": "stated",
+          "evidence": [
+            {
+              "start": 2069,
+              "end": 2078,
+              "text": "Llama-70B"
+            }
+          ]
+        },
+        {
+          "raw_value": "Llama-13B-int8",
+          "subject": "dsid_4e65166659394a90922be6a5c7b110a8",
+          "origin": "text",
+          "assertion_status": "stated",
+          "evidence": [
+            {
+              "start": 2082,
+              "end": 2096,
+              "text": "Llama-13B-int8"
+            }
+          ]
+        },
+        {
+          "raw_value": "L70B",
+          "subject": "dsid_4e65166659394a90922be6a5c7b110a8",
+          "origin": "text",
+          "assertion_status": "stated",
+          "evidence": [
+            {
+              "start": 4379,
+              "end": 4383,
+              "text": "L70B"
+            }
+          ]
+        },
+        {
+          "raw_value": "L13B-int8",
+          "subject": "dsid_4e65166659394a90922be6a5c7b110a8",
+          "origin": "text",
+          "assertion_status": "stated",
+          "evidence": [
+            {
+              "start": 4387,
+              "end": 4396,
+              "text": "L13B-int8"
+            }
+          ]
+        },
+        {
+          "raw_value": "redwood/llama-70b",
+          "subject": "dsid_4e65166659394a90922be6a5c7b110a8",
+          "origin": "text",
+          "assertion_status": "stated",
+          "evidence": [
+            {
+              "start": 6965,
+              "end": 6982,
+              "text": "redwood/llama-70b"
+            }
+          ]
+        },
+        {
+          "raw_value": "redwoodctl",
+          "subject": "dsid_4e65166659394a90922be6a5c7b110a8",
+          "origin": "text",
+          "assertion_status": "stated",
+          "evidence": [
+            {
+              "start": 6723,
+              "end": 6733,
+              "text": "redwoodctl"
+            },
+            {
+              "start": 6809,
+              "end": 6819,
+              "text": "redwoodctl"
+            },
+            {
+              "start": 6928,
+              "end": 6938,
+              "text": "redwoodctl"
+            }
+          ]
+        },
+        {
+          "raw_value": "Prometheus",
+          "subject": "dsid_4e65166659394a90922be6a5c7b110a8",
+          "origin": "text",
+          "assertion_status": "stated",
+          "evidence": [
+            {
+              "start": 7847,
+              "end": 7857,
+              "text": "Prometheus"
+            }
+          ]
+        },
+        {
+          "raw_value": "S3",
+          "subject": "dsid_4e65166659394a90922be6a5c7b110a8",
+          "origin": "text",
+          "assertion_status": "stated",
+          "evidence": [
+            {
+              "start": 7783,
+              "end": 7785,
+              "text": "S3"
+            }
+          ]
+        }
+      ],
+      "note": "AI draft; human review pending. Explicit model labels (including catalog shorthand) and named tools/platforms are included with all textual occurrences. Example/model-command mentions remain examples, not proof of a production deployment; PromQL is a query language, not a separate product."
     },
     "service_name": {
       "review_status": "unreviewed",
@@ -89,8 +212,9 @@
       "values": []
     },
     "supersedes_reference": {
-      "review_status": "unreviewed",
-      "values": []
+      "review_status": "not_stated",
+      "values": [],
+      "note": "AI draft; human review pending. No explicit replacement of an identifiable source document. Merely linking a record or renaming software/roles is insufficient."
     },
     "amends_reference": {
       "review_status": "unreviewed",

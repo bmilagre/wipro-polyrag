@@ -9,16 +9,47 @@
       "values": []
     },
     "document_type": {
-      "review_status": "unreviewed",
-      "values": []
+      "review_status": "present",
+      "values": [
+        {
+          "raw_value": "incident_ticket",
+          "subject": "dsid_0c1f1c83e8d44d2fa3a9f6c7b2d7b9f1",
+          "origin": "classification",
+          "assertion_status": "stated",
+          "evidence": [
+            {
+              "start": 1135,
+              "end": 1148,
+              "text": "post-incident"
+            }
+          ]
+        }
+      ],
+      "note": "Proposed document_type: incident_ticket. Supporting text: 'Customer escalation relayed by Stephanie Nguyen.'. The document-type label vocabulary is not finalized; confirm the label before treating it as gold."
     },
     "document_identifier": {
-      "review_status": "unreviewed",
-      "values": []
+      "review_status": "present",
+      "values": [
+        {
+          "raw_value": "INC-9821",
+          "subject": "dsid_0c1f1c83e8d44d2fa3a9f6c7b2d7b9f1",
+          "origin": "text",
+          "assertion_status": "stated",
+          "evidence": [
+            {
+              "start": 2534,
+              "end": 2542,
+              "text": "INC-9821"
+            }
+          ]
+        }
+      ],
+      "note": "INC-9821 occurs only in the comment \"Will update INC-9821\". It may identify the incident referenced by this ticket, rather than this source ticket itself; title metadata is not text evidence of self-identity."
     },
     "document_version": {
-      "review_status": "unreviewed",
-      "values": []
+      "review_status": "not_stated",
+      "values": [],
+      "note": "No explicit version of this source document. Product versions, revision dates and example-instance timestamps are excluded."
     },
     "document_status": {
       "review_status": "unreviewed",
@@ -29,12 +60,14 @@
       "values": []
     },
     "effective_date": {
-      "review_status": "unreviewed",
-      "values": []
+      "review_status": "not_stated",
+      "values": [],
+      "note": "No explicit actual validity start of this source document. Event, comment, revision and deployment dates are excluded."
     },
     "expiration_date": {
-      "review_status": "unreviewed",
-      "values": []
+      "review_status": "not_stated",
+      "values": [],
+      "note": "No explicit validity end of this source document. Retention periods, deadlines and token TTLs are not document expiration dates."
     },
     "target_effective_date": {
       "review_status": "unreviewed",
@@ -45,24 +78,89 @@
       "values": []
     },
     "organization_name": {
-      "review_status": "unreviewed",
-      "values": []
+      "review_status": "present",
+      "values": [
+        {
+          "raw_value": "Crucible Health",
+          "subject": "dsid_0c1f1c83e8d44d2fa3a9f6c7b2d7b9f1",
+          "origin": "text",
+          "assertion_status": "stated",
+          "evidence": [
+            {
+              "start": 62,
+              "end": 77,
+              "text": "Crucible Health"
+            }
+          ]
+        },
+        {
+          "raw_value": "Crucible",
+          "subject": "dsid_0c1f1c83e8d44d2fa3a9f6c7b2d7b9f1",
+          "origin": "text",
+          "assertion_status": "stated",
+          "evidence": [
+            {
+              "start": 311,
+              "end": 319,
+              "text": "Crucible"
+            },
+            {
+              "start": 1899,
+              "end": 1907,
+              "text": "Crucible"
+            }
+          ],
+          "note": "Short form of Crucible Health."
+        }
+      ],
+      "note": "All explicitly supported values and relevant mentions in this field are included."
     },
     "person_name": {
       "review_status": "unreviewed",
       "values": []
     },
     "customer_name": {
-      "review_status": "unreviewed",
-      "values": []
+      "review_status": "present",
+      "values": [
+        {
+          "raw_value": "Crucible Health",
+          "subject": "dsid_0c1f1c83e8d44d2fa3a9f6c7b2d7b9f1",
+          "origin": "text",
+          "assertion_status": "stated",
+          "evidence": [
+            {
+              "start": 62,
+              "end": 77,
+              "text": "Crucible Health"
+            }
+          ],
+          "role": "customer"
+        }
+      ],
+      "note": "All explicitly supported values and relevant mentions in this field are included."
     },
     "supplier_name": {
       "review_status": "unreviewed",
       "values": []
     },
     "product_name": {
-      "review_status": "unreviewed",
-      "values": []
+      "review_status": "present",
+      "values": [
+        {
+          "raw_value": "inference",
+          "subject": "dsid_0c1f1c83e8d44d2fa3a9f6c7b2d7b9f1",
+          "origin": "text",
+          "assertion_status": "stated",
+          "evidence": [
+            {
+              "start": 128,
+              "end": 137,
+              "text": "inference"
+            }
+          ]
+        }
+      ],
+      "note": "No explicitly named software, hardware, platform or model; generic methods/components are excluded."
     },
     "service_name": {
       "review_status": "unreviewed",
@@ -89,8 +187,9 @@
       "values": []
     },
     "supersedes_reference": {
-      "review_status": "unreviewed",
-      "values": []
+      "review_status": "not_stated",
+      "values": [],
+      "note": "No explicit replacement of an identifiable source document. Merely linking a record or renaming software/roles is insufficient."
     },
     "amends_reference": {
       "review_status": "unreviewed",

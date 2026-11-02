@@ -9,16 +9,19 @@
       "values": []
     },
     "document_type": {
-      "review_status": "unreviewed",
-      "values": []
+      "review_status": "ambiguous",
+      "values": [],
+      "note": "AI draft; human review pending. Proposed document_type: working_notes. Supporting text: 'updated notes after the merge of PR #62401'. The document-type label vocabulary is not finalized; confirm the label before treating it as gold."
     },
     "document_identifier": {
-      "review_status": "unreviewed",
-      "values": []
+      "review_status": "not_stated",
+      "values": [],
+      "note": "AI draft; human review pending. No explicit self-identifier for this source document; linked tickets and incidents are not automatically its own ID."
     },
     "document_version": {
-      "review_status": "unreviewed",
-      "values": []
+      "review_status": "not_stated",
+      "values": [],
+      "note": "AI draft; human review pending. v9 refers to the Responses runtime/API, not this source document. PR numbers and implementation reassembly sizes are not document versions."
     },
     "document_status": {
       "review_status": "unreviewed",
@@ -29,12 +32,14 @@
       "values": []
     },
     "effective_date": {
-      "review_status": "unreviewed",
-      "values": []
+      "review_status": "not_stated",
+      "values": [],
+      "note": "AI draft; human review pending. No explicit actual validity start of this source document. Event, comment, revision and deployment dates are excluded."
     },
     "expiration_date": {
-      "review_status": "unreviewed",
-      "values": []
+      "review_status": "not_stated",
+      "values": [],
+      "note": "AI draft; human review pending. No explicit validity end of this source document. Retention periods, deadlines and token TTLs are not document expiration dates."
     },
     "target_effective_date": {
       "review_status": "unreviewed",
@@ -45,24 +50,137 @@
       "values": []
     },
     "organization_name": {
-      "review_status": "unreviewed",
-      "values": []
+      "review_status": "present",
+      "values": [
+        {
+          "raw_value": "OpenAI",
+          "subject": "dsid_8a085e12606b4ea79f43ee176cba2ccb",
+          "origin": "text",
+          "assertion_status": "stated",
+          "evidence": [
+            {
+              "start": 72,
+              "end": 78,
+              "text": "OpenAI"
+            },
+            {
+              "start": 268,
+              "end": 274,
+              "text": "OpenAI"
+            },
+            {
+              "start": 2335,
+              "end": 2341,
+              "text": "OpenAI"
+            },
+            {
+              "start": 2576,
+              "end": 2582,
+              "text": "OpenAI"
+            },
+            {
+              "start": 2737,
+              "end": 2743,
+              "text": "OpenAI"
+            },
+            {
+              "start": 2929,
+              "end": 2935,
+              "text": "OpenAI"
+            }
+          ]
+        }
+      ],
+      "note": "AI draft; human review pending. All explicitly supported values and relevant mentions in this field are included."
     },
     "person_name": {
       "review_status": "unreviewed",
       "values": []
     },
     "customer_name": {
-      "review_status": "unreviewed",
-      "values": []
+      "review_status": "not_stated",
+      "values": [],
+      "note": "AI draft; human review pending. No explicitly named organization/person with a customer role in this source text."
     },
     "supplier_name": {
       "review_status": "unreviewed",
       "values": []
     },
     "product_name": {
-      "review_status": "unreviewed",
-      "values": []
+      "review_status": "present",
+      "values": [
+        {
+          "raw_value": "Responses v9",
+          "subject": "dsid_8a085e12606b4ea79f43ee176cba2ccb",
+          "origin": "text",
+          "assertion_status": "stated",
+          "evidence": [
+            {
+              "start": 130,
+              "end": 142,
+              "text": "Responses v9"
+            }
+          ]
+        },
+        {
+          "raw_value": "OpenAI-compatible Responses bridge",
+          "subject": "dsid_8a085e12606b4ea79f43ee176cba2ccb",
+          "origin": "text",
+          "assertion_status": "stated",
+          "evidence": [
+            {
+              "start": 268,
+              "end": 302,
+              "text": "OpenAI-compatible Responses bridge"
+            }
+          ]
+        },
+        {
+          "raw_value": "crypto/rand",
+          "subject": "dsid_8a085e12606b4ea79f43ee176cba2ccb",
+          "origin": "text",
+          "assertion_status": "stated",
+          "evidence": [
+            {
+              "start": 1375,
+              "end": 1386,
+              "text": "crypto/rand"
+            }
+          ]
+        },
+        {
+          "raw_value": "Windows",
+          "subject": "dsid_8a085e12606b4ea79f43ee176cba2ccb",
+          "origin": "text",
+          "assertion_status": "stated",
+          "evidence": [
+            {
+              "start": 3570,
+              "end": 3577,
+              "text": "Windows"
+            }
+          ]
+        },
+        {
+          "raw_value": "perf-canary",
+          "subject": "dsid_8a085e12606b4ea79f43ee176cba2ccb",
+          "origin": "text",
+          "assertion_status": "stated",
+          "evidence": [
+            {
+              "start": 3630,
+              "end": 3641,
+              "text": "perf-canary"
+            },
+            {
+              "start": 4736,
+              "end": 4747,
+              "text": "perf-canary"
+            }
+          ]
+        }
+      ],
+      "note": "AI draft; human review pending. All explicitly supported values and relevant mentions in this field are included."
     },
     "service_name": {
       "review_status": "unreviewed",
@@ -89,8 +207,9 @@
       "values": []
     },
     "supersedes_reference": {
-      "review_status": "unreviewed",
-      "values": []
+      "review_status": "ambiguous",
+      "values": [],
+      "note": "AI draft; human review pending. The post-merge notes explicitly correct the description of PR #62401, but correction of selected implementation/API claims does not unambiguously state replacement of the PR document as a whole. No resolved supersedes edge is asserted."
     },
     "amends_reference": {
       "review_status": "unreviewed",

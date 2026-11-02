@@ -9,16 +9,19 @@
       "values": []
     },
     "document_type": {
-      "review_status": "unreviewed",
-      "values": []
+      "review_status": "ambiguous",
+      "values": [],
+      "note": "AI draft; human review pending. Proposed document_type: product_requirements. Supporting text: 'This PRD defines a production-ready evaluation harness'. The document-type label vocabulary is not finalized; confirm the label before treating it as gold."
     },
     "document_identifier": {
-      "review_status": "unreviewed",
-      "values": []
+      "review_status": "not_stated",
+      "values": [],
+      "note": "AI draft; human review pending. No explicit self-identifier for this source document; linked tickets and incidents are not automatically its own ID."
     },
     "document_version": {
-      "review_status": "unreviewed",
-      "values": []
+      "review_status": "not_stated",
+      "values": [],
+      "note": "AI draft; human review pending. No explicit version of this source document. Product versions, revision dates and example-instance timestamps are excluded."
     },
     "document_status": {
       "review_status": "unreviewed",
@@ -29,12 +32,14 @@
       "values": []
     },
     "effective_date": {
-      "review_status": "unreviewed",
-      "values": []
+      "review_status": "not_stated",
+      "values": [],
+      "note": "AI draft; human review pending. No explicit actual validity start of this source document. Event, comment, revision and deployment dates are excluded."
     },
     "expiration_date": {
-      "review_status": "unreviewed",
-      "values": []
+      "review_status": "not_stated",
+      "values": [],
+      "note": "AI draft; human review pending. No explicit validity end of this source document. Retention periods, deadlines and token TTLs are not document expiration dates."
     },
     "target_effective_date": {
       "review_status": "unreviewed",
@@ -45,24 +50,126 @@
       "values": []
     },
     "organization_name": {
-      "review_status": "unreviewed",
-      "values": []
+      "review_status": "not_stated",
+      "values": [],
+      "note": "AI draft; human review pending. No explicit organization name in the body; names inferred solely from URLs/domains are excluded."
     },
     "person_name": {
       "review_status": "unreviewed",
       "values": []
     },
     "customer_name": {
-      "review_status": "unreviewed",
-      "values": []
+      "review_status": "not_stated",
+      "values": [],
+      "note": "AI draft; human review pending. No explicitly named organization/person with a customer role in this source text."
     },
     "supplier_name": {
       "review_status": "unreviewed",
       "values": []
     },
     "product_name": {
-      "review_status": "unreviewed",
-      "values": []
+      "review_status": "present",
+      "values": [
+        {
+          "raw_value": "Optimize",
+          "subject": "dsid_c90bd544f3b5437fba711492db31aeea",
+          "origin": "text",
+          "assertion_status": "stated",
+          "evidence": [
+            {
+              "start": 72,
+              "end": 80,
+              "text": "Optimize"
+            },
+            {
+              "start": 740,
+              "end": 748,
+              "text": "Optimize"
+            },
+            {
+              "start": 2635,
+              "end": 2643,
+              "text": "Optimize"
+            }
+          ]
+        },
+        {
+          "raw_value": "Slack",
+          "subject": "dsid_c90bd544f3b5437fba711492db31aeea",
+          "origin": "text",
+          "assertion_status": "stated",
+          "evidence": [
+            {
+              "start": 2487,
+              "end": 2492,
+              "text": "Slack"
+            }
+          ]
+        },
+        {
+          "raw_value": "PagerDuty",
+          "subject": "dsid_c90bd544f3b5437fba711492db31aeea",
+          "origin": "text",
+          "assertion_status": "stated",
+          "evidence": [
+            {
+              "start": 2493,
+              "end": 2502,
+              "text": "PagerDuty"
+            },
+            {
+              "start": 5704,
+              "end": 5713,
+              "text": "PagerDuty"
+            }
+          ]
+        },
+        {
+          "raw_value": "Kafka",
+          "subject": "dsid_c90bd544f3b5437fba711492db31aeea",
+          "origin": "text",
+          "assertion_status": "stated",
+          "evidence": [
+            {
+              "start": 5856,
+              "end": 5861,
+              "text": "Kafka"
+            },
+            {
+              "start": 7619,
+              "end": 7624,
+              "text": "Kafka"
+            }
+          ]
+        },
+        {
+          "raw_value": "slack",
+          "subject": "dsid_c90bd544f3b5437fba711492db31aeea",
+          "origin": "text",
+          "assertion_status": "stated",
+          "evidence": [
+            {
+              "start": 5698,
+              "end": 5703,
+              "text": "slack"
+            }
+          ]
+        },
+        {
+          "raw_value": "Drive",
+          "subject": "dsid_c90bd544f3b5437fba711492db31aeea",
+          "origin": "text",
+          "assertion_status": "stated",
+          "evidence": [
+            {
+              "start": 7292,
+              "end": 7297,
+              "text": "Drive"
+            }
+          ]
+        }
+      ],
+      "note": "AI draft; human review pending. All explicitly supported values and relevant mentions in this field are included."
     },
     "service_name": {
       "review_status": "unreviewed",
@@ -89,8 +196,9 @@
       "values": []
     },
     "supersedes_reference": {
-      "review_status": "unreviewed",
-      "values": []
+      "review_status": "not_stated",
+      "values": [],
+      "note": "AI draft; human review pending. No explicit replacement of an identifiable source document. Merely linking a record or renaming software/roles is insufficient."
     },
     "amends_reference": {
       "review_status": "unreviewed",

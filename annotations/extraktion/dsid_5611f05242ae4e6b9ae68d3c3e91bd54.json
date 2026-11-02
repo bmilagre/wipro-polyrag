@@ -9,16 +9,19 @@
       "values": []
     },
     "document_type": {
-      "review_status": "unreviewed",
-      "values": []
+      "review_status": "ambiguous",
+      "values": [],
+      "note": "AI draft; human review pending. Proposed document_type: email_thread. Supporting text: 'Subject: Critical: sudden latency spike'. The document-type label vocabulary is not finalized; confirm the label before treating it as gold."
     },
     "document_identifier": {
-      "review_status": "unreviewed",
-      "values": []
+      "review_status": "not_stated",
+      "values": [],
+      "note": "AI draft; human review pending. No explicit self-identifier for this source document; linked tickets and incidents are not automatically its own ID."
     },
     "document_version": {
-      "review_status": "unreviewed",
-      "values": []
+      "review_status": "not_stated",
+      "values": [],
+      "note": "AI draft; human review pending. No explicit version of this source document. Product versions, revision dates and example-instance timestamps are excluded."
     },
     "document_status": {
       "review_status": "unreviewed",
@@ -29,12 +32,14 @@
       "values": []
     },
     "effective_date": {
-      "review_status": "unreviewed",
-      "values": []
+      "review_status": "not_stated",
+      "values": [],
+      "note": "AI draft; human review pending. No explicit actual validity start of this source document. Event, comment, revision and deployment dates are excluded."
     },
     "expiration_date": {
-      "review_status": "unreviewed",
-      "values": []
+      "review_status": "not_stated",
+      "values": [],
+      "note": "AI draft; human review pending. No explicit validity end of this source document. Retention periods, deadlines and token TTLs are not document expiration dates."
     },
     "target_effective_date": {
       "review_status": "unreviewed",
@@ -45,24 +50,175 @@
       "values": []
     },
     "organization_name": {
-      "review_status": "unreviewed",
-      "values": []
+      "review_status": "present",
+      "values": [
+        {
+          "raw_value": "Crucible Health",
+          "subject": "dsid_5611f05242ae4e6b9ae68d3c3e91bd54",
+          "origin": "text",
+          "assertion_status": "stated",
+          "evidence": [
+            {
+              "start": 1070,
+              "end": 1085,
+              "text": "Crucible Health"
+            },
+            {
+              "start": 1479,
+              "end": 1494,
+              "text": "Crucible Health"
+            },
+            {
+              "start": 3943,
+              "end": 3958,
+              "text": "Crucible Health"
+            },
+            {
+              "start": 6938,
+              "end": 6953,
+              "text": "Crucible Health"
+            }
+          ]
+        },
+        {
+          "raw_value": "Crucible",
+          "subject": "dsid_5611f05242ae4e6b9ae68d3c3e91bd54",
+          "origin": "text",
+          "assertion_status": "stated",
+          "evidence": [
+            {
+              "start": 735,
+              "end": 743,
+              "text": "Crucible"
+            },
+            {
+              "start": 3106,
+              "end": 3114,
+              "text": "Crucible"
+            }
+          ],
+          "note": "Short form of Crucible Health."
+        },
+        {
+          "raw_value": "Redwood Inference",
+          "subject": "dsid_5611f05242ae4e6b9ae68d3c3e91bd54",
+          "origin": "text",
+          "assertion_status": "stated",
+          "evidence": [
+            {
+              "start": 2108,
+              "end": 2125,
+              "text": "Redwood Inference"
+            },
+            {
+              "start": 6302,
+              "end": 6319,
+              "text": "Redwood Inference"
+            }
+          ]
+        },
+        {
+          "raw_value": "Redwood",
+          "subject": "dsid_5611f05242ae4e6b9ae68d3c3e91bd54",
+          "origin": "text",
+          "assertion_status": "stated",
+          "evidence": [
+            {
+              "start": 5502,
+              "end": 5509,
+              "text": "Redwood"
+            },
+            {
+              "start": 5601,
+              "end": 5608,
+              "text": "Redwood"
+            },
+            {
+              "start": 6696,
+              "end": 6703,
+              "text": "Redwood"
+            },
+            {
+              "start": 7082,
+              "end": 7089,
+              "text": "Redwood"
+            },
+            {
+              "start": 9397,
+              "end": 9404,
+              "text": "Redwood"
+            }
+          ],
+          "note": "Short form of Redwood Inference."
+        }
+      ],
+      "note": "AI draft; human review pending. All explicitly supported values and relevant mentions in this field are included."
     },
     "person_name": {
       "review_status": "unreviewed",
       "values": []
     },
     "customer_name": {
-      "review_status": "unreviewed",
-      "values": []
+      "review_status": "present",
+      "values": [
+        {
+          "raw_value": "Crucible Health",
+          "subject": "dsid_5611f05242ae4e6b9ae68d3c3e91bd54",
+          "origin": "text",
+          "assertion_status": "stated",
+          "evidence": [
+            {
+              "start": 1479,
+              "end": 1494,
+              "text": "Crucible Health"
+            }
+          ],
+          "note": "Other signature/name mentions are organization mentions without an explicit customer role at that span.",
+          "role": "customer"
+        }
+      ],
+      "note": "AI draft; human review pending. All explicitly supported values and relevant mentions in this field are included."
     },
     "supplier_name": {
       "review_status": "unreviewed",
       "values": []
     },
     "product_name": {
-      "review_status": "unreviewed",
-      "values": []
+      "review_status": "present",
+      "values": [
+        {
+          "raw_value": "Drive",
+          "subject": "dsid_5611f05242ae4e6b9ae68d3c3e91bd54",
+          "origin": "text",
+          "assertion_status": "stated",
+          "evidence": [
+            {
+              "start": 2855,
+              "end": 2860,
+              "text": "Drive"
+            },
+            {
+              "start": 5172,
+              "end": 5177,
+              "text": "Drive"
+            }
+          ]
+        },
+        {
+          "raw_value": "Jira",
+          "subject": "dsid_5611f05242ae4e6b9ae68d3c3e91bd54",
+          "origin": "text",
+          "assertion_status": "stated",
+          "evidence": [
+            {
+              "start": 3622,
+              "end": 3626,
+              "text": "Jira"
+            }
+          ]
+        }
+      ],
+      "note": "AI draft; human review pending. All explicitly supported values and relevant mentions in this field are included."
     },
     "service_name": {
       "review_status": "unreviewed",
@@ -89,8 +245,9 @@
       "values": []
     },
     "supersedes_reference": {
-      "review_status": "unreviewed",
-      "values": []
+      "review_status": "not_stated",
+      "values": [],
+      "note": "AI draft; human review pending. This email thread references the Jira incident INC-9821 but does not explicitly replace another document. Forwarded messages are preserved as evidence context, not treated as new document versions."
     },
     "amends_reference": {
       "review_status": "unreviewed",

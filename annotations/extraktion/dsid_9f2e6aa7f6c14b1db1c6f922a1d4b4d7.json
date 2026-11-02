@@ -9,16 +9,19 @@
       "values": []
     },
     "document_type": {
-      "review_status": "unreviewed",
-      "values": []
+      "review_status": "ambiguous",
+      "values": [],
+      "note": "AI draft; human review pending. Proposed document_type: runbook. Supporting text: 'This runbook is intended for oncall engineers'. The document-type label vocabulary is not finalized; confirm the label before treating it as gold."
     },
     "document_identifier": {
-      "review_status": "unreviewed",
-      "values": []
+      "review_status": "not_stated",
+      "values": [],
+      "note": "AI draft; human review pending. No explicit self-identifier for this source document; linked tickets and incidents are not automatically its own ID."
     },
     "document_version": {
-      "review_status": "unreviewed",
-      "values": []
+      "review_status": "ambiguous",
+      "values": [],
+      "note": "AI draft; human review pending. 2025 labels the refresh year (What changed in 2025; 2025 refresh in change history). It may designate an edition, but the text does not explicitly define it as this document's own version. Human confirmation required."
     },
     "document_status": {
       "review_status": "unreviewed",
@@ -29,12 +32,14 @@
       "values": []
     },
     "effective_date": {
-      "review_status": "unreviewed",
-      "values": []
+      "review_status": "not_stated",
+      "values": [],
+      "note": "AI draft; human review pending. No explicit actual validity start of this source document. Event, comment, revision and deployment dates are excluded."
     },
     "expiration_date": {
-      "review_status": "unreviewed",
-      "values": []
+      "review_status": "not_stated",
+      "values": [],
+      "note": "AI draft; human review pending. No explicit validity end of this source document. Retention periods, deadlines and token TTLs are not document expiration dates."
     },
     "target_effective_date": {
       "review_status": "unreviewed",
@@ -45,24 +50,476 @@
       "values": []
     },
     "organization_name": {
-      "review_status": "unreviewed",
-      "values": []
+      "review_status": "present",
+      "values": [
+        {
+          "raw_value": "AWS",
+          "subject": "dsid_9f2e6aa7f6c14b1db1c6f922a1d4b4d7",
+          "origin": "text",
+          "assertion_status": "stated",
+          "evidence": [
+            {
+              "start": 192,
+              "end": 195,
+              "text": "AWS"
+            }
+          ]
+        }
+      ],
+      "note": "AI draft; human review pending. All explicitly supported values and relevant mentions in this field are included."
     },
     "person_name": {
       "review_status": "unreviewed",
       "values": []
     },
     "customer_name": {
-      "review_status": "unreviewed",
-      "values": []
+      "review_status": "not_stated",
+      "values": [],
+      "note": "AI draft; human review pending. No explicitly named organization/person with a customer role in this source text."
     },
     "supplier_name": {
       "review_status": "unreviewed",
       "values": []
     },
     "product_name": {
-      "review_status": "unreviewed",
-      "values": []
+      "review_status": "present",
+      "values": [
+        {
+          "raw_value": "warmctl",
+          "subject": "dsid_9f2e6aa7f6c14b1db1c6f922a1d4b4d7",
+          "origin": "text",
+          "assertion_status": "stated",
+          "evidence": [
+            {
+              "start": 760,
+              "end": 767,
+              "text": "warmctl"
+            },
+            {
+              "start": 820,
+              "end": 827,
+              "text": "warmctl"
+            },
+            {
+              "start": 2512,
+              "end": 2519,
+              "text": "warmctl"
+            }
+          ]
+        },
+        {
+          "raw_value": "kubectl",
+          "subject": "dsid_9f2e6aa7f6c14b1db1c6f922a1d4b4d7",
+          "origin": "text",
+          "assertion_status": "stated",
+          "evidence": [
+            {
+              "start": 2228,
+              "end": 2235,
+              "text": "kubectl"
+            },
+            {
+              "start": 5046,
+              "end": 5053,
+              "text": "kubectl"
+            },
+            {
+              "start": 6127,
+              "end": 6134,
+              "text": "kubectl"
+            },
+            {
+              "start": 7421,
+              "end": 7428,
+              "text": "kubectl"
+            },
+            {
+              "start": 10047,
+              "end": 10054,
+              "text": "kubectl"
+            }
+          ]
+        },
+        {
+          "raw_value": "curl",
+          "subject": "dsid_9f2e6aa7f6c14b1db1c6f922a1d4b4d7",
+          "origin": "text",
+          "assertion_status": "stated",
+          "evidence": [
+            {
+              "start": 2114,
+              "end": 2118,
+              "text": "curl"
+            }
+          ]
+        },
+        {
+          "raw_value": "psql",
+          "subject": "dsid_9f2e6aa7f6c14b1db1c6f922a1d4b4d7",
+          "origin": "text",
+          "assertion_status": "stated",
+          "evidence": [
+            {
+              "start": 2313,
+              "end": 2317,
+              "text": "psql"
+            }
+          ]
+        },
+        {
+          "raw_value": "aws",
+          "subject": "dsid_9f2e6aa7f6c14b1db1c6f922a1d4b4d7",
+          "origin": "text",
+          "assertion_status": "stated",
+          "evidence": [
+            {
+              "start": 4393,
+              "end": 4396,
+              "text": "aws"
+            },
+            {
+              "start": 4428,
+              "end": 4431,
+              "text": "aws"
+            },
+            {
+              "start": 7727,
+              "end": 7730,
+              "text": "aws"
+            },
+            {
+              "start": 7897,
+              "end": 7900,
+              "text": "aws"
+            },
+            {
+              "start": 7932,
+              "end": 7935,
+              "text": "aws"
+            }
+          ]
+        },
+        {
+          "raw_value": "Terraform",
+          "subject": "dsid_9f2e6aa7f6c14b1db1c6f922a1d4b4d7",
+          "origin": "text",
+          "assertion_status": "stated",
+          "evidence": [
+            {
+              "start": 8268,
+              "end": 8277,
+              "text": "Terraform"
+            },
+            {
+              "start": 10613,
+              "end": 10622,
+              "text": "Terraform"
+            }
+          ]
+        },
+        {
+          "raw_value": "terraform",
+          "subject": "dsid_9f2e6aa7f6c14b1db1c6f922a1d4b4d7",
+          "origin": "text",
+          "assertion_status": "stated",
+          "evidence": [
+            {
+              "start": 10873,
+              "end": 10882,
+              "text": "terraform"
+            },
+            {
+              "start": 10913,
+              "end": 10922,
+              "text": "terraform"
+            },
+            {
+              "start": 10964,
+              "end": 10973,
+              "text": "terraform"
+            },
+            {
+              "start": 11002,
+              "end": 11011,
+              "text": "terraform"
+            }
+          ]
+        },
+        {
+          "raw_value": "Prometheus",
+          "subject": "dsid_9f2e6aa7f6c14b1db1c6f922a1d4b4d7",
+          "origin": "text",
+          "assertion_status": "stated",
+          "evidence": [
+            {
+              "start": 5634,
+              "end": 5644,
+              "text": "Prometheus"
+            },
+            {
+              "start": 8549,
+              "end": 8559,
+              "text": "Prometheus"
+            }
+          ]
+        },
+        {
+          "raw_value": "kibana",
+          "subject": "dsid_9f2e6aa7f6c14b1db1c6f922a1d4b4d7",
+          "origin": "text",
+          "assertion_status": "stated",
+          "evidence": [
+            {
+              "start": 8852,
+              "end": 8858,
+              "text": "kibana"
+            }
+          ]
+        },
+        {
+          "raw_value": "Jaeger",
+          "subject": "dsid_9f2e6aa7f6c14b1db1c6f922a1d4b4d7",
+          "origin": "text",
+          "assertion_status": "stated",
+          "evidence": [
+            {
+              "start": 8994,
+              "end": 9000,
+              "text": "Jaeger"
+            }
+          ]
+        },
+        {
+          "raw_value": "Slack",
+          "subject": "dsid_9f2e6aa7f6c14b1db1c6f922a1d4b4d7",
+          "origin": "text",
+          "assertion_status": "stated",
+          "evidence": [
+            {
+              "start": 4638,
+              "end": 4643,
+              "text": "Slack"
+            },
+            {
+              "start": 10243,
+              "end": 10248,
+              "text": "Slack"
+            }
+          ]
+        },
+        {
+          "raw_value": "slack",
+          "subject": "dsid_9f2e6aa7f6c14b1db1c6f922a1d4b4d7",
+          "origin": "text",
+          "assertion_status": "stated",
+          "evidence": [
+            {
+              "start": 12317,
+              "end": 12322,
+              "text": "slack"
+            },
+            {
+              "start": 12353,
+              "end": 12358,
+              "text": "slack"
+            }
+          ]
+        },
+        {
+          "raw_value": "PagerDuty",
+          "subject": "dsid_9f2e6aa7f6c14b1db1c6f922a1d4b4d7",
+          "origin": "text",
+          "assertion_status": "stated",
+          "evidence": [
+            {
+              "start": 3968,
+              "end": 3977,
+              "text": "PagerDuty"
+            },
+            {
+              "start": 10178,
+              "end": 10187,
+              "text": "PagerDuty"
+            }
+          ]
+        },
+        {
+          "raw_value": "GitHub",
+          "subject": "dsid_9f2e6aa7f6c14b1db1c6f922a1d4b4d7",
+          "origin": "text",
+          "assertion_status": "stated",
+          "evidence": [
+            {
+              "start": 10644,
+              "end": 10650,
+              "text": "GitHub"
+            }
+          ]
+        },
+        {
+          "raw_value": "openssl",
+          "subject": "dsid_9f2e6aa7f6c14b1db1c6f922a1d4b4d7",
+          "origin": "text",
+          "assertion_status": "stated",
+          "evidence": [
+            {
+              "start": 9853,
+              "end": 9860,
+              "text": "openssl"
+            },
+            {
+              "start": 9956,
+              "end": 9963,
+              "text": "openssl"
+            }
+          ]
+        },
+        {
+          "raw_value": "gpuctl",
+          "subject": "dsid_9f2e6aa7f6c14b1db1c6f922a1d4b4d7",
+          "origin": "text",
+          "assertion_status": "stated",
+          "evidence": [
+            {
+              "start": 783,
+              "end": 789,
+              "text": "gpuctl"
+            },
+            {
+              "start": 2467,
+              "end": 2473,
+              "text": "gpuctl"
+            },
+            {
+              "start": 2496,
+              "end": 2502,
+              "text": "gpuctl"
+            },
+            {
+              "start": 5035,
+              "end": 5041,
+              "text": "gpuctl"
+            },
+            {
+              "start": 5101,
+              "end": 5107,
+              "text": "gpuctl"
+            },
+            {
+              "start": 5490,
+              "end": 5496,
+              "text": "gpuctl"
+            },
+            {
+              "start": 6182,
+              "end": 6188,
+              "text": "gpuctl"
+            },
+            {
+              "start": 7312,
+              "end": 7318,
+              "text": "gpuctl"
+            },
+            {
+              "start": 7476,
+              "end": 7482,
+              "text": "gpuctl"
+            },
+            {
+              "start": 10802,
+              "end": 10808,
+              "text": "gpuctl"
+            },
+            {
+              "start": 11881,
+              "end": 11887,
+              "text": "gpuctl"
+            }
+          ]
+        },
+        {
+          "raw_value": "quota-bumper",
+          "subject": "dsid_9f2e6aa7f6c14b1db1c6f922a1d4b4d7",
+          "origin": "text",
+          "assertion_status": "stated",
+          "evidence": [
+            {
+              "start": 8082,
+              "end": 8094,
+              "text": "quota-bumper"
+            },
+            {
+              "start": 8110,
+              "end": 8122,
+              "text": "quota-bumper"
+            }
+          ]
+        },
+        {
+          "raw_value": "router-admin",
+          "subject": "dsid_9f2e6aa7f6c14b1db1c6f922a1d4b4d7",
+          "origin": "text",
+          "assertion_status": "stated",
+          "evidence": [
+            {
+              "start": 1092,
+              "end": 1104,
+              "text": "router-admin"
+            },
+            {
+              "start": 1979,
+              "end": 1991,
+              "text": "router-admin"
+            },
+            {
+              "start": 3090,
+              "end": 3102,
+              "text": "router-admin"
+            },
+            {
+              "start": 3725,
+              "end": 3737,
+              "text": "router-admin"
+            },
+            {
+              "start": 6246,
+              "end": 6258,
+              "text": "router-admin"
+            },
+            {
+              "start": 6274,
+              "end": 6286,
+              "text": "router-admin"
+            },
+            {
+              "start": 6375,
+              "end": 6387,
+              "text": "router-admin"
+            },
+            {
+              "start": 6624,
+              "end": 6636,
+              "text": "router-admin"
+            },
+            {
+              "start": 11568,
+              "end": 11580,
+              "text": "router-admin"
+            },
+            {
+              "start": 11636,
+              "end": 11648,
+              "text": "router-admin"
+            },
+            {
+              "start": 11938,
+              "end": 11950,
+              "text": "router-admin"
+            }
+          ]
+        }
+      ],
+      "note": "AI draft; human review pending. All explicit named CLI tools/platforms are captured, with case-preserving variants (Terraform/terraform; Slack/slack). Functional internal service descriptions such as warm-pool-manager, burst-orchestrator, capacity-sentry, lease-daemon and egress-shim are excluded under the proper-name criterion; review that boundary against the open component rule. aws denotes CLI commands, not a new organization inferred from ARN strings."
     },
     "service_name": {
       "review_status": "unreviewed",
@@ -89,8 +546,9 @@
       "values": []
     },
     "supersedes_reference": {
-      "review_status": "unreviewed",
-      "values": []
+      "review_status": "not_stated",
+      "values": [],
+      "note": "AI draft; human review pending. The text changes thresholds and renames software/IAM roles; it never explicitly identifies a replaced source document. In particular redwood/warm-pool-handoff is an IAM role, not an old document identifier."
     },
     "amends_reference": {
       "review_status": "unreviewed",

@@ -9,16 +9,19 @@
       "values": []
     },
     "document_type": {
-      "review_status": "unreviewed",
-      "values": []
+      "review_status": "ambiguous",
+      "values": [],
+      "note": "AI draft; human review pending. Proposed document_type: internal_faq. Supporting text: 'This page is the current internal FAQ'. The document-type label vocabulary is not finalized; confirm the label before treating it as gold."
     },
     "document_identifier": {
-      "review_status": "unreviewed",
-      "values": []
+      "review_status": "not_stated",
+      "values": [],
+      "note": "AI draft; human review pending. No explicit self-identifier for this source document; linked tickets and incidents are not automatically its own ID."
     },
     "document_version": {
-      "review_status": "unreviewed",
-      "values": []
+      "review_status": "not_stated",
+      "values": [],
+      "note": "AI draft; human review pending. No explicit version of this source document. Product versions, revision dates and example-instance timestamps are excluded."
     },
     "document_status": {
       "review_status": "unreviewed",
@@ -29,12 +32,14 @@
       "values": []
     },
     "effective_date": {
-      "review_status": "unreviewed",
-      "values": []
+      "review_status": "not_stated",
+      "values": [],
+      "note": "AI draft; human review pending. No explicit actual validity start of this source document. Event, comment, revision and deployment dates are excluded."
     },
     "expiration_date": {
-      "review_status": "unreviewed",
-      "values": []
+      "review_status": "not_stated",
+      "values": [],
+      "note": "AI draft; human review pending. No explicit validity end of this source document. Retention periods, deadlines and token TTLs are not document expiration dates."
     },
     "target_effective_date": {
       "review_status": "unreviewed",
@@ -45,24 +50,333 @@
       "values": []
     },
     "organization_name": {
-      "review_status": "unreviewed",
-      "values": []
+      "review_status": "present",
+      "values": [
+        {
+          "raw_value": "Redwood Inference",
+          "subject": "dsid_8f0b7a8c1dbb4df0b23f6c4e61c9f1a6",
+          "origin": "text",
+          "assertion_status": "stated",
+          "evidence": [
+            {
+              "start": 108,
+              "end": 125,
+              "text": "Redwood Inference"
+            }
+          ]
+        },
+        {
+          "raw_value": "Redwood",
+          "subject": "dsid_8f0b7a8c1dbb4df0b23f6c4e61c9f1a6",
+          "origin": "text",
+          "assertion_status": "stated",
+          "evidence": [
+            {
+              "start": 2093,
+              "end": 2100,
+              "text": "Redwood"
+            },
+            {
+              "start": 3014,
+              "end": 3021,
+              "text": "Redwood"
+            },
+            {
+              "start": 3137,
+              "end": 3144,
+              "text": "Redwood"
+            },
+            {
+              "start": 3440,
+              "end": 3447,
+              "text": "Redwood"
+            },
+            {
+              "start": 4015,
+              "end": 4022,
+              "text": "Redwood"
+            },
+            {
+              "start": 4288,
+              "end": 4295,
+              "text": "Redwood"
+            },
+            {
+              "start": 4608,
+              "end": 4615,
+              "text": "Redwood"
+            },
+            {
+              "start": 4792,
+              "end": 4799,
+              "text": "Redwood"
+            },
+            {
+              "start": 5067,
+              "end": 5074,
+              "text": "Redwood"
+            },
+            {
+              "start": 6426,
+              "end": 6433,
+              "text": "Redwood"
+            },
+            {
+              "start": 6495,
+              "end": 6502,
+              "text": "Redwood"
+            },
+            {
+              "start": 7318,
+              "end": 7325,
+              "text": "Redwood"
+            },
+            {
+              "start": 7807,
+              "end": 7814,
+              "text": "Redwood"
+            },
+            {
+              "start": 8097,
+              "end": 8104,
+              "text": "Redwood"
+            },
+            {
+              "start": 8784,
+              "end": 8791,
+              "text": "Redwood"
+            },
+            {
+              "start": 9034,
+              "end": 9041,
+              "text": "Redwood"
+            },
+            {
+              "start": 10093,
+              "end": 10100,
+              "text": "Redwood"
+            },
+            {
+              "start": 10160,
+              "end": 10167,
+              "text": "Redwood"
+            }
+          ],
+          "note": "Short form of Redwood Inference."
+        },
+        {
+          "raw_value": "AWS",
+          "subject": "dsid_8f0b7a8c1dbb4df0b23f6c4e61c9f1a6",
+          "origin": "text",
+          "assertion_status": "stated",
+          "evidence": [
+            {
+              "start": 442,
+              "end": 445,
+              "text": "AWS"
+            },
+            {
+              "start": 1758,
+              "end": 1761,
+              "text": "AWS"
+            },
+            {
+              "start": 1869,
+              "end": 1872,
+              "text": "AWS"
+            },
+            {
+              "start": 2073,
+              "end": 2076,
+              "text": "AWS"
+            },
+            {
+              "start": 2117,
+              "end": 2120,
+              "text": "AWS"
+            },
+            {
+              "start": 2313,
+              "end": 2316,
+              "text": "AWS"
+            },
+            {
+              "start": 2370,
+              "end": 2373,
+              "text": "AWS"
+            },
+            {
+              "start": 2770,
+              "end": 2773,
+              "text": "AWS"
+            },
+            {
+              "start": 2986,
+              "end": 2989,
+              "text": "AWS"
+            },
+            {
+              "start": 3362,
+              "end": 3365,
+              "text": "AWS"
+            },
+            {
+              "start": 9885,
+              "end": 9888,
+              "text": "AWS"
+            },
+            {
+              "start": 10057,
+              "end": 10060,
+              "text": "AWS"
+            },
+            {
+              "start": 10142,
+              "end": 10145,
+              "text": "AWS"
+            },
+            {
+              "start": 10529,
+              "end": 10532,
+              "text": "AWS"
+            },
+            {
+              "start": 11360,
+              "end": 11363,
+              "text": "AWS"
+            }
+          ],
+          "note": "Cloud provider reference; Marketplace platform mentions are separate product values."
+        }
+      ],
+      "note": "AI draft; human review pending. All explicitly supported values and relevant mentions in this field are included."
     },
     "person_name": {
       "review_status": "unreviewed",
       "values": []
     },
     "customer_name": {
-      "review_status": "unreviewed",
-      "values": []
+      "review_status": "not_stated",
+      "values": [],
+      "note": "AI draft; human review pending. No explicitly named organization/person with a customer role in this source text."
     },
     "supplier_name": {
       "review_status": "unreviewed",
       "values": []
     },
     "product_name": {
-      "review_status": "unreviewed",
-      "values": []
+      "review_status": "present",
+      "values": [
+        {
+          "raw_value": "AWS Marketplace",
+          "subject": "dsid_8f0b7a8c1dbb4df0b23f6c4e61c9f1a6",
+          "origin": "text",
+          "assertion_status": "stated",
+          "evidence": [
+            {
+              "start": 134,
+              "end": 149,
+              "text": "AWS Marketplace"
+            },
+            {
+              "start": 400,
+              "end": 415,
+              "text": "AWS Marketplace"
+            },
+            {
+              "start": 576,
+              "end": 591,
+              "text": "AWS Marketplace"
+            },
+            {
+              "start": 1980,
+              "end": 1995,
+              "text": "AWS Marketplace"
+            },
+            {
+              "start": 2966,
+              "end": 2981,
+              "text": "AWS Marketplace"
+            },
+            {
+              "start": 9666,
+              "end": 9681,
+              "text": "AWS Marketplace"
+            }
+          ]
+        },
+        {
+          "raw_value": "Salesforce",
+          "subject": "dsid_8f0b7a8c1dbb4df0b23f6c4e61c9f1a6",
+          "origin": "text",
+          "assertion_status": "stated",
+          "evidence": [
+            {
+              "start": 2799,
+              "end": 2809,
+              "text": "Salesforce"
+            }
+          ]
+        },
+        {
+          "raw_value": "Redwood Console",
+          "subject": "dsid_8f0b7a8c1dbb4df0b23f6c4e61c9f1a6",
+          "origin": "text",
+          "assertion_status": "stated",
+          "evidence": [
+            {
+              "start": 3050,
+              "end": 3065,
+              "text": "Redwood Console"
+            }
+          ]
+        },
+        {
+          "raw_value": "Splunk",
+          "subject": "dsid_8f0b7a8c1dbb4df0b23f6c4e61c9f1a6",
+          "origin": "text",
+          "assertion_status": "stated",
+          "evidence": [
+            {
+              "start": 7309,
+              "end": 7315,
+              "text": "Splunk"
+            },
+            {
+              "start": 7691,
+              "end": 7697,
+              "text": "Splunk"
+            }
+          ]
+        },
+        {
+          "raw_value": "S3",
+          "subject": "dsid_8f0b7a8c1dbb4df0b23f6c4e61c9f1a6",
+          "origin": "text",
+          "assertion_status": "stated",
+          "evidence": [
+            {
+              "start": 7745,
+              "end": 7747,
+              "text": "S3"
+            }
+          ]
+        },
+        {
+          "raw_value": "Cost Explorer",
+          "subject": "dsid_8f0b7a8c1dbb4df0b23f6c4e61c9f1a6",
+          "origin": "text",
+          "assertion_status": "stated",
+          "evidence": [
+            {
+              "start": 9899,
+              "end": 9912,
+              "text": "Cost Explorer"
+            }
+          ]
+        }
+      ],
+      "note": "AI draft; human review pending. All explicitly supported values and relevant mentions in this field are included."
     },
     "service_name": {
       "review_status": "unreviewed",
@@ -89,8 +403,9 @@
       "values": []
     },
     "supersedes_reference": {
-      "review_status": "unreviewed",
-      "values": []
+      "review_status": "not_stated",
+      "values": [],
+      "note": "AI draft; human review pending. No explicit replacement of an identifiable source document. Merely linking a record or renaming software/roles is insufficient."
     },
     "amends_reference": {
       "review_status": "unreviewed",

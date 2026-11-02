@@ -9,16 +9,19 @@
       "values": []
     },
     "document_type": {
-      "review_status": "unreviewed",
-      "values": []
+      "review_status": "ambiguous",
+      "values": [],
+      "note": "AI draft; human review pending. Proposed document_type: runbook. Supporting text: 'This runbook is intended for oncall engineers'. The document-type label vocabulary is not finalized; confirm the label before treating it as gold."
     },
     "document_identifier": {
-      "review_status": "unreviewed",
-      "values": []
+      "review_status": "not_stated",
+      "values": [],
+      "note": "AI draft; human review pending. No explicit self-identifier for this source document; linked tickets and incidents are not automatically its own ID."
     },
     "document_version": {
-      "review_status": "unreviewed",
-      "values": []
+      "review_status": "not_stated",
+      "values": [],
+      "note": "AI draft; human review pending. No explicit version of this source document. Product versions, revision dates and example-instance timestamps are excluded."
     },
     "document_status": {
       "review_status": "unreviewed",
@@ -29,12 +32,14 @@
       "values": []
     },
     "effective_date": {
-      "review_status": "unreviewed",
-      "values": []
+      "review_status": "not_stated",
+      "values": [],
+      "note": "AI draft; human review pending. No explicit actual validity start of this source document. Event, comment, revision and deployment dates are excluded."
     },
     "expiration_date": {
-      "review_status": "unreviewed",
-      "values": []
+      "review_status": "not_stated",
+      "values": [],
+      "note": "AI draft; human review pending. No explicit validity end of this source document. Retention periods, deadlines and token TTLs are not document expiration dates."
     },
     "target_effective_date": {
       "review_status": "unreviewed",
@@ -45,24 +50,328 @@
       "values": []
     },
     "organization_name": {
-      "review_status": "unreviewed",
-      "values": []
+      "review_status": "not_stated",
+      "values": [],
+      "note": "AI draft; human review pending. No explicit organization name in the body; names inferred solely from URLs/domains are excluded."
     },
     "person_name": {
       "review_status": "unreviewed",
       "values": []
     },
     "customer_name": {
-      "review_status": "unreviewed",
-      "values": []
+      "review_status": "not_stated",
+      "values": [],
+      "note": "AI draft; human review pending. No explicitly named organization/person with a customer role in this source text."
     },
     "supplier_name": {
       "review_status": "unreviewed",
       "values": []
     },
     "product_name": {
-      "review_status": "unreviewed",
-      "values": []
+      "review_status": "present",
+      "values": [
+        {
+          "raw_value": "warmctl",
+          "subject": "dsid_b8ab9778e36543159da49dba3ad9c76d",
+          "origin": "text",
+          "assertion_status": "stated",
+          "evidence": [
+            {
+              "start": 3809,
+              "end": 3816,
+              "text": "warmctl"
+            },
+            {
+              "start": 4146,
+              "end": 4153,
+              "text": "warmctl"
+            },
+            {
+              "start": 4778,
+              "end": 4785,
+              "text": "warmctl"
+            },
+            {
+              "start": 5587,
+              "end": 5594,
+              "text": "warmctl"
+            },
+            {
+              "start": 5750,
+              "end": 5757,
+              "text": "warmctl"
+            },
+            {
+              "start": 8578,
+              "end": 8585,
+              "text": "warmctl"
+            }
+          ]
+        },
+        {
+          "raw_value": "kubectl",
+          "subject": "dsid_b8ab9778e36543159da49dba3ad9c76d",
+          "origin": "text",
+          "assertion_status": "stated",
+          "evidence": [
+            {
+              "start": 1435,
+              "end": 1442,
+              "text": "kubectl"
+            },
+            {
+              "start": 3754,
+              "end": 3761,
+              "text": "kubectl"
+            },
+            {
+              "start": 4723,
+              "end": 4730,
+              "text": "kubectl"
+            },
+            {
+              "start": 5695,
+              "end": 5702,
+              "text": "kubectl"
+            },
+            {
+              "start": 7894,
+              "end": 7901,
+              "text": "kubectl"
+            }
+          ]
+        },
+        {
+          "raw_value": "curl",
+          "subject": "dsid_b8ab9778e36543159da49dba3ad9c76d",
+          "origin": "text",
+          "assertion_status": "stated",
+          "evidence": [
+            {
+              "start": 1324,
+              "end": 1328,
+              "text": "curl"
+            }
+          ]
+        },
+        {
+          "raw_value": "psql",
+          "subject": "dsid_b8ab9778e36543159da49dba3ad9c76d",
+          "origin": "text",
+          "assertion_status": "stated",
+          "evidence": [
+            {
+              "start": 1517,
+              "end": 1521,
+              "text": "psql"
+            }
+          ]
+        },
+        {
+          "raw_value": "aws",
+          "subject": "dsid_b8ab9778e36543159da49dba3ad9c76d",
+          "origin": "text",
+          "assertion_status": "stated",
+          "evidence": [
+            {
+              "start": 3208,
+              "end": 3211,
+              "text": "aws"
+            },
+            {
+              "start": 3243,
+              "end": 3246,
+              "text": "aws"
+            },
+            {
+              "start": 5993,
+              "end": 5996,
+              "text": "aws"
+            },
+            {
+              "start": 6172,
+              "end": 6175,
+              "text": "aws"
+            },
+            {
+              "start": 6207,
+              "end": 6210,
+              "text": "aws"
+            }
+          ]
+        },
+        {
+          "raw_value": "Terraform",
+          "subject": "dsid_b8ab9778e36543159da49dba3ad9c76d",
+          "origin": "text",
+          "assertion_status": "stated",
+          "evidence": [
+            {
+              "start": 321,
+              "end": 330,
+              "text": "Terraform"
+            },
+            {
+              "start": 6296,
+              "end": 6305,
+              "text": "Terraform"
+            },
+            {
+              "start": 8390,
+              "end": 8399,
+              "text": "Terraform"
+            }
+          ]
+        },
+        {
+          "raw_value": "terraform",
+          "subject": "dsid_b8ab9778e36543159da49dba3ad9c76d",
+          "origin": "text",
+          "assertion_status": "stated",
+          "evidence": [
+            {
+              "start": 8652,
+              "end": 8661,
+              "text": "terraform"
+            },
+            {
+              "start": 8692,
+              "end": 8701,
+              "text": "terraform"
+            },
+            {
+              "start": 8743,
+              "end": 8752,
+              "text": "terraform"
+            },
+            {
+              "start": 8785,
+              "end": 8794,
+              "text": "terraform"
+            }
+          ]
+        },
+        {
+          "raw_value": "Prometheus",
+          "subject": "dsid_b8ab9778e36543159da49dba3ad9c76d",
+          "origin": "text",
+          "assertion_status": "stated",
+          "evidence": [
+            {
+              "start": 4290,
+              "end": 4300,
+              "text": "Prometheus"
+            },
+            {
+              "start": 6564,
+              "end": 6574,
+              "text": "Prometheus"
+            }
+          ]
+        },
+        {
+          "raw_value": "kibana",
+          "subject": "dsid_b8ab9778e36543159da49dba3ad9c76d",
+          "origin": "text",
+          "assertion_status": "stated",
+          "evidence": [
+            {
+              "start": 6822,
+              "end": 6828,
+              "text": "kibana"
+            }
+          ]
+        },
+        {
+          "raw_value": "Jaeger",
+          "subject": "dsid_b8ab9778e36543159da49dba3ad9c76d",
+          "origin": "text",
+          "assertion_status": "stated",
+          "evidence": [
+            {
+              "start": 6957,
+              "end": 6963,
+              "text": "Jaeger"
+            }
+          ]
+        },
+        {
+          "raw_value": "Slack",
+          "subject": "dsid_b8ab9778e36543159da49dba3ad9c76d",
+          "origin": "text",
+          "assertion_status": "stated",
+          "evidence": [
+            {
+              "start": 3397,
+              "end": 3402,
+              "text": "Slack"
+            }
+          ]
+        },
+        {
+          "raw_value": "slack",
+          "subject": "dsid_b8ab9778e36543159da49dba3ad9c76d",
+          "origin": "text",
+          "assertion_status": "stated",
+          "evidence": [
+            {
+              "start": 9808,
+              "end": 9813,
+              "text": "slack"
+            },
+            {
+              "start": 9844,
+              "end": 9849,
+              "text": "slack"
+            }
+          ]
+        },
+        {
+          "raw_value": "PagerDuty",
+          "subject": "dsid_b8ab9778e36543159da49dba3ad9c76d",
+          "origin": "text",
+          "assertion_status": "stated",
+          "evidence": [
+            {
+              "start": 2926,
+              "end": 2935,
+              "text": "PagerDuty"
+            }
+          ]
+        },
+        {
+          "raw_value": "GitHub",
+          "subject": "dsid_b8ab9778e36543159da49dba3ad9c76d",
+          "origin": "text",
+          "assertion_status": "stated",
+          "evidence": [
+            {
+              "start": 8425,
+              "end": 8431,
+              "text": "GitHub"
+            }
+          ]
+        },
+        {
+          "raw_value": "openssl",
+          "subject": "dsid_b8ab9778e36543159da49dba3ad9c76d",
+          "origin": "text",
+          "assertion_status": "stated",
+          "evidence": [
+            {
+              "start": 7702,
+              "end": 7709,
+              "text": "openssl"
+            },
+            {
+              "start": 7805,
+              "end": 7812,
+              "text": "openssl"
+            }
+          ]
+        }
+      ],
+      "note": "AI draft; human review pending. All explicit named CLI tools/platforms are captured, with case-preserving variants (Terraform/terraform; Slack/slack). Functional internal service descriptions such as warm-pool-manager, burst-orchestrator, capacity-sentry, lease-daemon and egress-shim are excluded under the proper-name criterion; review that boundary against the open component rule. aws denotes CLI commands, not a new organization inferred from ARN strings."
     },
     "service_name": {
       "review_status": "unreviewed",
@@ -89,8 +398,9 @@
       "values": []
     },
     "supersedes_reference": {
-      "review_status": "unreviewed",
-      "values": []
+      "review_status": "not_stated",
+      "values": [],
+      "note": "AI draft; human review pending. The text changes thresholds and renames software/IAM roles; it never explicitly identifies a replaced source document. In particular redwood/warm-pool-handoff is an IAM role, not an old document identifier."
     },
     "amends_reference": {
       "review_status": "unreviewed",

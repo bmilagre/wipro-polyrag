@@ -9,16 +9,33 @@
       "values": []
     },
     "document_type": {
-      "review_status": "unreviewed",
-      "values": []
+      "review_status": "present",
+      "values": [
+        {
+          "raw_value": "technical_guide",
+          "subject": "dsid_05841423a55e4c35abd276d9899b7134",
+          "origin": "classification",
+          "assertion_status": "stated",
+          "evidence": [
+            {
+              "start": 189,
+              "end": 226,
+              "text": " documents the current (2026) standar"
+            }
+          ]
+        }
+      ],
+      "note": "Proposed document_type: technical_guide. Supporting text: 'This page documents the current (2026) standard'. The document-type label vocabulary is not finalized; confirm the label before treating it as gold."
     },
     "document_identifier": {
-      "review_status": "unreviewed",
-      "values": []
+      "review_status": "not_stated",
+      "values": [],
+      "note": "No explicit self-identifier for this source document; linked tickets and incidents are not automatically its own ID."
     },
     "document_version": {
-      "review_status": "unreviewed",
-      "values": []
+      "review_status": "not_stated",
+      "values": [],
+      "note": "No explicit version of this source document. Product versions, revision dates and example-instance timestamps are excluded."
     },
     "document_status": {
       "review_status": "unreviewed",
@@ -29,12 +46,14 @@
       "values": []
     },
     "effective_date": {
-      "review_status": "unreviewed",
-      "values": []
+      "review_status": "not_stated",
+      "values": [],
+      "note": "No explicit actual validity start of this source document. Event, comment, revision and deployment dates are excluded."
     },
     "expiration_date": {
-      "review_status": "unreviewed",
-      "values": []
+      "review_status": "not_stated",
+      "values": [],
+      "note": "No explicit validity end of this source document. Retention periods, deadlines and token TTLs are not document expiration dates."
     },
     "target_effective_date": {
       "review_status": "unreviewed",
@@ -45,24 +64,140 @@
       "values": []
     },
     "organization_name": {
-      "review_status": "unreviewed",
-      "values": []
+      "review_status": "not_stated",
+      "values": [],
+      "note": "No explicit organization name in the body; names inferred solely from URLs/domains are excluded."
     },
     "person_name": {
       "review_status": "unreviewed",
       "values": []
     },
     "customer_name": {
-      "review_status": "unreviewed",
-      "values": []
+      "review_status": "not_stated",
+      "values": [],
+      "note": "No explicitly named organization/person with a customer role in this source text."
     },
     "supplier_name": {
       "review_status": "unreviewed",
       "values": []
     },
     "product_name": {
-      "review_status": "unreviewed",
-      "values": []
+      "review_status": "present",
+      "values": [
+        {
+          "raw_value": "torch",
+          "subject": "dsid_05841423a55e4c35abd276d9899b7134",
+          "origin": "text",
+          "assertion_status": "stated",
+          "evidence": [
+            {
+              "start": 1250,
+              "end": 1255,
+              "text": "torch"
+            },
+            {
+              "start": 4458,
+              "end": 4463,
+              "text": "torch"
+            },
+            {
+              "start": 4503,
+              "end": 4508,
+              "text": "torch"
+            },
+            {
+              "start": 4549,
+              "end": 4554,
+              "text": "torch"
+            },
+            {
+              "start": 5697,
+              "end": 5702,
+              "text": "torch"
+            },
+            {
+              "start": 5818,
+              "end": 5823,
+              "text": "torch"
+            },
+            {
+              "start": 5862,
+              "end": 5867,
+              "text": "torch"
+            }
+          ]
+        },
+        {
+          "raw_value": "A100",
+          "subject": "dsid_05841423a55e4c35abd276d9899b7134",
+          "origin": "text",
+          "assertion_status": "stated",
+          "evidence": [
+            {
+              "start": 648,
+              "end": 652,
+              "text": "A100"
+            },
+            {
+              "start": 1714,
+              "end": 1718,
+              "text": "A100"
+            },
+            {
+              "start": 2249,
+              "end": 2253,
+              "text": "A100"
+            },
+            {
+              "start": 2624,
+              "end": 2628,
+              "text": "A100"
+            },
+            {
+              "start": 4750,
+              "end": 4754,
+              "text": "A100"
+            },
+            {
+              "start": 4939,
+              "end": 4943,
+              "text": "A100"
+            },
+            {
+              "start": 7076,
+              "end": 7080,
+              "text": "A100"
+            }
+          ]
+        },
+        {
+          "raw_value": "A10",
+          "subject": "dsid_05841423a55e4c35abd276d9899b7134",
+          "origin": "text",
+          "assertion_status": "stated",
+          "evidence": [
+            {
+              "start": 2225,
+              "end": 2228,
+              "text": "A10"
+            }
+          ]
+        },
+        {
+          "raw_value": "K80",
+          "subject": "dsid_05841423a55e4c35abd276d9899b7134",
+          "origin": "text",
+          "assertion_status": "stated",
+          "evidence": [
+            {
+              "start": 1722,
+              "end": 1725,
+              "text": "K80"
+            }
+          ]
+        }
+      ],
+      "note": "Hardware models and the torch software namespace are explicit; quantized-v2 is a suite/variant label without an identified base model. BLEU/chrF are metrics, not products."
     },
     "service_name": {
       "review_status": "unreviewed",
@@ -89,8 +224,9 @@
       "values": []
     },
     "supersedes_reference": {
-      "review_status": "unreviewed",
-      "values": []
+      "review_status": "not_stated",
+      "values": [],
+      "note": "The text updates an original debugging thread but does not identify it by title/record ID. No resolved target document can be asserted from this text alone."
     },
     "amends_reference": {
       "review_status": "unreviewed",

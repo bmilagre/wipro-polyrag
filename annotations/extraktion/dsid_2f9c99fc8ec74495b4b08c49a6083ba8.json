@@ -9,16 +9,19 @@
       "values": []
     },
     "document_type": {
-      "review_status": "unreviewed",
-      "values": []
+      "review_status": "ambiguous",
+      "values": [],
+      "note": "AI draft; human review pending. Proposed document_type: format_specification. Supporting text: 'This page defines the **Deterministic Playback Manifest** format'. The document-type label vocabulary is not finalized; confirm the label before treating it as gold."
     },
     "document_identifier": {
-      "review_status": "unreviewed",
-      "values": []
+      "review_status": "not_stated",
+      "values": [],
+      "note": "AI draft; human review pending. No explicit self-identifier for this source document; linked tickets and incidents are not automatically its own ID."
     },
     "document_version": {
-      "review_status": "unreviewed",
-      "values": []
+      "review_status": "not_stated",
+      "values": [],
+      "note": "AI draft; human review pending. v1/v2 and manifest_version describe the playback format/schema or planned tooling generations, not an explicitly independent version of this source document. Example created_at timestamps are not publication/effective dates."
     },
     "document_status": {
       "review_status": "unreviewed",
@@ -29,12 +32,14 @@
       "values": []
     },
     "effective_date": {
-      "review_status": "unreviewed",
-      "values": []
+      "review_status": "not_stated",
+      "values": [],
+      "note": "AI draft; human review pending. No explicit actual validity start of this source document. Event, comment, revision and deployment dates are excluded."
     },
     "expiration_date": {
-      "review_status": "unreviewed",
-      "values": []
+      "review_status": "not_stated",
+      "values": [],
+      "note": "AI draft; human review pending. No explicit validity end of this source document. Retention periods, deadlines and token TTLs are not document expiration dates."
     },
     "target_effective_date": {
       "review_status": "unreviewed",
@@ -45,24 +50,199 @@
       "values": []
     },
     "organization_name": {
-      "review_status": "unreviewed",
-      "values": []
+      "review_status": "not_stated",
+      "values": [],
+      "note": "AI draft; human review pending. No explicit organization name in the body; names inferred solely from URLs/domains are excluded."
     },
     "person_name": {
       "review_status": "unreviewed",
       "values": []
     },
     "customer_name": {
-      "review_status": "unreviewed",
-      "values": []
+      "review_status": "not_stated",
+      "values": [],
+      "note": "AI draft; human review pending. No explicitly named organization/person with a customer role in this source text."
     },
     "supplier_name": {
       "review_status": "unreviewed",
       "values": []
     },
     "product_name": {
-      "review_status": "unreviewed",
-      "values": []
+      "review_status": "present",
+      "values": [
+        {
+          "raw_value": "GitHub",
+          "subject": "dsid_2f9c99fc8ec74495b4b08c49a6083ba8",
+          "origin": "text",
+          "assertion_status": "stated",
+          "evidence": [
+            {
+              "start": 1075,
+              "end": 1081,
+              "text": "GitHub"
+            }
+          ]
+        },
+        {
+          "raw_value": "S3",
+          "subject": "dsid_2f9c99fc8ec74495b4b08c49a6083ba8",
+          "origin": "text",
+          "assertion_status": "stated",
+          "evidence": [
+            {
+              "start": 3810,
+              "end": 3812,
+              "text": "S3"
+            }
+          ]
+        },
+        {
+          "raw_value": "GCS",
+          "subject": "dsid_2f9c99fc8ec74495b4b08c49a6083ba8",
+          "origin": "text",
+          "assertion_status": "stated",
+          "evidence": [
+            {
+              "start": 3806,
+              "end": 3809,
+              "text": "GCS"
+            }
+          ]
+        },
+        {
+          "raw_value": "redwood/runtime-infer",
+          "subject": "dsid_2f9c99fc8ec74495b4b08c49a6083ba8",
+          "origin": "text",
+          "assertion_status": "stated",
+          "evidence": [
+            {
+              "start": 5263,
+              "end": 5284,
+              "text": "redwood/runtime-infer"
+            },
+            {
+              "start": 7468,
+              "end": 7489,
+              "text": "redwood/runtime-infer"
+            }
+          ]
+        },
+        {
+          "raw_value": "ubuntu-22.04",
+          "subject": "dsid_2f9c99fc8ec74495b4b08c49a6083ba8",
+          "origin": "text",
+          "assertion_status": "stated",
+          "evidence": [
+            {
+              "start": 4900,
+              "end": 4912,
+              "text": "ubuntu-22.04"
+            },
+            {
+              "start": 7513,
+              "end": 7525,
+              "text": "ubuntu-22.04"
+            }
+          ]
+        },
+        {
+          "raw_value": "a100-80gb",
+          "subject": "dsid_2f9c99fc8ec74495b4b08c49a6083ba8",
+          "origin": "text",
+          "assertion_status": "stated",
+          "evidence": [
+            {
+              "start": 4968,
+              "end": 4977,
+              "text": "a100-80gb"
+            },
+            {
+              "start": 7538,
+              "end": 7547,
+              "text": "a100-80gb"
+            }
+          ]
+        },
+        {
+          "raw_value": "gptx-4-quant-v3",
+          "subject": "dsid_2f9c99fc8ec74495b4b08c49a6083ba8",
+          "origin": "text",
+          "assertion_status": "stated",
+          "evidence": [
+            {
+              "start": 7357,
+              "end": 7372,
+              "text": "gptx-4-quant-v3"
+            }
+          ]
+        },
+        {
+          "raw_value": "tokenizer-v4",
+          "subject": "dsid_2f9c99fc8ec74495b4b08c49a6083ba8",
+          "origin": "text",
+          "assertion_status": "stated",
+          "evidence": [
+            {
+              "start": 7406,
+              "end": 7418,
+              "text": "tokenizer-v4"
+            }
+          ]
+        },
+        {
+          "raw_value": "Jaeger",
+          "subject": "dsid_2f9c99fc8ec74495b4b08c49a6083ba8",
+          "origin": "text",
+          "assertion_status": "stated",
+          "evidence": [
+            {
+              "start": 6313,
+              "end": 6319,
+              "text": "Jaeger"
+            }
+          ]
+        },
+        {
+          "raw_value": "Tempo",
+          "subject": "dsid_2f9c99fc8ec74495b4b08c49a6083ba8",
+          "origin": "text",
+          "assertion_status": "stated",
+          "evidence": [
+            {
+              "start": 6320,
+              "end": 6325,
+              "text": "Tempo"
+            }
+          ]
+        },
+        {
+          "raw_value": "openai-compat",
+          "subject": "dsid_2f9c99fc8ec74495b4b08c49a6083ba8",
+          "origin": "text",
+          "assertion_status": "stated",
+          "evidence": [
+            {
+              "start": 8038,
+              "end": 8051,
+              "text": "openai-compat"
+            }
+          ]
+        },
+        {
+          "raw_value": "rps",
+          "subject": "dsid_2f9c99fc8ec74495b4b08c49a6083ba8",
+          "origin": "text",
+          "assertion_status": "stated",
+          "evidence": [
+            {
+              "start": 8666,
+              "end": 8669,
+              "text": "rps"
+            }
+          ]
+        }
+      ],
+      "note": "AI draft; human review pending. Literal named platforms, OS/hardware/tool/model identifiers are captured, including illustrative manifest examples. Example references do not prove actual deployment or organizational ownership. Code paths/image names are not expanded into invented vendor names."
     },
     "service_name": {
       "review_status": "unreviewed",
@@ -89,8 +269,9 @@
       "values": []
     },
     "supersedes_reference": {
-      "review_status": "unreviewed",
-      "values": []
+      "review_status": "ambiguous",
+      "values": [],
+      "note": "AI draft; human review pending. The specification repeatedly contrasts v1 with an early draft and replaces the signature representation, but no explicit identifiable document-replacement target is stated. Schema evolution is not automatically a supersedes document edge."
     },
     "amends_reference": {
       "review_status": "unreviewed",

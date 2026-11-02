@@ -9,16 +9,33 @@
       "values": []
     },
     "document_type": {
-      "review_status": "unreviewed",
-      "values": []
+      "review_status": "present",
+      "values": [
+        {
+          "raw_value": "playbook",
+          "subject": "dsid_10559147d3014931898864f22c311e47",
+          "origin": "classification",
+          "assertion_status": "stated",
+          "evidence": [
+            {
+              "start": 109,
+              "end": 132,
+              "text": " single-source playbook"
+            }
+          ]
+        }
+      ],
+      "note": "Proposed document_type: working_notes. Supporting text: 'This is a working draft'. The document-type label vocabulary is not finalized; confirm the label before treating it as gold."
     },
     "document_identifier": {
-      "review_status": "unreviewed",
-      "values": []
+      "review_status": "not_stated",
+      "values": [],
+      "note": "No explicit self-identifier for this source document; linked tickets and incidents are not automatically its own ID."
     },
     "document_version": {
-      "review_status": "unreviewed",
-      "values": []
+      "review_status": "not_stated",
+      "values": [],
+      "note": "No explicit version of this source document. Product versions, revision dates and example-instance timestamps are excluded."
     },
     "document_status": {
       "review_status": "unreviewed",
@@ -29,12 +46,29 @@
       "values": []
     },
     "effective_date": {
-      "review_status": "unreviewed",
-      "values": []
+      "review_status": "present",
+      "values": [
+        {
+          "raw_value": " 2026-02-20",
+          "subject": "dsid_10559147d3014931898864f22c311e47",
+          "origin": "text",
+          "assertion_status": "stated",
+          "evidence": [
+            {
+              "start": 13740,
+              "end": 13751,
+              "text": " 2026-02-20"
+            }
+          ],
+          "precision": "day"
+        }
+      ],
+      "note": "No explicit actual validity start of this source document. Event, comment, revision and deployment dates are excluded."
     },
     "expiration_date": {
-      "review_status": "unreviewed",
-      "values": []
+      "review_status": "not_stated",
+      "values": [],
+      "note": "No explicit validity end of this source document. Retention periods, deadlines and token TTLs are not document expiration dates."
     },
     "target_effective_date": {
       "review_status": "unreviewed",
@@ -45,24 +79,220 @@
       "values": []
     },
     "organization_name": {
-      "review_status": "unreviewed",
-      "values": []
+      "review_status": "present",
+      "values": [
+        {
+          "raw_value": "Redwood Inference",
+          "subject": "dsid_10559147d3014931898864f22c311e47",
+          "origin": "text",
+          "assertion_status": "stated",
+          "evidence": [
+            {
+              "start": 200,
+              "end": 217,
+              "text": "Redwood Inference"
+            },
+            {
+              "start": 659,
+              "end": 676,
+              "text": "Redwood Inference"
+            }
+          ]
+        },
+        {
+          "raw_value": "Redwood",
+          "subject": "dsid_10559147d3014931898864f22c311e47",
+          "origin": "text",
+          "assertion_status": "stated",
+          "evidence": [
+            {
+              "start": 1241,
+              "end": 1248,
+              "text": "Redwood"
+            },
+            {
+              "start": 3120,
+              "end": 3127,
+              "text": "Redwood"
+            },
+            {
+              "start": 3365,
+              "end": 3372,
+              "text": "Redwood"
+            },
+            {
+              "start": 3481,
+              "end": 3488,
+              "text": "Redwood"
+            },
+            {
+              "start": 3802,
+              "end": 3809,
+              "text": "Redwood"
+            },
+            {
+              "start": 4314,
+              "end": 4321,
+              "text": "Redwood"
+            },
+            {
+              "start": 8554,
+              "end": 8561,
+              "text": "Redwood"
+            }
+          ],
+          "note": "Short form of Redwood Inference; branded product mentions are handled under product_name."
+        },
+        {
+          "raw_value": "LeadingPaymentsCo",
+          "subject": "dsid_10559147d3014931898864f22c311e47",
+          "origin": "text",
+          "assertion_status": "stated",
+          "evidence": [
+            {
+              "start": 9175,
+              "end": 9192,
+              "text": "LeadingPaymentsCo"
+            }
+          ]
+        }
+      ],
+      "note": "All explicitly supported values and relevant mentions in this field are included."
     },
     "person_name": {
       "review_status": "unreviewed",
       "values": []
     },
     "customer_name": {
-      "review_status": "unreviewed",
-      "values": []
+      "review_status": "present",
+      "values": [
+        {
+          "raw_value": "LeadingPaymentsCo",
+          "subject": "dsid_10559147d3014931898864f22c311e47",
+          "origin": "text",
+          "assertion_status": "stated",
+          "evidence": [
+            {
+              "start": 9175,
+              "end": 9192,
+              "text": "LeadingPaymentsCo"
+            }
+          ],
+          "note": "Explicit anonymized customer alias in the case study; no attempt to deanonymize the company.",
+          "role": "customer"
+        }
+      ],
+      "note": "All explicitly supported values and relevant mentions in this field are included."
     },
     "supplier_name": {
       "review_status": "unreviewed",
       "values": []
     },
     "product_name": {
-      "review_status": "unreviewed",
-      "values": []
+      "review_status": "present",
+      "values": [
+        {
+          "raw_value": "Redwood Private",
+          "subject": "dsid_10559147d3014931898864f22c311e47",
+          "origin": "text",
+          "assertion_status": "stated",
+          "evidence": [
+            {
+              "start": 4017,
+              "end": 4032,
+              "text": "Redwood Private"
+            },
+            {
+              "start": 10224,
+              "end": 10239,
+              "text": "Redwood Private"
+            }
+          ]
+        },
+        {
+          "raw_value": "Redwood Optimize",
+          "subject": "dsid_10559147d3014931898864f22c311e47",
+          "origin": "text",
+          "assertion_status": "stated",
+          "evidence": [
+            {
+              "start": 4758,
+              "end": 4774,
+              "text": "Redwood Optimize"
+            }
+          ]
+        },
+        {
+          "raw_value": "Redwood Dedicated",
+          "subject": "dsid_10559147d3014931898864f22c311e47",
+          "origin": "text",
+          "assertion_status": "stated",
+          "evidence": [
+            {
+              "start": 9321,
+              "end": 9338,
+              "text": "Redwood Dedicated"
+            }
+          ]
+        },
+        {
+          "raw_value": "Confluence",
+          "subject": "dsid_10559147d3014931898864f22c311e47",
+          "origin": "text",
+          "assertion_status": "stated",
+          "evidence": [
+            {
+              "start": 30,
+              "end": 40,
+              "text": "Confluence"
+            },
+            {
+              "start": 543,
+              "end": 553,
+              "text": "Confluence"
+            },
+            {
+              "start": 7732,
+              "end": 7742,
+              "text": "Confluence"
+            },
+            {
+              "start": 11241,
+              "end": 11251,
+              "text": "Confluence"
+            },
+            {
+              "start": 13253,
+              "end": 13263,
+              "text": "Confluence"
+            },
+            {
+              "start": 13775,
+              "end": 13785,
+              "text": "Confluence"
+            }
+          ]
+        },
+        {
+          "raw_value": "Drive",
+          "subject": "dsid_10559147d3014931898864f22c311e47",
+          "origin": "text",
+          "assertion_status": "stated",
+          "evidence": [
+            {
+              "start": 59,
+              "end": 64,
+              "text": "Drive"
+            },
+            {
+              "start": 12830,
+              "end": 12835,
+              "text": "Drive"
+            }
+          ]
+        }
+      ],
+      "note": "All explicitly supported values and relevant mentions in this field are included."
     },
     "service_name": {
       "review_status": "unreviewed",
@@ -89,8 +319,9 @@
       "values": []
     },
     "supersedes_reference": {
-      "review_status": "unreviewed",
-      "values": []
+      "review_status": "not_stated",
+      "values": [],
+      "note": "The Drive working copy says the Confluence page is behind/outdated, but changes still require reviewer approval before moving back. This proves newer draft guidance, not an unqualified document replacement or final Finance/Security approval."
     },
     "amends_reference": {
       "review_status": "unreviewed",

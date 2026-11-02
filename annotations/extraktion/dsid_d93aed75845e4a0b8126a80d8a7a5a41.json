@@ -9,16 +9,19 @@
       "values": []
     },
     "document_type": {
-      "review_status": "unreviewed",
-      "values": []
+      "review_status": "ambiguous",
+      "values": [],
+      "note": "AI draft; human review pending. Proposed document_type: billing_specification. Supporting text: 'finalized* billing + invoicing requirements'. The document-type label vocabulary is not finalized; confirm the label before treating it as gold."
     },
     "document_identifier": {
-      "review_status": "unreviewed",
-      "values": []
+      "review_status": "not_stated",
+      "values": [],
+      "note": "AI draft; human review pending. No explicit self-identifier for this source document; linked tickets and incidents are not automatically its own ID."
     },
     "document_version": {
-      "review_status": "unreviewed",
-      "values": []
+      "review_status": "not_stated",
+      "values": [],
+      "note": "AI draft; human review pending. No explicit version of this source document. Product versions, revision dates and example-instance timestamps are excluded."
     },
     "document_status": {
       "review_status": "unreviewed",
@@ -29,12 +32,14 @@
       "values": []
     },
     "effective_date": {
-      "review_status": "unreviewed",
-      "values": []
+      "review_status": "not_stated",
+      "values": [],
+      "note": "AI draft; human review pending. No explicit actual validity start of this source document. Event, comment, revision and deployment dates are excluded."
     },
     "expiration_date": {
-      "review_status": "unreviewed",
-      "values": []
+      "review_status": "not_stated",
+      "values": [],
+      "note": "AI draft; human review pending. No explicit validity end of this source document. Retention periods, deadlines and token TTLs are not document expiration dates."
     },
     "target_effective_date": {
       "review_status": "unreviewed",
@@ -45,24 +50,128 @@
       "values": []
     },
     "organization_name": {
-      "review_status": "unreviewed",
-      "values": []
+      "review_status": "present",
+      "values": [
+        {
+          "raw_value": "ClearEdge Health",
+          "subject": "dsid_d93aed75845e4a0b8126a80d8a7a5a41",
+          "origin": "text",
+          "assertion_status": "stated",
+          "evidence": [
+            {
+              "start": 87,
+              "end": 103,
+              "text": "ClearEdge Health"
+            },
+            {
+              "start": 406,
+              "end": 422,
+              "text": "ClearEdge Health"
+            }
+          ]
+        },
+        {
+          "raw_value": "ClearEdge",
+          "subject": "dsid_d93aed75845e4a0b8126a80d8a7a5a41",
+          "origin": "text",
+          "assertion_status": "stated",
+          "evidence": [
+            {
+              "start": 906,
+              "end": 915,
+              "text": "ClearEdge"
+            },
+            {
+              "start": 1429,
+              "end": 1438,
+              "text": "ClearEdge"
+            },
+            {
+              "start": 1825,
+              "end": 1834,
+              "text": "ClearEdge"
+            },
+            {
+              "start": 2006,
+              "end": 2015,
+              "text": "ClearEdge"
+            },
+            {
+              "start": 2123,
+              "end": 2132,
+              "text": "ClearEdge"
+            },
+            {
+              "start": 3254,
+              "end": 3263,
+              "text": "ClearEdge"
+            },
+            {
+              "start": 4069,
+              "end": 4078,
+              "text": "ClearEdge"
+            },
+            {
+              "start": 4274,
+              "end": 4283,
+              "text": "ClearEdge"
+            },
+            {
+              "start": 5085,
+              "end": 5094,
+              "text": "ClearEdge"
+            }
+          ],
+          "note": "Short form of ClearEdge Health."
+        },
+        {
+          "raw_value": "Redwood",
+          "subject": "dsid_d93aed75845e4a0b8126a80d8a7a5a41",
+          "origin": "text",
+          "assertion_status": "stated",
+          "evidence": [
+            {
+              "start": 2075,
+              "end": 2082,
+              "text": "Redwood"
+            }
+          ]
+        }
+      ],
+      "note": "AI draft; human review pending. All explicitly supported values and relevant mentions in this field are included."
     },
     "person_name": {
       "review_status": "unreviewed",
       "values": []
     },
     "customer_name": {
-      "review_status": "unreviewed",
-      "values": []
+      "review_status": "present",
+      "values": [
+        {
+          "raw_value": "ClearEdge Health",
+          "subject": "dsid_d93aed75845e4a0b8126a80d8a7a5a41",
+          "origin": "text",
+          "assertion_status": "stated",
+          "evidence": [
+            {
+              "start": 406,
+              "end": 422,
+              "text": "ClearEdge Health"
+            }
+          ],
+          "role": "customer"
+        }
+      ],
+      "note": "AI draft; human review pending. All explicitly supported values and relevant mentions in this field are included."
     },
     "supplier_name": {
       "review_status": "unreviewed",
       "values": []
     },
     "product_name": {
-      "review_status": "unreviewed",
-      "values": []
+      "review_status": "ambiguous",
+      "values": [],
+      "note": "AI draft; human review pending. Redwood Pilot Seats is an illustrative invoice SKU/description. Whether a seat SKU without a separately identified software product counts as product_name needs adjudication; Invoice XML Standard v3 is a document/schema standard, not a software product."
     },
     "service_name": {
       "review_status": "unreviewed",
@@ -89,8 +198,24 @@
       "values": []
     },
     "supersedes_reference": {
-      "review_status": "unreviewed",
-      "values": []
+      "review_status": "present",
+      "values": [
+        {
+          "raw_value": "June 2027 email thread",
+          "subject": "dsid_d93aed75845e4a0b8126a80d8a7a5a41",
+          "origin": "text",
+          "assertion_status": "stated",
+          "evidence": [
+            {
+              "start": 295,
+              "end": 317,
+              "text": "June 2027 email thread"
+            }
+          ],
+          "target": "June 2027 email thread"
+        }
+      ],
+      "note": "AI draft; human review pending. The source explicitly supersedes the earlier guidance in the named email thread; the literal target reference is preserved without inferring its doc_id."
     },
     "amends_reference": {
       "review_status": "unreviewed",
