@@ -33,15 +33,37 @@
       "text": "texte/dsid_2fda4174a0324c149fe70b1ee84e1fc8.txt"
     }
   ],
-  "muss": [],
-  "darf_nicht": [],
+  "muss": [
+    "dsid_6bd66c03cd3242a99006b44429dd0a8e",
+    "dsid_2fda4174a0324c149fe70b1ee84e1fc8"
+  ],
+  "darf_nicht": [
+    {
+      "doc_id": "dsid_eeee39ab83c74198ad99723e191a3cb2",
+      "grund": "fachlich"
+    },
+    {
+      "doc_id": "dsid_a60079f9a20346fca2171df79df0d5ec",
+      "grund": "fachlich"
+    },
+    {
+      "doc_id": "dsid_1877cec995754e128dcb90c9786dfe27",
+      "grund": "fachlich"
+    },
+    {
+      "doc_id": "dsid_f3a80ad006f541e5a782aa529242b645",
+      "grund": "fachlich"
+    }
+  ],
   "referenzdatum": null,
   "erwartete_antwort": {
-    "kernfakt": "",
-    "ausgeschlossener_wert": ""
+    "kernfakt": "Applied: more proxy deployment replicas with a sequential restart of a subset of proxy pods to redistribute ephemeral ports, and net.ipv4.ip_local_port_range widened from 32768-60999 to 10240-65535 on the most impacted proxy nodes via a DaemonSet. RCA artifacts per the connection-entropy playbook: trace sampling 25% on the impacted route for 2 hours, 90s tcpdump/pcap on the affected proxy uploaded to incident storage, metrics window 30m before/during/2h after, list of impacted tenants with exact error counts and timestamps.",
+    "ausgeschlossener_wert": "FD ulimits/epoll/backlog or 'too many open files' fixes; applied tcp_tw_reuse, tcp_fin_timeout, tcp_tw_limit or tcp_max_syn_backlog changes; DNS failover/route dampening or NVML watchdog recovery; us-west-2 embedding-sweep connection leak; VPC E2E harness/synthetic probe artifacts."
   },
-  "begruendung": "",
-  "review_status": "unreviewed",
-  "reviewer": [],
-  "review_datum": null
+  "begruendung": "Both documents are required. The Jira ticket (AcmeAI dedicated, us-east-1, 2026-03-12) gives the applied mitigations under 'Workaround implemented (temporary)': 'increased proxy deployment replica count and restarted a subset of proxy pods sequentially to return to normal ephemeral-port distribution' and 'Applied temporary ip_local_port_range widening to 10240-65535 on the most impacted proxy nodes via a DaemonSet'; 'Investigation notes' give the default 'net.ipv4.ip_local_port_range defaulted to 32768-60999'. The playbook 'Ingress proxy connection entropy' gives the RCA artifacts: '4) Preserve for RCA (ongoing) - Increase trace sampling rate to 25% for the impacted route for the next 2 hours. - Capture tcpdump (90s) on affected proxy ... and upload to incident artifact storage.' and 'Appendix B — incident capture checklist': pcap (90s), traces 25% for 2 hours, 'metrics window: 30m before, during, 2h after incident', 'list of tenants with exact error counts and timestamps'. The playbook's own sysctl hotfix (tcp_tw_reuse, tcp_tw_limit, tcp_max_syn_backlog) is general guidance and not what was applied in this incident; answer_facts exclude it as applied mitigation. Darf-nicht (fachlich), found in the corpus for the excluded answers: dsid_eeee (edge socket exhaustion, cascading 5xx for NovaHealth from 2026-03-10, also retrieved by BM25), dsid_a600 (5xx spike from cross-region DNS failover and upstream runtime crashes), dsid_1877 (dedicated pool latency during nightly small-stream embedding sweep, connection leak), dsid_f3a8 (VPC e2e test harness and multiregion egress synthetic probes).",
+  "review_status": "present",
+  "reviewer": [
+    "CE"
+  ],
+  "review_datum": "2026-11-04"
 }

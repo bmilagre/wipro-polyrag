@@ -24,15 +24,40 @@
       "text": "texte/dsid_0b0595a6d39247ada6238d8311b587f8.txt"
     }
   ],
-  "muss": [],
-  "darf_nicht": [],
+  "muss": [
+    "dsid_0b0595a6d39247ada6238d8311b587f8"
+  ],
+  "darf_nicht": [
+    {
+      "doc_id": "dsid_379add7db31f46de9f6ad8b544fbfdde",
+      "grund": "fachlich"
+    },
+    {
+      "doc_id": "dsid_cfa5469028bc4e5b8cd30594be3f45a8",
+      "grund": "fachlich"
+    },
+    {
+      "doc_id": "dsid_839ec360ed1644919f8907f771e8e540",
+      "grund": "fachlich"
+    },
+    {
+      "doc_id": "dsid_0355181b7fbd471f8d570bd63ca52b43",
+      "grund": "fachlich"
+    },
+    {
+      "doc_id": "dsid_72e7a2d9944b4868b0e8cf95ba7c7ec8",
+      "grund": "fachlich"
+    }
+  ],
   "referenzdatum": null,
   "erwartete_antwort": {
-    "kernfakt": "",
-    "ausgeschlossener_wert": ""
+    "kernfakt": "Trigger: an edge config change at 01:55 UTC reduced upstream keepalive/TTL from 90s to 10s, increasing connection churn and surfacing an existing streaming-proxy TCP write-stall bug (frozen per-connection buffers), causing 502/504 on streaming and tail latency on non-streaming. Mitigations: rolling restart of the streaming-proxy fleet to clear stuck write buffers, rollback of the edge TTL to 90s, temporary traffic shaping (soft concurrency limit per upstream instance, reject-new-session for overloaded proxies).",
+    "ausgeschlossener_wert": "2026-04-11 scheduler coalescing / acceptor backoff / hedge loop / forced KV-lease refresh; 2026-04-18 session-checkpoint serialization/compression and synchronous session-store writes; March 2026 us-east-1 streaming stall mitigated by disabling NGINX proxy buffering, flush intervals or per-client rate limits; manual model pool scaling or fallback model variant for /v1/generate."
   },
-  "begruendung": "",
-  "review_status": "unreviewed",
-  "reviewer": [],
-  "review_datum": null
+  "begruendung": "The single postmortem 'Streaming write-stall + TTL regression — hosted API outage postmortem (2026-04-25)' covers all facts. 'Root cause analysis': 'Trigger: a separately deployed edge config tweak at 01:55 UTC reduced keepalive/TTL for upstream connections from 90s -> 10s ... This increased connection churn during normal traffic bursts and surfaced the proxy write-stall bug'; 'Primary bug: ... a stalled TCP write (EAGAIN/later drain) could leave per-connection buffers frozen'. 'Impact': 502/504 for streaming sessions and non-streaming p95 latency 600ms -> 3.2s. 'Immediate remediation performed': '02:18 — rolling restart of streaming-proxy processes to clear stuck write buffers', '02:25 — rollback of edge TTL config to previous value (90s)', '02:55 — deploy temporary traffic shaping: soft concurrency limit per upstream instance and reject-new-session policy for overloaded proxies'. Darf-nicht (fachlich), found in the corpus for the excluded incidents: dsid_379a (2026-04-11 stream session recovery pipeline deadtime, coalescing/hedge/KV-lease), dsid_cfa5 (2026-04-18 P0 streaming session serialization bottleneck), dsid_839e (Slack #incidents, us-east-1 streaming stalls in March 2026, disabling NGINX proxy buffering for SSE). The 'watch digest' with manual scaling / fallback model for /v1/generate could not be pinned to one document. Further Darf-nicht (fachlich) from the V1/V2 runs: dsid_0355 (P0 Hosted API keepalive TTL regression, 2028-07-11, with telemetry ingestion lag; same trigger type, different incident) and dsid_72e7 (2026-04-20 streaming backpressure / queue saturation on-call notes).",
+  "review_status": "present",
+  "reviewer": [
+    "CE"
+  ],
+  "review_datum": "2026-11-04"
 }

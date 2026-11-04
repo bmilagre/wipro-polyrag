@@ -23,15 +23,40 @@
       "text": "texte/dsid_1d53445cc74b4d7db325cd585736f87f.txt"
     }
   ],
-  "muss": [],
-  "darf_nicht": [],
+  "muss": [
+    "dsid_1d53445cc74b4d7db325cd585736f87f"
+  ],
+  "darf_nicht": [
+    {
+      "doc_id": "dsid_a5a5fbc9d01a4ca396d77b2a5212e572",
+      "grund": "fachlich"
+    },
+    {
+      "doc_id": "dsid_634d91d52c6e4803881118b9c70a2e11",
+      "grund": "fachlich"
+    },
+    {
+      "doc_id": "dsid_a9d291a78fc749758e972678d5f667e6",
+      "grund": "fachlich"
+    },
+    {
+      "doc_id": "dsid_9efad2bc8aaf46bf8deba60c743a5ab0",
+      "grund": "fachlich"
+    },
+    {
+      "doc_id": "dsid_456e37c950de48b49ec504feff97964e",
+      "grund": "fachlich"
+    }
+  ],
   "referenzdatum": null,
   "erwartete_antwort": {
-    "kernfakt": "",
-    "ausgeschlossener_wert": ""
+    "kernfakt": "Console v4.3.2 frontend regression in the widget editor modal: the post-save handler added in PR 4521 (propagateChanges=true) dispatched 'presets:clear' to the global Redux store after a successful sub-report save, resetting the dashboard filter preset to 'Default (All)'. Hotfix branch hotfix/disable-global-preset-clear scopes post-save events to local editor state, so the save no longer dispatches presets:clear globally.",
+    "ausgeschlossener_wert": "Plan upgrade/migration dropping the saved_filters map; pinned filters cleared via embedded/public share links; panel filter propagation ordering vs SLO card; tracehook project-scope leakage from saved-filter sharing."
   },
-  "begruendung": "",
-  "review_status": "unreviewed",
-  "reviewer": [],
-  "review_datum": null
+  "begruendung": "The single Jira ticket (NimbleDocs, console v4.3.2 rolled 2026-03-10) covers all facts. Comment 2026-03-13 08:18 (Liam O'Connor): 'Observed frontend emits event 'presets:clear' when sub-report save returns 200. Hypothesis: a regression in the editor modal's post-save state handler triggers a global filter reset.' Comment 2026-03-13 14:02 confirms the handler was added in PR 4521. 'investigation_notes': 'event 'presets:clear' is dispatched from report-editor component after successful save', 'aligns exactly with preset state mutation in Redux global store', 'PR 4521 introduced 'propagateChanges=true''. Steps to reproduce end with the preset reset to 'Default (All)'. 'resolution_notes': 'Hotfix branch created that scopes post-save events to local editor state (branch hotfix/disable-global-preset-clear).' Darf-nicht (fachlich), found in the corpus for the excluded answers: dsid_a5a5 (saved dashboard filters removed after customer plan upgrade), dsid_634d (user-pinned filters cleared when opening embedded public share link), dsid_a9d2 (panel filter propagation ordering causes inconsistent SLO counts across dashboard and SLO card), dsid_9efa (saved filter sharing applies org-scoped trace hooks to unintended projects). Further Darf-nicht (fachlich) from the BM25 run: dsid_456e (panel query bindings reset to defaults when two users concurrently toggle pinned filters).",
+  "review_status": "present",
+  "reviewer": [
+    "CE"
+  ],
+  "review_datum": "2026-11-04"
 }

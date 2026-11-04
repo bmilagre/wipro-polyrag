@@ -9,19 +9,33 @@
       "values": []
     },
     "document_type": {
-      "review_status": "ambiguous",
-      "values": [],
-      "note": "AI draft; human review pending. Proposed document_type: pull_request. Supporting text: 'This PR adds the canonical doc to the slo-toolkit repo'. The document-type label vocabulary is not finalized; confirm the label before treating it as gold."
+      "review_status": "present",
+      "values": [
+        {
+          "raw_value": "guideline",
+          "subject": "dsid_b837e1140d1a4c3d8efd2f42d9b6a799",
+          "origin": "classification",
+          "assertion_status": "stated",
+          "evidence": [
+            {
+              "text": "prescriptive remediation workflow",
+              "start": 1487,
+              "end": 1520
+            }
+          ],
+          "note": "Classified from content: the PR carries the canonical version of the classifier/remediation workflow guideline (same type as dsid_981f); the PR wrapper and review conversation do not change the content type. Label from a document-type list still to be defined; source_type is not a document type."
+        }
+      ]
     },
     "document_identifier": {
       "review_status": "not_stated",
       "values": [],
-      "note": "AI draft; human review pending. No explicit self-identifier for this source document; linked tickets and incidents are not automatically its own ID."
+      "note": "SUP-19344 is a referenced support ticket; INC-2026-0316-014 is a sample incident in the appendix. The PR has no number in the text."
     },
     "document_version": {
       "review_status": "not_stated",
       "values": [],
-      "note": "AI draft; human review pending. No explicit version of this source document. Product versions, revision dates and example-instance timestamps are excluded."
+      "note": "'v2' (thresholds, confidence gating, label classifier-v2) is the classifier/scoring version, not the document version; 'shared-burst-v2' is a pool name, 'model-xyz-v1/-v2' are model variants."
     },
     "document_status": {
       "review_status": "unreviewed",
@@ -34,12 +48,11 @@
     "effective_date": {
       "review_status": "not_stated",
       "values": [],
-      "note": "AI draft; human review pending. No explicit actual validity start of this source document. Event, comment, revision and deployment dates are excluded."
+      "note": "2026-03-16 is a change log entry (last_modified_date); 'Once merged' gives no date."
     },
     "expiration_date": {
       "review_status": "not_stated",
-      "values": [],
-      "note": "AI draft; human review pending. No explicit validity end of this source document. Retention periods, deadlines and token TTLs are not document expiration dates."
+      "values": []
     },
     "target_effective_date": {
       "review_status": "unreviewed",
@@ -52,7 +65,7 @@
     "organization_name": {
       "review_status": "not_stated",
       "values": [],
-      "note": "AI draft; human review pending. No explicit organization name in the body; names inferred solely from URLs/domains are excluded."
+      "note": "'redwood' only appears in email domains (pri@, telemetry-team@, incidents@redwood.com), which are contact data, not organization mentions. 'telemetry-team' is a team (department_name); 'slo-toolkit' and 'telemetry-pipeline' are repositories."
     },
     "person_name": {
       "review_status": "unreviewed",
@@ -61,7 +74,7 @@
     "customer_name": {
       "review_status": "not_stated",
       "values": [],
-      "note": "AI draft; human review pending. No explicitly named organization/person with a customer role in this source text."
+      "note": "'tenant-acme' and 'tenant-vela' are tenant IDs in an illustrative sample payload, not named customers."
     },
     "supplier_name": {
       "review_status": "unreviewed",
@@ -69,89 +82,8 @@
     },
     "product_name": {
       "review_status": "present",
+      "note": "'confluence.internal' in runbook URLs is a host name and not counted (only the written-out 'Confluence' is). 'model-xyz-v1/-v2' are placeholder model names; 'rcmd' is an internal CLI.",
       "values": [
-        {
-          "raw_value": "Slack",
-          "subject": "dsid_b837e1140d1a4c3d8efd2f42d9b6a799",
-          "origin": "text",
-          "assertion_status": "stated",
-          "evidence": [
-            {
-              "start": 5745,
-              "end": 5750,
-              "text": "Slack"
-            },
-            {
-              "start": 7839,
-              "end": 7844,
-              "text": "Slack"
-            },
-            {
-              "start": 12562,
-              "end": 12567,
-              "text": "Slack"
-            },
-            {
-              "start": 12692,
-              "end": 12697,
-              "text": "Slack"
-            }
-          ]
-        },
-        {
-          "raw_value": "Jira",
-          "subject": "dsid_b837e1140d1a4c3d8efd2f42d9b6a799",
-          "origin": "text",
-          "assertion_status": "stated",
-          "evidence": [
-            {
-              "start": 5751,
-              "end": 5755,
-              "text": "Jira"
-            },
-            {
-              "start": 8118,
-              "end": 8122,
-              "text": "Jira"
-            }
-          ]
-        },
-        {
-          "raw_value": "Prometheus",
-          "subject": "dsid_b837e1140d1a4c3d8efd2f42d9b6a799",
-          "origin": "text",
-          "assertion_status": "stated",
-          "evidence": [
-            {
-              "start": 6364,
-              "end": 6374,
-              "text": "Prometheus"
-            },
-            {
-              "start": 9408,
-              "end": 9418,
-              "text": "Prometheus"
-            }
-          ]
-        },
-        {
-          "raw_value": "rcmd",
-          "subject": "dsid_b837e1140d1a4c3d8efd2f42d9b6a799",
-          "origin": "text",
-          "assertion_status": "stated",
-          "evidence": [
-            {
-              "start": 7596,
-              "end": 7600,
-              "text": "rcmd"
-            },
-            {
-              "start": 7733,
-              "end": 7737,
-              "text": "rcmd"
-            }
-          ]
-        },
         {
           "raw_value": "Confluence",
           "subject": "dsid_b837e1140d1a4c3d8efd2f42d9b6a799",
@@ -159,24 +91,24 @@
           "assertion_status": "stated",
           "evidence": [
             {
+              "text": "Confluence",
               "start": 42,
-              "end": 52,
-              "text": "Confluence"
+              "end": 52
             },
             {
+              "text": "Confluence",
               "start": 540,
-              "end": 550,
-              "text": "Confluence"
+              "end": 550
             },
             {
+              "text": "Confluence",
               "start": 11723,
-              "end": 11733,
-              "text": "Confluence"
+              "end": 11733
             },
             {
+              "text": "Confluence",
               "start": 11933,
-              "end": 11943,
-              "text": "Confluence"
+              "end": 11943
             }
           ]
         },
@@ -187,27 +119,77 @@
           "assertion_status": "stated",
           "evidence": [
             {
+              "text": "PagerDuty",
               "start": 5349,
-              "end": 5358,
-              "text": "PagerDuty"
+              "end": 5358
             }
           ]
         },
         {
-          "raw_value": "slo-toolkit",
+          "raw_value": "Prometheus",
           "subject": "dsid_b837e1140d1a4c3d8efd2f42d9b6a799",
           "origin": "text",
           "assertion_status": "stated",
           "evidence": [
             {
-              "start": 392,
-              "end": 403,
-              "text": "slo-toolkit"
+              "text": "Prometheus",
+              "start": 6364,
+              "end": 6374
+            },
+            {
+              "text": "Prometheus",
+              "start": 9408,
+              "end": 9418
+            }
+          ]
+        },
+        {
+          "raw_value": "Slack",
+          "subject": "dsid_b837e1140d1a4c3d8efd2f42d9b6a799",
+          "origin": "text",
+          "assertion_status": "stated",
+          "evidence": [
+            {
+              "text": "Slack",
+              "start": 5745,
+              "end": 5750
+            },
+            {
+              "text": "Slack",
+              "start": 7839,
+              "end": 7844
+            },
+            {
+              "text": "Slack",
+              "start": 12562,
+              "end": 12567
+            },
+            {
+              "text": "Slack",
+              "start": 12692,
+              "end": 12697
+            }
+          ]
+        },
+        {
+          "raw_value": "Jira",
+          "subject": "dsid_b837e1140d1a4c3d8efd2f42d9b6a799",
+          "origin": "text",
+          "assertion_status": "stated",
+          "evidence": [
+            {
+              "text": "Jira",
+              "start": 5751,
+              "end": 5755
+            },
+            {
+              "text": "Jira",
+              "start": 8118,
+              "end": 8122
             }
           ]
         }
-      ],
-      "note": "AI draft; human review pending. Explicit tool/platform names are captured; model-xyz-v1/v2 are illustrative placeholders, not identified production models. Classifier-v2/shared-burst-v2 label software behavior/pools, not this document version."
+      ]
     },
     "service_name": {
       "review_status": "unreviewed",
@@ -237,21 +219,26 @@
       "review_status": "present",
       "values": [
         {
-          "raw_value": "Confluence page",
+          "raw_value": "internal Confluence page",
           "subject": "dsid_b837e1140d1a4c3d8efd2f42d9b6a799",
           "origin": "text",
-          "assertion_status": "planned",
+          "assertion_status": "conditional",
+          "target": "internal Confluence page",
           "evidence": [
             {
-              "start": 11723,
-              "end": 11738,
-              "text": "Confluence page"
+              "text": "internal Confluence page",
+              "start": 33,
+              "end": 57
+            },
+            {
+              "text": "update the Confluence page to point at this repo copy as the source of truth",
+              "start": 11712,
+              "end": 11788
             }
           ],
-          "target": "Confluence page"
+          "note": "The repo doc becomes the canonical source of truth once merged; the Confluence page will then point to it. Target resolves to dsid_981f4a0281054f9aaaec7887156eebc4 (identical content with pre-v2 thresholds and the same change log up to 2026-03-01)."
         }
-      ],
-      "note": "AI draft; human review pending. The Rollout section makes the repository documentation the future source of truth once merged. Review approvals alone do not establish that the planned replacement has already happened."
+      ]
     },
     "amends_reference": {
       "review_status": "unreviewed",

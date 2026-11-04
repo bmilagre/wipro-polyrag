@@ -9,19 +9,32 @@
       "values": []
     },
     "document_type": {
-      "review_status": "ambiguous",
-      "values": [],
-      "note": "AI draft; human review pending. Proposed document_type: working_notes. Supporting text: 'NOTE: This is a GTM working plan'. The document-type label vocabulary is not finalized; confirm the label before treating it as gold."
+      "review_status": "present",
+      "values": [
+        {
+          "raw_value": "account_plan",
+          "subject": "dsid_3c3ab5813b264367877e0d02f652ca32",
+          "origin": "classification",
+          "assertion_status": "stated",
+          "evidence": [
+            {
+              "text": "GTM working plan",
+              "start": 2161,
+              "end": 2177
+            }
+          ],
+          "note": "Classified from structure (account snapshot, workload summary, sizing working plan, blockers, next steps with owners and due dates) and 'This is a GTM working plan'. Label from a document-type list still to be defined; source_type google_drive is not a document type."
+        }
+      ]
     },
     "document_identifier": {
       "review_status": "not_stated",
-      "values": [],
-      "note": "AI draft; human review pending. No explicit self-identifier for this source document; linked tickets and incidents are not automatically its own ID."
+      "values": []
     },
     "document_version": {
       "review_status": "not_stated",
       "values": [],
-      "note": "AI draft; human review pending. No explicit version of this source document. Product versions, revision dates and example-instance timestamps are excluded."
+      "note": "'Dedicated sizing v2' is a planned deliverable, not the version of this document."
     },
     "document_status": {
       "review_status": "unreviewed",
@@ -34,12 +47,11 @@
     "effective_date": {
       "review_status": "not_stated",
       "values": [],
-      "note": "AI draft; human review pending. No explicit actual validity start of this source document. Event, comment, revision and deployment dates are excluded."
+      "note": "'as of 2026-03-18' dates the sales posture and blockers (status date), not a validity start; 2026-03-12 dates the sizing follow-up (event)."
     },
     "expiration_date": {
       "review_status": "not_stated",
-      "values": [],
-      "note": "AI draft; human review pending. No explicit validity end of this source document. Retention periods, deadlines and token TTLs are not document expiration dates."
+      "values": []
     },
     "target_effective_date": {
       "review_status": "unreviewed",
@@ -51,6 +63,7 @@
     },
     "organization_name": {
       "review_status": "present",
+      "note": "The domain copperfieldnimbus.com is contact data, not counted; the name is written out.",
       "values": [
         {
           "raw_value": "Copperfield Nimbus Solutions",
@@ -59,9 +72,9 @@
           "assertion_status": "stated",
           "evidence": [
             {
+              "text": "Copperfield Nimbus Solutions",
               "start": 27,
-              "end": 55,
-              "text": "Copperfield Nimbus Solutions"
+              "end": 55
             }
           ]
         },
@@ -72,14 +85,14 @@
           "assertion_status": "stated",
           "evidence": [
             {
+              "text": "Redwood",
               "start": 390,
-              "end": 397,
-              "text": "Redwood"
+              "end": 397
             },
             {
+              "text": "Redwood",
               "start": 5743,
-              "end": 5750,
-              "text": "Redwood"
+              "end": 5750
             }
           ]
         },
@@ -90,11 +103,12 @@
           "assertion_status": "stated",
           "evidence": [
             {
+              "text": "OpenAI",
               "start": 4814,
-              "end": 4820,
-              "text": "OpenAI"
+              "end": 4820
             }
-          ]
+          ],
+          "note": "Named once as a competitor the customer compares against."
         },
         {
           "raw_value": "Anthropic",
@@ -103,14 +117,14 @@
           "assertion_status": "stated",
           "evidence": [
             {
+              "text": "Anthropic",
               "start": 4823,
-              "end": 4832,
-              "text": "Anthropic"
+              "end": 4832
             }
-          ]
+          ],
+          "note": "Named once as a competitor the customer compares against."
         }
-      ],
-      "note": "AI draft; human review pending. All explicitly supported values and relevant mentions in this field are included."
+      ]
     },
     "person_name": {
       "review_status": "unreviewed",
@@ -126,16 +140,15 @@
           "assertion_status": "stated",
           "evidence": [
             {
+              "text": "Copperfield Nimbus Solutions",
               "start": 27,
-              "end": 55,
-              "text": "Copperfield Nimbus Solutions"
+              "end": 55
             }
           ],
-          "note": "The account is explicitly described as Customer throughout the same account snapshot; no paid-contract inference is required.",
-          "role": "customer"
+          "role": "customer",
+          "note": "Named as 'Company:' in the account snapshot; the document refers to this account as 'Customer' throughout ('Customer requirements', 'Customer sensitivity')."
         }
-      ],
-      "note": "AI draft; human review pending. All explicitly supported values and relevant mentions in this field are included."
+      ]
     },
     "supplier_name": {
       "review_status": "unreviewed",
@@ -144,7 +157,7 @@
     "product_name": {
       "review_status": "ambiguous",
       "values": [],
-      "note": "AI draft; human review pending. Hosted API and Dedicated are deployment offerings, not identified base model names; model classes, protocols (SAML/SCIM) and vendor names are not automatically software product labels. Confirm offering-label scope."
+      "note": "\"Hosted API\" and \"Dedicated\" are capitalized Redwood offerings (trial, procurement, sizing), but may denote deployment modes/tiers (service) rather than products. SOC 2, SAML, SCIM and KMS are standards/protocols, not counted."
     },
     "service_name": {
       "review_status": "unreviewed",
@@ -173,7 +186,7 @@
     "supersedes_reference": {
       "review_status": "not_stated",
       "values": [],
-      "note": "AI draft; human review pending. No explicit replacement of an identifiable source document. Merely linking a record or renaming software/roles is insufficient."
+      "note": "'Updates vs earlier assumptions' and 'latest projection' update values but name no superseded document."
     },
     "amends_reference": {
       "review_status": "unreviewed",

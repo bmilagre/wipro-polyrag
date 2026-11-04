@@ -26,15 +26,48 @@
       "text": "texte/dsid_7fd136dd100c4c9cbbe1958c94c26152.txt"
     }
   ],
-  "muss": [],
-  "darf_nicht": [],
+  "muss": [
+    "dsid_7fd136dd100c4c9cbbe1958c94c26152"
+  ],
+  "darf_nicht": [
+    {
+      "doc_id": "dsid_dd7b8a7e3603476b8e4bfb3bab6de5e3",
+      "grund": "fachlich"
+    },
+    {
+      "doc_id": "dsid_64643f2e06d94735bef840ca95cbfc44",
+      "grund": "fachlich"
+    },
+    {
+      "doc_id": "dsid_6505e42a9cc54b4abaa7ec95a56bba05",
+      "grund": "fachlich"
+    },
+    {
+      "doc_id": "dsid_95737b62300f4a43b056dde80f23b316",
+      "grund": "fachlich"
+    },
+    {
+      "doc_id": "dsid_0c7fcc82f12b439ba0fca16e132fd803",
+      "grund": "fachlich"
+    },
+    {
+      "doc_id": "dsid_1572255f25394d7ebb868baae4f7ad68",
+      "grund": "fachlich"
+    },
+    {
+      "doc_id": "dsid_5bfed526d8144b0d8adfdd0bb5dd5419",
+      "grund": "fachlich"
+    }
+  ],
   "referenzdatum": null,
   "erwartete_antwort": {
-    "kernfakt": "",
-    "ausgeschlossener_wert": ""
+    "kernfakt": "The us-east edge canary (PR 4872) rewrote the Set-Cookie Domain to '.redwood.ai'; long-poll clients kept sending the old host-scoped cookie, session-manager validated it as mismatched and treated the session as unauthenticated for pin reconciliation, dropped the pinned routing key (pin_eviction_reason=COOKIE_DOMAIN_MISMATCH) and the router chose the fallback model. Mitigations: cookie-domain rewrite rolled back/disabled for the us-east canary cohort; customer told to force a session refresh via POST /v1/sessions/refresh.",
+    "ausgeschlossener_wert": "BrightLearn affinity cookie dropped by header rewrite with legacy and new cookies; AcmePayments deferred pin-commit race; NarrativeAI backpressure commit delays; NimbleHealth pool migration / edge-cache TTL / reconciler max_batch_delay; NovaChat prewarm backfill and header x-redwood-disable-prewarm-backfill."
   },
-  "begruendung": "",
-  "review_status": "unreviewed",
-  "reviewer": [],
-  "review_datum": null
+  "begruendung": "The single Jira ticket (BrightChat, us-east, canary PR 4872 from 2026-03-12) covers all facts. 'Observed behavior': 'cookie-domain rewrite set to \".redwood.ai\" ... For long-poll clients that reuse the original host-bound cookie, the session-manager validated the cookie as mismatched and treated the session as unauthenticated for pin reconciliation, causing the pinned routing key to be dropped and the request to be evaluated for fallback path.' Logs: 'Set-Cookie: session=...; Domain=.redwood.ai' and 'pin_eviction_reason=COOKIE_DOMAIN_MISMATCH and decision=FALLBACK'. Mitigations: 'Workaround: For affected tenants, toggle canary off for edge cookie rewrite or instruct client to force a session refresh (POST /v1/sessions/refresh)'; comment 2026-03-12 05:05 'Rolled back cookie-domain rewrite for the canary cohort'; 'resolution': 'canary cookie-domain rewrite rolled back for us-east cohort; advised customer to refresh sessions'. Darf-nicht (fachlich), found in the corpus for the named customer scenarios: dsid_dd7b (BrightLearn, edge cookie scope clash, also retrieved by BM25), dsid_6464 (AcmePayments, deferred pin commitment during canary cutover), dsid_6505 (NarrativeAI, delayed session affinity during backpressure burst), dsid_9573 (NimbleHealth, tenant migration between Dedicated pools, delayed pin reconciliation), dsid_0c7f (NovaChat, pinned session transferred to standby during preemptive canary backfill). Further Darf-nicht (fachlich) from the V1/BM25/V2 runs, other cookie changes during a canary that broke model pins: dsid_1572 (ClarionDocs, tenant cookie-domain leakage to parent zone, cross-tenant session bounce) and dsid_5bfe (Veridian Health, ephemeral auth cookie rotation evicts model pin).",
+  "review_status": "present",
+  "reviewer": [
+    "CE"
+  ],
+  "review_datum": "2026-11-04"
 }

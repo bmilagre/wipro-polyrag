@@ -9,19 +9,31 @@
       "values": []
     },
     "document_type": {
-      "review_status": "ambiguous",
-      "values": [],
-      "note": "AI draft; human review pending. Proposed document_type: technical_guide. Supporting text: 'This page consolidates Redwood Inference prompt heuristics'. The document-type label vocabulary is not finalized; confirm the label before treating it as gold."
+      "review_status": "present",
+      "values": [
+        {
+          "raw_value": "guideline",
+          "subject": "dsid_a2bf755670ad44e09b42c11e9d73e5d3",
+          "origin": "classification",
+          "assertion_status": "stated",
+          "evidence": [
+            {
+              "text": "Current recommendations",
+              "start": 774,
+              "end": 797
+            }
+          ],
+          "note": "Classified from structure (current recommendations, standard templates, operational checklist) and the self-description as broadly reusable, not a personal scratchpad. Label from a document-type list still to be defined; source_type confluence is not a document type."
+        }
+      ]
     },
     "document_identifier": {
       "review_status": "not_stated",
-      "values": [],
-      "note": "AI draft; human review pending. No explicit self-identifier for this source document; linked tickets and incidents are not automatically its own ID."
+      "values": []
     },
     "document_version": {
       "review_status": "not_stated",
-      "values": [],
-      "note": "AI draft; human review pending. No explicit version of this source document. Product versions, revision dates and example-instance timestamps are excluded."
+      "values": []
     },
     "document_status": {
       "review_status": "unreviewed",
@@ -34,12 +46,11 @@
     "effective_date": {
       "review_status": "not_stated",
       "values": [],
-      "note": "AI draft; human review pending. No explicit actual validity start of this source document. Event, comment, revision and deployment dates are excluded."
+      "note": "2026-03-12 and 2026-02-25 are change log entries (last_modified_date), not a stated validity start; 'Finding (2026-03)' dates experiment results."
     },
     "expiration_date": {
       "review_status": "not_stated",
-      "values": [],
-      "note": "AI draft; human review pending. No explicit validity end of this source document. Retention periods, deadlines and token TTLs are not document expiration dates."
+      "values": []
     },
     "target_effective_date": {
       "review_status": "unreviewed",
@@ -59,14 +70,13 @@
           "assertion_status": "stated",
           "evidence": [
             {
+              "text": "Redwood Inference",
               "start": 36,
-              "end": 53,
-              "text": "Redwood Inference"
+              "end": 53
             }
           ]
         }
-      ],
-      "note": "AI draft; human review pending. All explicitly supported values and relevant mentions in this field are included."
+      ]
     },
     "person_name": {
       "review_status": "unreviewed",
@@ -74,17 +84,15 @@
     },
     "customer_name": {
       "review_status": "not_stated",
-      "values": [],
-      "note": "AI draft; human review pending. No explicitly named organization/person with a customer role in this source text."
+      "values": []
     },
     "supplier_name": {
       "review_status": "unreviewed",
       "values": []
     },
     "product_name": {
-      "review_status": "ambiguous",
-      "values": [],
-      "note": "AI draft; human review pending. Only illustrative AA batteries (Model X) appear as a possible named product, within a prompt example. The scope for placeholder/example products is not defined; no real model/platform product is otherwise named."
+      "review_status": "not_stated",
+      "values": []
     },
     "service_name": {
       "review_status": "unreviewed",
@@ -113,7 +121,7 @@
     "supersedes_reference": {
       "review_status": "not_stated",
       "values": [],
-      "note": "AI draft; human review pending. No explicit replacement of an identifiable source document. Merely linking a record or renaming software/roles is insufficient."
+      "note": "'updated from earlier N=20 scratch runs' and 'previously ~89%' update results but do not explicitly name a superseded document."
     },
     "amends_reference": {
       "review_status": "unreviewed",

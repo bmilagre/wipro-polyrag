@@ -26,15 +26,22 @@
       "text": "texte/dsid_3c3ab5813b264367877e0d02f652ca32.txt"
     }
   ],
-  "muss": [],
-  "darf_nicht": [],
-  "referenzdatum": null,
+  "muss": [
+    "dsid_3c3ab5813b264367877e0d02f652ca32"
+  ],
+  "darf_nicht": [
+    {
+      "doc_id": "dsid_8ca703d991844bd195b4b8fdc16040fd",
+      "grund": "zeitlich"
+    }
+  ],
+  "referenzdatum": "2026-03-18",
   "erwartete_antwort": {
-    "kernfakt": "",
-    "ausgeschlossener_wert": ""
+    "kernfakt": "Latest projection (2026-03-12 sizing follow-up): baseline 60 QPS, 6-month growth 140 QPS, peak 260 QPS, ~150 concurrent chat sessions at peak",
+    "ausgeschlossener_wert": "50/120/220 QPS and 120 concurrent sessions as the current values"
   },
-  "begruendung": "",
-  "review_status": "unreviewed",
-  "reviewer": [],
-  "review_datum": null
+  "begruendung": "The HubSpot record lists 'Sizing inputs from customer workshop': baseline 50 QPS, growth to 120 QPS within 6 months, peak 220 QPS, 120 concurrent sessions at peak; its latest timeline entry is 2026-03-01 and the workshop is dated 2026-02-18. The Drive working doc states 'Traffic shape (latest projection from 2026-03-12 sizing follow-up)': baseline 60 QPS, growth 140 QPS, peak 260 QPS, ~150 concurrent chat sessions; its timeline records '2026-03-12 to 2026-03-18 - Updated sizing inputs' after the 2026-02-18 workshop, and the next steps plan 'sizing v2 … incorporating 60/140/260 QPS + 150 concurrent sessions'. The note 'final sizing pending' refers to the sizing plan (tiers), not to the traffic projection asked for. The Drive doc does not repeat the earlier QPS values; answer fact 5 is optional ('If earlier numbers are mentioned'), so HubSpot stays Darf-nicht (zeitlich). Fixed test reference date 2026-03-18 is the last documented status date ('as of 2026-03-18') and is after the updated projection; the due dates from 2026-03-19 onward are planned, not documented events.",
+  "review_status": "present",
+  "reviewer": ["CE"],
+  "review_datum": "2026-11-03"
 }

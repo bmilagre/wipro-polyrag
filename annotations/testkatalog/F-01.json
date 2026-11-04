@@ -30,15 +30,25 @@
       "text": "texte/dsid_865449ae95b044768f33773263bfeaad.txt"
     }
   ],
-  "muss": [],
-  "darf_nicht": [],
+  "muss": [
+    "dsid_d844cc30147b49c69ea5275b4993b571",
+    "dsid_865449ae95b044768f33773263bfeaad"
+  ],
+  "darf_nicht": [
+    {
+      "doc_id": "dsid_6a72ddac6c5144609908ecbd7476d1db",
+      "grund": "fachlich"
+    }
+  ],
   "referenzdatum": null,
   "erwartete_antwort": {
-    "kernfakt": "",
-    "ausgeschlossener_wert": ""
+    "kernfakt": "The flip/rollback oscillation was caused by noisy/false-positive reachability signals (including a premature 'recovery' signal) combined with too permissive hold-down/anti-flap and rollback guardrails; the streaming redirect reconnect fix is tracked in ENG-2422, target production ship behind a flag by 2026-02-07.",
+    "ausgeschlossener_wert": "ENG-2426 (action-item tracker) or 2026-02-28 (postmortem CPA 7 'Streaming reconnect hardening') as the streaming fix ticket/date; SUP-25310 (support macro); the eu-west-1 SSE mid-response drop incident or the 2025-02-19 us-east-1 -> us-west-2 incident."
   },
-  "begruendung": "",
-  "review_status": "unreviewed",
-  "reviewer": [],
-  "review_datum": null
+  "begruendung": "Both documents are required. The postmortem gives the cause: 'Root cause' names policy oscillation (flip/rollback) triggered by noisy reachability signals with insufficient guardrails; 'Key technical drivers' state 'Reachability probes produced false positives' and 'Hold-down and anti-flap timers were too permissive', and the timeline at 17:06 shows a reachability signal interpreted as recovery that triggered rollback too early. The game day results give the follow-up: 'Fix streaming reconnect on region redirect', Tracking ENG-2422, 'ship to production behind flag by 2026-02-07'; Issue #2 confirms the premature 'recovery' classification. The postmortem alone would mislead on the second part: its CPA 7 'Streaming reconnect hardening' has target 2026-02-28 and its action items are tracked in ENG-2426, which are the excluded values. The two documents differ in detail (timeline times; the game day report says anti-flap guardrails prevented repeated flips and records only one partial rollback), but the benchmark answer combines the postmortem's cause with the game day ticket, so both are Muss. Darf-nicht (fachlich): the Slack #incidents thread dsid_6a72 (retrieved in V1) covers a different event, SSE streams dropping mid-response in eu-west-1 with fallback to us-east-1. Related documents on the same event (leadership email dsid_5454, SUP-25322 dsid_730a, streaming reconnect issue dsid_d868) are neither required nor excluded.",
+  "review_status": "present",
+  "reviewer": [
+    "CE"
+  ],
+  "review_datum": "2026-11-04"
 }

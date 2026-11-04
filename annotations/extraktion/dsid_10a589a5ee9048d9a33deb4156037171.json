@@ -9,19 +9,32 @@
       "values": []
     },
     "document_type": {
-      "review_status": "ambiguous",
-      "values": [],
-      "note": "AI draft; human review pending. Proposed document_type: operations_guide. Supporting text: 'This page defines the supported backup/restore workflow'. The document-type label vocabulary is not finalized; confirm the label before treating it as gold."
+      "review_status": "present",
+      "values": [
+        {
+          "raw_value": "guideline",
+          "subject": "dsid_10a589a5ee9048d9a33deb4156037171",
+          "origin": "classification",
+          "assertion_status": "stated",
+          "evidence": [
+            {
+              "text": "Recommended patterns",
+              "start": 5913,
+              "end": 5933
+            }
+          ],
+          "note": "Classified from content: recommendations throughout ('Recommended patterns', 'Recommended controls', 'prefer', 'Best practice'), no MUST requirements or change control (unlike standard). Label from a document-type list still to be defined; source_type confluence is not a document type."
+        }
+      ]
     },
     "document_identifier": {
       "review_status": "not_stated",
-      "values": [],
-      "note": "AI draft; human review pending. No explicit self-identifier for this source document; linked tickets and incidents are not automatically its own ID."
+      "values": []
     },
     "document_version": {
       "review_status": "not_stated",
       "values": [],
-      "note": "AI draft; human review pending. No explicit version of this source document. Product versions, revision dates and example-instance timestamps are excluded."
+      "note": "'Private Toolkit v1.8+' is a product version; 'format version' refers to the backup format."
     },
     "document_status": {
       "review_status": "unreviewed",
@@ -34,12 +47,11 @@
     "effective_date": {
       "review_status": "not_stated",
       "values": [],
-      "note": "AI draft; human review pending. No explicit actual validity start of this source document. Event, comment, revision and deployment dates are excluded."
+      "note": "Change log dates are last_modified_date (2026-03-10, 2025-06-18) and issue_date ('Initial publication' 2025-02-25), not a stated validity start."
     },
     "expiration_date": {
       "review_status": "not_stated",
-      "values": [],
-      "note": "AI draft; human review pending. No explicit validity end of this source document. Retention periods, deadlines and token TTLs are not document expiration dates."
+      "values": []
     },
     "target_effective_date": {
       "review_status": "unreviewed",
@@ -51,6 +63,7 @@
     },
     "organization_name": {
       "review_status": "present",
+      "note": "'Redwood' inside the product name 'Redwood Private' (3x) is not counted as an organization mention.",
       "values": [
         {
           "raw_value": "Redwood",
@@ -59,111 +72,112 @@
           "assertion_status": "stated",
           "evidence": [
             {
+              "text": "Redwood",
               "start": 436,
-              "end": 443,
-              "text": "Redwood"
+              "end": 443
             },
             {
+              "text": "Redwood",
               "start": 697,
-              "end": 704,
-              "text": "Redwood"
+              "end": 704
             },
             {
+              "text": "Redwood",
               "start": 857,
-              "end": 864,
-              "text": "Redwood"
+              "end": 864
             },
             {
+              "text": "Redwood",
               "start": 904,
-              "end": 911,
-              "text": "Redwood"
+              "end": 911
             },
             {
+              "text": "Redwood",
               "start": 1008,
-              "end": 1015,
-              "text": "Redwood"
+              "end": 1015
             },
             {
+              "text": "Redwood",
               "start": 1060,
-              "end": 1067,
-              "text": "Redwood"
+              "end": 1067
             },
             {
+              "text": "Redwood",
               "start": 1082,
-              "end": 1089,
-              "text": "Redwood"
+              "end": 1089
             },
             {
+              "text": "Redwood",
               "start": 1099,
-              "end": 1106,
-              "text": "Redwood"
+              "end": 1106
             },
             {
+              "text": "Redwood",
               "start": 1189,
-              "end": 1196,
-              "text": "Redwood"
+              "end": 1196
             },
             {
+              "text": "Redwood",
               "start": 1567,
-              "end": 1574,
-              "text": "Redwood"
+              "end": 1574
             },
             {
+              "text": "Redwood",
               "start": 1735,
-              "end": 1742,
-              "text": "Redwood"
+              "end": 1742
             },
             {
+              "text": "Redwood",
               "start": 1764,
-              "end": 1771,
-              "text": "Redwood"
+              "end": 1771
             },
             {
+              "text": "Redwood",
               "start": 1793,
-              "end": 1800,
-              "text": "Redwood"
+              "end": 1800
             },
             {
+              "text": "Redwood",
               "start": 1920,
-              "end": 1927,
-              "text": "Redwood"
+              "end": 1927
             },
             {
+              "text": "Redwood",
               "start": 2053,
-              "end": 2060,
-              "text": "Redwood"
+              "end": 2060
             },
             {
+              "text": "Redwood",
               "start": 5116,
-              "end": 5123,
-              "text": "Redwood"
+              "end": 5123
             },
             {
+              "text": "Redwood",
               "start": 6198,
-              "end": 6205,
-              "text": "Redwood"
+              "end": 6205
             },
             {
+              "text": "Redwood",
               "start": 6973,
-              "end": 6980,
-              "text": "Redwood"
+              "end": 6980
             },
             {
+              "text": "Redwood",
               "start": 9130,
-              "end": 9137,
-              "text": "Redwood"
+              "end": 9137
             },
             {
+              "text": "Redwood",
               "start": 9150,
-              "end": 9157,
-              "text": "Redwood"
+              "end": 9157
             },
             {
+              "text": "Redwood",
               "start": 10890,
-              "end": 10897,
-              "text": "Redwood"
+              "end": 10897
             }
-          ]
+          ],
+          "note": "Includes vendor-attributive uses ('Redwood control plane', 'Redwood-supported', 'Redwood-managed')."
         },
         {
           "raw_value": "Thales",
@@ -172,11 +186,12 @@
           "assertion_status": "stated",
           "evidence": [
             {
+              "text": "Thales",
               "start": 3329,
-              "end": 3335,
-              "text": "Thales"
+              "end": 3335
             }
-          ]
+          ],
+          "note": "HSM vendor ('commonly used for Thales/Entrust setups')."
         },
         {
           "raw_value": "Entrust",
@@ -185,14 +200,14 @@
           "assertion_status": "stated",
           "evidence": [
             {
+              "text": "Entrust",
               "start": 3336,
-              "end": 3343,
-              "text": "Entrust"
+              "end": 3343
             }
-          ]
+          ],
+          "note": "HSM vendor ('commonly used for Thales/Entrust setups')."
         }
-      ],
-      "note": "AI draft; human review pending. All explicitly supported values and relevant mentions in this field are included."
+      ]
     },
     "person_name": {
       "review_status": "unreviewed",
@@ -201,7 +216,7 @@
     "customer_name": {
       "review_status": "not_stated",
       "values": [],
-      "note": "AI draft; human review pending. No explicitly named organization/person with a customer role in this source text."
+      "note": "Only generic 'regulated customers (e.g., healthcare)'; no customer is named."
     },
     "supplier_name": {
       "review_status": "unreviewed",
@@ -209,6 +224,7 @@
     },
     "product_name": {
       "review_status": "present",
+      "note": "PKCS#11 (standard), JSONL/Parquet (formats), NFS/S3-compatible (protocols/storage types), SIEM, KMS and HSM (generic categories) are not counted.",
       "values": [
         {
           "raw_value": "Redwood Private",
@@ -217,123 +233,19 @@
           "assertion_status": "stated",
           "evidence": [
             {
+              "text": "Redwood Private",
               "start": 113,
-              "end": 128,
-              "text": "Redwood Private"
+              "end": 128
             },
             {
+              "text": "Redwood Private",
               "start": 734,
-              "end": 749,
-              "text": "Redwood Private"
+              "end": 749
             },
             {
+              "text": "Redwood Private",
               "start": 7826,
-              "end": 7841,
-              "text": "Redwood Private"
-            }
-          ]
-        },
-        {
-          "raw_value": "Kubernetes",
-          "subject": "dsid_10a589a5ee9048d9a33deb4156037171",
-          "origin": "text",
-          "assertion_status": "stated",
-          "evidence": [
-            {
-              "start": 387,
-              "end": 397,
-              "text": "Kubernetes"
-            },
-            {
-              "start": 1217,
-              "end": 1227,
-              "text": "Kubernetes"
-            },
-            {
-              "start": 1320,
-              "end": 1330,
-              "text": "Kubernetes"
-            },
-            {
-              "start": 1658,
-              "end": 1668,
-              "text": "Kubernetes"
-            },
-            {
-              "start": 1844,
-              "end": 1854,
-              "text": "Kubernetes"
-            },
-            {
-              "start": 4769,
-              "end": 4779,
-              "text": "Kubernetes"
-            },
-            {
-              "start": 4975,
-              "end": 4985,
-              "text": "Kubernetes"
-            },
-            {
-              "start": 5341,
-              "end": 5351,
-              "text": "Kubernetes"
-            },
-            {
-              "start": 10857,
-              "end": 10867,
-              "text": "Kubernetes"
-            }
-          ]
-        },
-        {
-          "raw_value": "etcd",
-          "subject": "dsid_10a589a5ee9048d9a33deb4156037171",
-          "origin": "text",
-          "assertion_status": "stated",
-          "evidence": [
-            {
-              "start": 398,
-              "end": 402,
-              "text": "etcd"
-            },
-            {
-              "start": 1276,
-              "end": 1280,
-              "text": "etcd"
-            },
-            {
-              "start": 1551,
-              "end": 1555,
-              "text": "etcd"
-            },
-            {
-              "start": 1694,
-              "end": 1698,
-              "text": "etcd"
-            },
-            {
-              "start": 1886,
-              "end": 1890,
-              "text": "etcd"
-            },
-            {
-              "start": 10868,
-              "end": 10872,
-              "text": "etcd"
-            }
-          ]
-        },
-        {
-          "raw_value": "Helm",
-          "subject": "dsid_10a589a5ee9048d9a33deb4156037171",
-          "origin": "text",
-          "assertion_status": "stated",
-          "evidence": [
-            {
-              "start": 1024,
-              "end": 1028,
-              "text": "Helm"
+              "end": 7841
             }
           ]
         },
@@ -344,14 +256,14 @@
           "assertion_status": "stated",
           "evidence": [
             {
+              "text": "Private Toolkit",
               "start": 2504,
-              "end": 2519,
-              "text": "Private Toolkit"
+              "end": 2519
             },
             {
+              "text": "Private Toolkit",
               "start": 5236,
-              "end": 5251,
-              "text": "Private Toolkit"
+              "end": 5251
             }
           ]
         },
@@ -362,9 +274,9 @@
           "assertion_status": "stated",
           "evidence": [
             {
+              "text": "Sigstore",
               "start": 2558,
-              "end": 2566,
-              "text": "Sigstore"
+              "end": 2566
             }
           ]
         },
@@ -375,14 +287,14 @@
           "assertion_status": "stated",
           "evidence": [
             {
+              "text": "cosign",
               "start": 2567,
-              "end": 2573,
-              "text": "cosign"
+              "end": 2573
             },
             {
+              "text": "cosign",
               "start": 11287,
-              "end": 11293,
-              "text": "cosign"
+              "end": 11293
             }
           ]
         },
@@ -393,9 +305,113 @@
           "assertion_status": "stated",
           "evidence": [
             {
+              "text": "GPG",
               "start": 2628,
-              "end": 2631,
-              "text": "GPG"
+              "end": 2631
+            }
+          ]
+        },
+        {
+          "raw_value": "Kubernetes",
+          "subject": "dsid_10a589a5ee9048d9a33deb4156037171",
+          "origin": "text",
+          "assertion_status": "stated",
+          "evidence": [
+            {
+              "text": "Kubernetes",
+              "start": 387,
+              "end": 397
+            },
+            {
+              "text": "Kubernetes",
+              "start": 1217,
+              "end": 1227
+            },
+            {
+              "text": "Kubernetes",
+              "start": 1320,
+              "end": 1330
+            },
+            {
+              "text": "Kubernetes",
+              "start": 1658,
+              "end": 1668
+            },
+            {
+              "text": "Kubernetes",
+              "start": 1844,
+              "end": 1854
+            },
+            {
+              "text": "Kubernetes",
+              "start": 4769,
+              "end": 4779
+            },
+            {
+              "text": "Kubernetes",
+              "start": 4975,
+              "end": 4985
+            },
+            {
+              "text": "Kubernetes",
+              "start": 5341,
+              "end": 5351
+            },
+            {
+              "text": "Kubernetes",
+              "start": 10857,
+              "end": 10867
+            }
+          ]
+        },
+        {
+          "raw_value": "etcd",
+          "subject": "dsid_10a589a5ee9048d9a33deb4156037171",
+          "origin": "text",
+          "assertion_status": "stated",
+          "evidence": [
+            {
+              "text": "etcd",
+              "start": 398,
+              "end": 402
+            },
+            {
+              "text": "etcd",
+              "start": 1276,
+              "end": 1280
+            },
+            {
+              "text": "etcd",
+              "start": 1551,
+              "end": 1555
+            },
+            {
+              "text": "etcd",
+              "start": 1694,
+              "end": 1698
+            },
+            {
+              "text": "etcd",
+              "start": 1886,
+              "end": 1890
+            },
+            {
+              "text": "etcd",
+              "start": 10868,
+              "end": 10872
+            }
+          ]
+        },
+        {
+          "raw_value": "Helm",
+          "subject": "dsid_10a589a5ee9048d9a33deb4156037171",
+          "origin": "text",
+          "assertion_status": "stated",
+          "evidence": [
+            {
+              "text": "Helm",
+              "start": 1024,
+              "end": 1028
             }
           ]
         },
@@ -406,19 +422,18 @@
           "assertion_status": "stated",
           "evidence": [
             {
+              "text": "Prometheus",
               "start": 8705,
-              "end": 8715,
-              "text": "Prometheus"
+              "end": 8715
             },
             {
+              "text": "Prometheus",
               "start": 11481,
-              "end": 11491,
-              "text": "Prometheus"
+              "end": 11491
             }
           ]
         }
-      ],
-      "note": "AI draft; human review pending. Explicit platform/tool and framework names are included. PKCS#11 and NFS are standards/protocols; S3-compatible denotes compatibility, not a proven Amazon S3 deployment. Private Toolkit v1.8 is a product version, not a document version."
+      ]
     },
     "service_name": {
       "review_status": "unreviewed",
@@ -447,7 +462,7 @@
     "supersedes_reference": {
       "review_status": "not_stated",
       "values": [],
-      "note": "AI draft; human review pending. No explicit replacement of an identifiable source document. Merely linking a record or renaming software/roles is insufficient."
+      "note": "'Updated signatures guidance to cosign (offline) as primary' revises the page's own content; no superseded document is named."
     },
     "amends_reference": {
       "review_status": "unreviewed",

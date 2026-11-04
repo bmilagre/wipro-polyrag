@@ -22,15 +22,44 @@
       "text": "texte/dsid_f70e8011de994a9d956fca708445fb5e.txt"
     }
   ],
-  "muss": [],
-  "darf_nicht": [],
+  "muss": [
+    "dsid_f70e8011de994a9d956fca708445fb5e"
+  ],
+  "darf_nicht": [
+    {
+      "doc_id": "dsid_a43c8491f6ee4f3cb522d14e3dd0d084",
+      "grund": "fachlich"
+    },
+    {
+      "doc_id": "dsid_c71b23d5c4d842cfa43afb321ee8e811",
+      "grund": "fachlich"
+    },
+    {
+      "doc_id": "dsid_2f43d6e026814921a929b430773cbfdd",
+      "grund": "fachlich"
+    },
+    {
+      "doc_id": "dsid_e793108988d84c9598fdad84e4587333",
+      "grund": "fachlich"
+    },
+    {
+      "doc_id": "dsid_c1a766ccbba34e06ac69baa6dc202341",
+      "grund": "fachlich"
+    },
+    {
+      "doc_id": "dsid_580aa9b0a017446d83e876be26735c55",
+      "grund": "fachlich"
+    }
+  ],
   "referenzdatum": null,
   "erwartete_antwort": {
-    "kernfakt": "",
-    "ausgeschlossener_wert": ""
+    "kernfakt": "identity-proxy cached role/group assertions keyed by the stable SAML session_index; after the IdP group sync, logged-in users hit the stale cached role set (TTL 60s) and got RBAC 403s until re-authenticating. Mitigation: targeted session revocations and session-index cache TTL temporarily lowered from 60s to 5s. Long-term fix: cache eviction triggered by identity-change (group sync) webhooks, enabled by default for private deployments (PR #4892).",
+    "ausgeschlossener_wert": "NotOnOrAfter/NotBefore failures from NTP drift or clock-skew tolerance; JWKS/kid stripping or malformed cached JWKS; Okta OIDC sidecar cookie Domain (cluster.local), sessionAffinity/scale-to-1; SAML AuthnInstant timezone parsing or export worker token swap."
   },
-  "begruendung": "",
-  "review_status": "unreviewed",
-  "reviewer": [],
-  "review_datum": null
+  "begruendung": "The single Jira ticket (Nimbus Health, private deployment, identity-proxy) covers all facts. 'investigation_notes': 'identity-proxy caches role assertions keyed by SAML session_index for performance; when IdP updates groups, existing sessions still return the cached role set until cache expiry. Because session_index is stable across IdP syncs, cached entry is not invalidated, causing stale RBAC decisions.' and 'Cache TTL on private deployment was 60s'. 'steps_to_reproduce' 4: 'If user logs out and logs back in, call succeeds.' Logs show 'cache HIT ttl=18s roles=[team:viewer]' followed by a live lookup with team:admin. 'resolution': 'temporarily lowered session-index cache TTL to 5s for Nimbus Health during next IdP sync window and performed targeted session revocations for impacted admin accounts. Long-term fix merged: add cache eviction path triggered by identity-change webhooks and enable by default for private deployments.' (also comments of 2026-03-10/11/12). Darf-nicht (fachlich), found in the corpus for the excluded causes: dsid_a43c (SAML assertion TTL + NTP drift and assertion cache expiry, Acme Financial; also retrieved in V1/V2), dsid_c71b (Admin console 403s after customer proxy rewrites JWKS response, stale key cache, GreenWave), dsid_2f43 (Okta OIDC sidecar sets session cookie domain different from API host), dsid_e793 (SAML AuthnInstant timezone-offset parse mismatch for tenant export workers). Further Darf-nicht (fachlich) from the BM25/V2 runs, other intermittent denies right after IdP group sync with a different cause: dsid_c1a7 (session rotation exposes transient SAML group TTL mismatch, ghost admin access) and dsid_580a (SSO group-merge race with RBAC v2 reconciliation).",
+  "review_status": "present",
+  "reviewer": [
+    "CE"
+  ],
+  "review_datum": "2026-11-04"
 }

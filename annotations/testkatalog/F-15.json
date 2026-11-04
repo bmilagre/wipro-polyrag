@@ -22,15 +22,44 @@
       "text": "texte/dsid_5410b45665284cfcb01f72410fff33c4.txt"
     }
   ],
-  "muss": [],
-  "darf_nicht": [],
+  "muss": [
+    "dsid_5410b45665284cfcb01f72410fff33c4"
+  ],
+  "darf_nicht": [
+    {
+      "doc_id": "dsid_26adae3076ec4c73adeb668b98075467",
+      "grund": "fachlich"
+    },
+    {
+      "doc_id": "dsid_18226450c5a74bdfbf06f7c3cc53f382",
+      "grund": "fachlich"
+    },
+    {
+      "doc_id": "dsid_70d8153a5f444e9f88a3f966ba41b2bc",
+      "grund": "fachlich"
+    },
+    {
+      "doc_id": "dsid_ca8b3943b83f41f1862f7a774b80c29e",
+      "grund": "fachlich"
+    },
+    {
+      "doc_id": "dsid_7a95f04a088d4cb9bb7965116faf3929",
+      "grund": "fachlich"
+    },
+    {
+      "doc_id": "dsid_c20d03994f2a4134bfee918cd4dcf6b5",
+      "grund": "fachlich"
+    }
+  ],
   "referenzdatum": null,
   "erwartete_antwort": {
-    "kernfakt": "",
-    "ausgeschlossener_wert": ""
+    "kernfakt": "api-gateway computed the HMAC signature after the compression step (post-transport bytes); the retry path used a different encoder that produced the same logical JSON but different raw bytes (gzip envelope metadata, CRLF normalization), so x-rw-signature changed. Planned fix (PR 2197): sign the canonical logical payload before compression so retries that re-encode still verify, and add a header x-rw-canonicalization-version indicating the signed representation.",
+    "ausgeschlossener_wert": "ALB/proxy trace-id or idempotency header normalization; missing stable tool invocation ID; OAuth token refresh or base64 vs base64url signature encoding; API gateway saturation/retry storm/runtime OOM; generic webhook contract guidelines as the incident's root cause and fix."
   },
-  "begruendung": "",
-  "review_status": "unreviewed",
-  "reviewer": [],
-  "review_datum": null
+  "begruendung": "The single Jira ticket (BrightCart, triage from 2026-03-11) covers all facts. 'investigation_notes': 'api-gateway signs the payload after compression step. The signing call is currently invoked after the compression encoder. The retry code path triggers a different encoder instance which produced identical logical JSON but not identical bytes (spacing and JSON key order stable but gzip container differences and CRLF normalization changed raw bytes).' Comment 2026-03-11 14:40: 'retry path produced a gzipped payload with different gzip envelope metadata causing signature mismatch'. Comment 2026-03-12 09:15: 'Found signing is performed post-compression. Opening a change to sign the canonical logical payload (pre-compression) to ensure retries that re-encode still verify' (PR 2197). 'resolution': 'Planned fix: move signing to pre-compression canonical payload representation ... add a header x-rw-canonicalization-version to indicate what representation was signed.' Darf-nicht (fachlich), found in the corpus for the excluded answers: dsid_26ad (trace-id / idempotency normalization across proxies), dsid_1822 (webhook function-calls retried on timeout, idempotency guidance), dsid_70d8 (signed webhook mismatch after OAuth refresh; also top-ranked in V1/V2), dsid_ca8b (customer webhook retry storm, apigw saturation and runtime OOMs), dsid_7a95 (general event webhook contract 2026). Further Darf-nicht (fachlich) from the V2 run: dsid_c20d (NimbleDocs Go SDK, HMAC signature mismatch after proxy timestamp truncation).",
+  "review_status": "present",
+  "reviewer": [
+    "CE"
+  ],
+  "review_datum": "2026-11-04"
 }

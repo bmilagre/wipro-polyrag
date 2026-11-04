@@ -9,19 +9,32 @@
       "values": []
     },
     "document_type": {
-      "review_status": "ambiguous",
-      "values": [],
-      "note": "AI draft; human review pending. Proposed document_type: account_notes. Supporting text: 'timeline:'. The document-type label vocabulary is not finalized; confirm the label before treating it as gold."
+      "review_status": "present",
+      "values": [
+        {
+          "raw_value": "deal_record",
+          "subject": "dsid_8ca703d991844bd195b4b8fdc16040fd",
+          "origin": "classification",
+          "assertion_status": "stated",
+          "evidence": [
+            {
+              "text": "legal review of contract",
+              "start": 2473,
+              "end": 2497
+            }
+          ],
+          "note": "Classified from CRM deal structure: sales timeline (initial inbound, discovery call, trial, demo, pricing follow-up), notes, next_step (pricing, legal review of contract) and blockers (budget approval). Label from a document-type list still to be defined; source_type hubspot is not a document type."
+        }
+      ]
     },
     "document_identifier": {
       "review_status": "not_stated",
       "values": [],
-      "note": "AI draft; human review pending. No explicit self-identifier for this source document; linked tickets and incidents are not automatically its own ID."
+      "note": "thread-1782345 refers to the pricing follow-up email thread, not this record's own ID."
     },
     "document_version": {
       "review_status": "not_stated",
-      "values": [],
-      "note": "AI draft; human review pending. No explicit version of this source document. Product versions, revision dates and example-instance timestamps are excluded."
+      "values": []
     },
     "document_status": {
       "review_status": "unreviewed",
@@ -34,12 +47,11 @@
     "effective_date": {
       "review_status": "not_stated",
       "values": [],
-      "note": "AI draft; human review pending. No explicit actual validity start of this source document. Event, comment, revision and deployment dates are excluded."
+      "note": "Timeline dates (2025-11-12 to 2026-03-01) are sales events, not a validity start."
     },
     "expiration_date": {
       "review_status": "not_stated",
-      "values": [],
-      "note": "AI draft; human review pending. No explicit validity end of this source document. Retention periods, deadlines and token TTLs are not document expiration dates."
+      "values": []
     },
     "target_effective_date": {
       "review_status": "unreviewed",
@@ -51,6 +63,7 @@
     },
     "organization_name": {
       "review_status": "present",
+      "note": "The account name 'Copperfield Nimbus Solutions' appears only in the title (metadata), not in the text.",
       "values": [
         {
           "raw_value": "Redwood",
@@ -59,14 +72,14 @@
           "assertion_status": "stated",
           "evidence": [
             {
+              "text": "Redwood",
               "start": 1937,
-              "end": 1944,
-              "text": "Redwood"
+              "end": 1944
             }
-          ]
+          ],
+          "note": "Named as the verifying organization in 'open/Redwood-verified medium/large models'."
         }
-      ],
-      "note": "AI draft; human review pending. All explicitly supported values and relevant mentions in this field are included."
+      ]
     },
     "person_name": {
       "review_status": "unreviewed",
@@ -75,7 +88,7 @@
     "customer_name": {
       "review_status": "not_stated",
       "values": [],
-      "note": "AI draft; human review pending. The customer is described but never named in the original body. Copperfield Nimbus Solutions appears in source title metadata only and is not imported as a text extraction."
+      "note": "The text refers to 'customer' / 'customer workshop' without naming it; 'Copperfield Nimbus Solutions' appears only in the title (metadata)."
     },
     "supplier_name": {
       "review_status": "unreviewed",
@@ -84,7 +97,7 @@
     "product_name": {
       "review_status": "ambiguous",
       "values": [],
-      "note": "AI draft; human review pending. Hosted API and Dedicated denote deployment offerings, while Redwood-verified is a provider qualifier and 13B/70B/Q4/7B are sizes/quantization labels. Whether deployment offering labels belong in product_name is not finalized."
+      "note": "\"Hosted API\" and \"Dedicated\" are capitalized Redwood offerings (trial, demo, sizing), but may denote deployment modes/tiers (service) rather than products; treated as in dsid_3c3a. Model sizes (13B-70B Q4, 7B) are not product names. SOC2, SAML and KMS are standards/protocols, not counted."
     },
     "service_name": {
       "review_status": "unreviewed",
@@ -113,7 +126,7 @@
     "supersedes_reference": {
       "review_status": "not_stated",
       "values": [],
-      "note": "AI draft; human review pending. No explicit replacement of an identifiable source document. Merely linking a record or renaming software/roles is insufficient."
+      "note": "Older document in the Z1 pair; it does not replace any document."
     },
     "amends_reference": {
       "review_status": "unreviewed",

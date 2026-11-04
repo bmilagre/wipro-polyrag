@@ -21,15 +21,40 @@
       "text": "texte/dsid_5e65a1cb22b6464e9f36d0fa2d1f4317.txt"
     }
   ],
-  "muss": [],
-  "darf_nicht": [],
+  "muss": [
+    "dsid_5e65a1cb22b6464e9f36d0fa2d1f4317"
+  ],
+  "darf_nicht": [
+    {
+      "doc_id": "dsid_23dac50a480947cf8015674217eb9c04",
+      "grund": "fachlich"
+    },
+    {
+      "doc_id": "dsid_ad148b222d31473f8a3d279d679935eb",
+      "grund": "fachlich"
+    },
+    {
+      "doc_id": "dsid_feb1e9063ebb4947bb4f935393c01f0f",
+      "grund": "fachlich"
+    },
+    {
+      "doc_id": "dsid_d373a0708d4144d684e495c52c16448a",
+      "grund": "fachlich"
+    },
+    {
+      "doc_id": "dsid_489293bccf1f4a4b9a459ab9034b446a",
+      "grund": "fachlich"
+    }
+  ],
   "referenzdatum": null,
   "erwartete_antwort": {
-    "kernfakt": "",
-    "ausgeschlossener_wert": ""
+    "kernfakt": "A refactor of the autoscaler PromQL query switched label matching from cluster_id to cluster; clusters emitting only cluster_id returned no data, so the autoscaler made no scale decisions and stayed at min. Hotfix: restore label compatibility (legacy cluster_id) and add a fallback query when no series are returned; scale-out resumed at 14:05 UTC.",
+    "ausgeschlossener_wert": "Cooldown/stabilization window changes or capacity thrash (2026-01-09); GPU quota ceiling (2025-03-03, eu-west); API Gateway 5xx / warm pool prewarm / hedged retries (2026-03-10, us-east-1); control plane config schema rollout with cache-key cardinality/OOM (2026-02-07 P0)."
   },
-  "begruendung": "",
-  "review_status": "unreviewed",
-  "reviewer": [],
-  "review_datum": null
+  "begruendung": "The single postmortem 'SEV-2 Dedicated autoscaler stuck at min capacity (2026-02-09)' covers all facts. 'root_cause': 'A refactor in the autoscalerPromQL query switched label matching from cluster_id to cluster. Some clusters emitted cluster_id only, causing the query to return no data and preventing scale decisions.' 'mitigation': 'Rolled forward a hotfix restoring label compatibility and added a fallback query when no series are returned.' Timeline: '14:05 UTC: Hotfix applied to autoscaler query; scale-out resumed.' 'customer_impact' places it in us-west. Darf-nicht (fachlich), found in the corpus for the excluded incidents: dsid_23da (postmortem autoscaler capacity thrash 2026-01-09), dsid_ad14 (INC-2025-0303 Dedicated autoscaler lag + quota ceiling), dsid_feb1 (API Gateway 5xx surge during autoscaler warmup 2026-03-10, us-east-1), dsid_d373 (P0 control plane API outage during config rollout 2026-02-07). Further Darf-nicht (fachlich) from the V1/BM25/V2 runs: dsid_4892 (2026-02-16 us-west-2 Dedicated autoscale misfire retrospective, autoscaling groups failing to scale out), the closest confusion in region and month.",
+  "review_status": "present",
+  "reviewer": [
+    "CE"
+  ],
+  "review_datum": "2026-11-04"
 }

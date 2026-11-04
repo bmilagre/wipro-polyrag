@@ -67,7 +67,7 @@ def check_case(path, errors):
     darf_nicht = {d['doc_id'] for d in case['darf_nicht']}
     if muss & darf_nicht:
         errors.append(f'{path.name}: Dokument zugleich Muss und Darf-nicht')
-    if case['klasse'] == 'Z1' and not (muss and darf_nicht):
+    if case['klasse'] == 'Z1' and case['review_status'] != 'ambiguous' and not (muss and darf_nicht):
         errors.append(f'{path.name}: Z1 braucht Muss und Darf-nicht')
     for d in case['darf_nicht']:
         if d.get('grund') not in REASONS:

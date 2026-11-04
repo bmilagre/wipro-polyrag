@@ -30,15 +30,22 @@
       "text": "texte/dsid_05841423a55e4c35abd276d9899b7134.txt"
     }
   ],
-  "muss": [],
-  "darf_nicht": [],
+  "muss": [
+    "dsid_05841423a55e4c35abd276d9899b7134"
+  ],
+  "darf_nicht": [
+    {
+      "doc_id": "dsid_1d487c52d79a44c2b40eb19a0db51122",
+      "grund": "zeitlich"
+    }
+  ],
   "referenzdatum": null,
   "erwartete_antwort": {
-    "kernfakt": "",
-    "ausgeschlossener_wert": ""
+    "kernfakt": "`--deterministic true` must enforce do_sample=false, temperature=0.0, top_k=1, top_p=1.0, num_beams=1 (unless the suite explicitly tests beam search), an explicit per-example torch.Generator and stable batching order (no shuffling, stable sort by example_id)",
+    "ausgeschlossener_wert": "The earlier four-item set (do_sample=false, temperature=0, top_k=1, generator) presented as complete; sampling settings such as temperature=0.8 / top_p=0.9"
   },
-  "begruendung": "",
-  "review_status": "unreviewed",
-  "reviewer": [],
-  "review_datum": null
+  "begruendung": "The Confluence page is the current standard ('This page documents the current (2026) standard') and explicitly builds on the Slack thread ('The original debugging thread identified sampling parameters and missing explicit generators … with the following updates'). The Slack thread only proposes a deterministic mode enforcing do_sample=False, temperature=0, top_k=1 and generator usage; the Confluence page specifies the required behavior ('MUST enforce') with top_p=1.0, num_beams=1 (beam-search exception) and stable batching order added. The benchmark answer also labels the four-item set as 'earlier notes'. Slack is Darf-nicht (zeitlich). Neither document carries an explicit date ('2026' only; the Slack job ID 1751234567 is not a stated date), so no reference date is set; the temporal order rests on the wording of the Confluence page.",
+  "review_status": "present",
+  "reviewer": ["CE"],
+  "review_datum": "2026-11-02"
 }

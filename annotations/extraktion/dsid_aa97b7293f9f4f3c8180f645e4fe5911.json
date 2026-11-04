@@ -9,19 +9,31 @@
       "values": []
     },
     "document_type": {
-      "review_status": "ambiguous",
-      "values": [],
-      "note": "AI draft; human review pending. Proposed document_type: meeting_transcript. Supporting text: 'MedData Systems - on-prem backup/restore'. The document-type label vocabulary is not finalized; confirm the label before treating it as gold."
+      "review_status": "present",
+      "values": [
+        {
+          "raw_value": "security_review_transcript",
+          "subject": "dsid_aa97b7293f9f4f3c8180f645e4fe5911",
+          "origin": "classification",
+          "assertion_status": "stated",
+          "evidence": [
+            {
+              "text": "security review",
+              "start": 146,
+              "end": 161
+            }
+          ],
+          "note": "Classified from content: transcript of a customer security review meeting (header 'Title: … security review', auto-summary, action items, timestamped transcript). Label from a document-type list still to be defined; source_type fireflies is not a document type."
+        }
+      ]
     },
     "document_identifier": {
       "review_status": "not_stated",
-      "values": [],
-      "note": "AI draft; human review pending. No explicit self-identifier for this source document; linked tickets and incidents are not automatically its own ID."
+      "values": []
     },
     "document_version": {
       "review_status": "not_stated",
-      "values": [],
-      "note": "AI draft; human review pending. No explicit version of this source document. Product versions, revision dates and example-instance timestamps are excluded."
+      "values": []
     },
     "document_status": {
       "review_status": "unreviewed",
@@ -34,12 +46,11 @@
     "effective_date": {
       "review_status": "not_stated",
       "values": [],
-      "note": "AI draft; human review pending. No explicit actual validity start of this source document. Event, comment, revision and deployment dates are excluded."
+      "note": "'Date: 2025-02-11' is the meeting date (event_date), not a validity start."
     },
     "expiration_date": {
       "review_status": "not_stated",
-      "values": [],
-      "note": "AI draft; human review pending. No explicit validity end of this source document. Retention periods, deadlines and token TTLs are not document expiration dates."
+      "values": []
     },
     "target_effective_date": {
       "review_status": "unreviewed",
@@ -51,7 +62,121 @@
     },
     "organization_name": {
       "review_status": "present",
+      "note": "'Redwood' inside the product name 'Redwood Private' (5x) is not counted.",
       "values": [
+        {
+          "raw_value": "Redwood",
+          "subject": "dsid_aa97b7293f9f4f3c8180f645e4fe5911",
+          "origin": "text",
+          "assertion_status": "stated",
+          "evidence": [
+            {
+              "text": "Redwood",
+              "start": 187,
+              "end": 194
+            },
+            {
+              "text": "Redwood",
+              "start": 207,
+              "end": 214
+            },
+            {
+              "text": "Redwood",
+              "start": 469,
+              "end": 476
+            },
+            {
+              "text": "Redwood",
+              "start": 673,
+              "end": 680
+            },
+            {
+              "text": "Redwood",
+              "start": 955,
+              "end": 962
+            },
+            {
+              "text": "Redwood",
+              "start": 1373,
+              "end": 1380
+            },
+            {
+              "text": "Redwood",
+              "start": 1470,
+              "end": 1477
+            },
+            {
+              "text": "Redwood",
+              "start": 1739,
+              "end": 1746
+            },
+            {
+              "text": "Redwood",
+              "start": 4724,
+              "end": 4731
+            },
+            {
+              "text": "Redwood",
+              "start": 4949,
+              "end": 4956
+            },
+            {
+              "text": "Redwood",
+              "start": 5244,
+              "end": 5251
+            },
+            {
+              "text": "Redwood",
+              "start": 13674,
+              "end": 13681
+            },
+            {
+              "text": "Redwood",
+              "start": 15461,
+              "end": 15468
+            },
+            {
+              "text": "Redwood",
+              "start": 16371,
+              "end": 16378
+            },
+            {
+              "text": "Redwood",
+              "start": 17750,
+              "end": 17757
+            },
+            {
+              "text": "Redwood",
+              "start": 18108,
+              "end": 18115
+            },
+            {
+              "text": "Redwood",
+              "start": 20428,
+              "end": 20435
+            },
+            {
+              "text": "Redwood",
+              "start": 20497,
+              "end": 20504
+            },
+            {
+              "text": "Redwood",
+              "start": 20909,
+              "end": 20916
+            },
+            {
+              "text": "Redwood",
+              "start": 21996,
+              "end": 22003
+            },
+            {
+              "text": "Redwood",
+              "start": 22191,
+              "end": 22198
+            }
+          ]
+        },
         {
           "raw_value": "MedData Systems",
           "subject": "dsid_aa97b7293f9f4f3c8180f645e4fe5911",
@@ -59,9 +184,9 @@
           "assertion_status": "stated",
           "evidence": [
             {
+              "text": "MedData Systems",
               "start": 83,
-              "end": 98,
-              "text": "MedData Systems"
+              "end": 98
             }
           ]
         },
@@ -72,158 +197,27 @@
           "assertion_status": "stated",
           "evidence": [
             {
+              "text": "MedData",
               "start": 269,
-              "end": 276,
-              "text": "MedData"
+              "end": 276
             },
             {
+              "text": "MedData",
               "start": 355,
-              "end": 362,
-              "text": "MedData"
+              "end": 362
             },
             {
+              "text": "MedData",
               "start": 1549,
-              "end": 1556,
-              "text": "MedData"
+              "end": 1556
             },
             {
+              "text": "MedData",
               "start": 25695,
-              "end": 25702,
-              "text": "MedData"
+              "end": 25702
             }
           ],
           "note": "Short form of MedData Systems."
-        },
-        {
-          "raw_value": "Redwood",
-          "subject": "dsid_aa97b7293f9f4f3c8180f645e4fe5911",
-          "origin": "text",
-          "assertion_status": "stated",
-          "evidence": [
-            {
-              "start": 187,
-              "end": 194,
-              "text": "Redwood"
-            },
-            {
-              "start": 207,
-              "end": 214,
-              "text": "Redwood"
-            },
-            {
-              "start": 469,
-              "end": 476,
-              "text": "Redwood"
-            },
-            {
-              "start": 673,
-              "end": 680,
-              "text": "Redwood"
-            },
-            {
-              "start": 955,
-              "end": 962,
-              "text": "Redwood"
-            },
-            {
-              "start": 1373,
-              "end": 1380,
-              "text": "Redwood"
-            },
-            {
-              "start": 1470,
-              "end": 1477,
-              "text": "Redwood"
-            },
-            {
-              "start": 1739,
-              "end": 1746,
-              "text": "Redwood"
-            },
-            {
-              "start": 4724,
-              "end": 4731,
-              "text": "Redwood"
-            },
-            {
-              "start": 4949,
-              "end": 4956,
-              "text": "Redwood"
-            },
-            {
-              "start": 5244,
-              "end": 5251,
-              "text": "Redwood"
-            },
-            {
-              "start": 13674,
-              "end": 13681,
-              "text": "Redwood"
-            },
-            {
-              "start": 15461,
-              "end": 15468,
-              "text": "Redwood"
-            },
-            {
-              "start": 16371,
-              "end": 16378,
-              "text": "Redwood"
-            },
-            {
-              "start": 17750,
-              "end": 17757,
-              "text": "Redwood"
-            },
-            {
-              "start": 18108,
-              "end": 18115,
-              "text": "Redwood"
-            },
-            {
-              "start": 20428,
-              "end": 20435,
-              "text": "Redwood"
-            },
-            {
-              "start": 20497,
-              "end": 20504,
-              "text": "Redwood"
-            },
-            {
-              "start": 20909,
-              "end": 20916,
-              "text": "Redwood"
-            },
-            {
-              "start": 21996,
-              "end": 22003,
-              "text": "Redwood"
-            },
-            {
-              "start": 22191,
-              "end": 22198,
-              "text": "Redwood"
-            }
-          ]
-        },
-        {
-          "raw_value": "AWS",
-          "subject": "dsid_aa97b7293f9f4f3c8180f645e4fe5911",
-          "origin": "text",
-          "assertion_status": "stated",
-          "evidence": [
-            {
-              "start": 3068,
-              "end": 3071,
-              "text": "AWS"
-            },
-            {
-              "start": 7049,
-              "end": 7052,
-              "text": "AWS"
-            }
-          ]
         },
         {
           "raw_value": "Thales",
@@ -232,23 +226,87 @@
           "assertion_status": "stated",
           "evidence": [
             {
+              "text": "Thales",
               "start": 7361,
-              "end": 7367,
-              "text": "Thales"
+              "end": 7367
             }
-          ]
+          ],
+          "note": "HSM vendor ('We have Thales')."
+        },
+        {
+          "raw_value": "AWS",
+          "subject": "dsid_aa97b7293f9f4f3c8180f645e4fe5911",
+          "origin": "text",
+          "assertion_status": "stated",
+          "evidence": [
+            {
+              "text": "AWS",
+              "start": 3068,
+              "end": 3071
+            },
+            {
+              "text": "AWS",
+              "start": 7049,
+              "end": 7052
+            }
+          ],
+          "note": "Cloud provider ('it's not AWS', 'like AWS KMS')."
         }
-      ],
-      "note": "AI draft; human review pending. All explicitly supported values and relevant mentions in this field are included."
+      ]
     },
     "person_name": {
       "review_status": "unreviewed",
       "values": []
     },
     "customer_name": {
-      "review_status": "ambiguous",
-      "values": [],
-      "note": "AI draft; human review pending. MedData Systems/MedData is the named buyer in a security review and is contemplating deployment. The source does not explicitly label the named organization as an existing customer; confirm the project's prospect-versus-customer role boundary before assigning customer_name."
+      "review_status": "present",
+      "values": [
+        {
+          "raw_value": "MedData Systems",
+          "subject": "dsid_aa97b7293f9f4f3c8180f645e4fe5911",
+          "origin": "text",
+          "assertion_status": "stated",
+          "evidence": [
+            {
+              "text": "MedData Systems",
+              "start": 83,
+              "end": 98
+            }
+          ],
+          "role": "customer",
+          "note": "Customer role follows from the vendor security review with Redwood ('we don't want any vendor-managed keys'); the word 'customer' is not used for MedData explicitly."
+        },
+        {
+          "raw_value": "MedData",
+          "subject": "dsid_aa97b7293f9f4f3c8180f645e4fe5911",
+          "origin": "text",
+          "assertion_status": "stated",
+          "evidence": [
+            {
+              "text": "MedData",
+              "start": 269,
+              "end": 276
+            },
+            {
+              "text": "MedData",
+              "start": 355,
+              "end": 362
+            },
+            {
+              "text": "MedData",
+              "start": 1549,
+              "end": 1556
+            },
+            {
+              "text": "MedData",
+              "start": 25695,
+              "end": 25702
+            }
+          ],
+          "role": "customer",
+          "note": "Short form of MedData Systems."
+        }
+      ]
     },
     "supplier_name": {
       "review_status": "unreviewed",
@@ -256,6 +314,7 @@
     },
     "product_name": {
       "review_status": "present",
+      "note": "NFS, S3-compatible, KMS/HSM and SIEM are protocols or generic categories, not counted; AWS is counted as organization.",
       "values": [
         {
           "raw_value": "Redwood Private",
@@ -264,29 +323,29 @@
           "assertion_status": "stated",
           "evidence": [
             {
+              "text": "Redwood Private",
               "start": 2078,
-              "end": 2093,
-              "text": "Redwood Private"
+              "end": 2093
             },
             {
+              "text": "Redwood Private",
               "start": 3327,
-              "end": 3342,
-              "text": "Redwood Private"
+              "end": 3342
             },
             {
+              "text": "Redwood Private",
               "start": 4446,
-              "end": 4461,
-              "text": "Redwood Private"
+              "end": 4461
             },
             {
+              "text": "Redwood Private",
               "start": 11839,
-              "end": 11854,
-              "text": "Redwood Private"
+              "end": 11854
             },
             {
+              "text": "Redwood Private",
               "start": 18147,
-              "end": 18162,
-              "text": "Redwood Private"
+              "end": 18162
             }
           ]
         },
@@ -297,74 +356,74 @@
           "assertion_status": "stated",
           "evidence": [
             {
+              "text": "Kubernetes",
               "start": 787,
-              "end": 797,
-              "text": "Kubernetes"
+              "end": 797
             },
             {
+              "text": "Kubernetes",
               "start": 2930,
-              "end": 2940,
-              "text": "Kubernetes"
+              "end": 2940
             },
             {
+              "text": "Kubernetes",
               "start": 4804,
-              "end": 4814,
-              "text": "Kubernetes"
+              "end": 4814
             },
             {
+              "text": "Kubernetes",
               "start": 5035,
-              "end": 5045,
-              "text": "Kubernetes"
+              "end": 5045
             },
             {
+              "text": "Kubernetes",
               "start": 5216,
-              "end": 5226,
-              "text": "Kubernetes"
+              "end": 5226
             },
             {
+              "text": "Kubernetes",
               "start": 5569,
-              "end": 5579,
-              "text": "Kubernetes"
+              "end": 5579
             },
             {
+              "text": "Kubernetes",
               "start": 5906,
-              "end": 5916,
-              "text": "Kubernetes"
+              "end": 5916
             },
             {
+              "text": "Kubernetes",
               "start": 10556,
-              "end": 10566,
-              "text": "Kubernetes"
+              "end": 10566
             },
             {
+              "text": "Kubernetes",
               "start": 15339,
-              "end": 15349,
-              "text": "Kubernetes"
+              "end": 15349
             },
             {
+              "text": "Kubernetes",
               "start": 16109,
-              "end": 16119,
-              "text": "Kubernetes"
+              "end": 16119
             },
             {
+              "text": "Kubernetes",
               "start": 16312,
-              "end": 16322,
-              "text": "Kubernetes"
+              "end": 16322
             },
             {
+              "text": "Kubernetes",
               "start": 20306,
-              "end": 20316,
-              "text": "Kubernetes"
+              "end": 20316
             },
             {
+              "text": "Kubernetes",
               "start": 20394,
-              "end": 20404,
-              "text": "Kubernetes"
+              "end": 20404
             },
             {
+              "text": "Kubernetes",
               "start": 22564,
-              "end": 22574,
-              "text": "Kubernetes"
+              "end": 22574
             }
           ]
         },
@@ -375,44 +434,44 @@
           "assertion_status": "stated",
           "evidence": [
             {
+              "text": "etcd",
               "start": 816,
-              "end": 820,
-              "text": "etcd"
+              "end": 820
             },
             {
+              "text": "etcd",
               "start": 4828,
-              "end": 4832,
-              "text": "etcd"
+              "end": 4832
             },
             {
+              "text": "etcd",
               "start": 4923,
-              "end": 4927,
-              "text": "etcd"
+              "end": 4927
             },
             {
+              "text": "etcd",
               "start": 5091,
-              "end": 5095,
-              "text": "etcd"
+              "end": 5095
             },
             {
+              "text": "etcd",
               "start": 20169,
-              "end": 20173,
-              "text": "etcd"
+              "end": 20173
             },
             {
+              "text": "etcd",
               "start": 20252,
-              "end": 20256,
-              "text": "etcd"
+              "end": 20256
             },
             {
+              "text": "etcd",
               "start": 20488,
-              "end": 20492,
-              "text": "etcd"
+              "end": 20492
             },
             {
+              "text": "etcd",
               "start": 20556,
-              "end": 20560,
-              "text": "etcd"
+              "end": 20560
             }
           ]
         },
@@ -423,45 +482,19 @@
           "assertion_status": "stated",
           "evidence": [
             {
+              "text": "Helm",
               "start": 4689,
-              "end": 4693,
-              "text": "Helm"
+              "end": 4693
             },
             {
+              "text": "Helm",
               "start": 15363,
-              "end": 15367,
-              "text": "Helm"
+              "end": 15367
             },
             {
+              "text": "Helm",
               "start": 15424,
-              "end": 15428,
-              "text": "Helm"
-            }
-          ]
-        },
-        {
-          "raw_value": "AWS KMS",
-          "subject": "dsid_aa97b7293f9f4f3c8180f645e4fe5911",
-          "origin": "text",
-          "assertion_status": "stated",
-          "evidence": [
-            {
-              "start": 7049,
-              "end": 7056,
-              "text": "AWS KMS"
-            }
-          ]
-        },
-        {
-          "raw_value": "GPG",
-          "subject": "dsid_aa97b7293f9f4f3c8180f645e4fe5911",
-          "origin": "text",
-          "assertion_status": "stated",
-          "evidence": [
-            {
-              "start": 10001,
-              "end": 10004,
-              "text": "GPG"
+              "end": 15428
             }
           ]
         },
@@ -472,53 +505,27 @@
           "assertion_status": "stated",
           "evidence": [
             {
+              "text": "Prometheus",
               "start": 14200,
-              "end": 14210,
-              "text": "Prometheus"
+              "end": 14210
             },
             {
+              "text": "Prometheus",
               "start": 14240,
-              "end": 14250,
-              "text": "Prometheus"
+              "end": 14250
             }
           ]
         },
         {
-          "raw_value": "vLLM",
+          "raw_value": "GPG",
           "subject": "dsid_aa97b7293f9f4f3c8180f645e4fe5911",
           "origin": "text",
           "assertion_status": "stated",
           "evidence": [
             {
-              "start": 23719,
-              "end": 23723,
-              "text": "vLLM"
-            }
-          ]
-        },
-        {
-          "raw_value": "Azure OpenAI",
-          "subject": "dsid_aa97b7293f9f4f3c8180f645e4fe5911",
-          "origin": "text",
-          "assertion_status": "stated",
-          "evidence": [
-            {
-              "start": 23763,
-              "end": 23775,
-              "text": "Azure OpenAI"
-            }
-          ]
-        },
-        {
-          "raw_value": "Bedrock",
-          "subject": "dsid_aa97b7293f9f4f3c8180f645e4fe5911",
-          "origin": "text",
-          "assertion_status": "stated",
-          "evidence": [
-            {
-              "start": 23853,
-              "end": 23860,
-              "text": "Bedrock"
+              "text": "GPG",
+              "start": 10001,
+              "end": 10004
             }
           ]
         },
@@ -529,19 +536,19 @@
           "assertion_status": "stated",
           "evidence": [
             {
+              "text": "Fireflies",
               "start": 342,
-              "end": 351,
-              "text": "Fireflies"
+              "end": 351
             },
             {
+              "text": "Fireflies",
               "start": 25539,
-              "end": 25548,
-              "text": "Fireflies"
+              "end": 25548
             }
-          ]
+          ],
+          "note": "Meeting transcription tool ('Auto-summary (Fireflies)')."
         }
-      ],
-      "note": "AI draft; human review pending. All explicitly supported values and relevant mentions in this field are included."
+      ]
     },
     "service_name": {
       "review_status": "unreviewed",
@@ -570,7 +577,7 @@
     "supersedes_reference": {
       "review_status": "not_stated",
       "values": [],
-      "note": "AI draft; human review pending. No explicit replacement of an identifiable source document. Merely linking a record or renaming software/roles is insufficient."
+      "note": "Older document in the Z1 pair; it does not replace any document."
     },
     "amends_reference": {
       "review_status": "unreviewed",

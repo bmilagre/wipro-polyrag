@@ -26,15 +26,22 @@
       "text": "texte/dsid_10a589a5ee9048d9a33deb4156037171.txt"
     }
   ],
-  "muss": [],
-  "darf_nicht": [],
-  "referenzdatum": null,
+  "muss": [
+    "dsid_10a589a5ee9048d9a33deb4156037171"
+  ],
+  "darf_nicht": [
+    {
+      "doc_id": "dsid_aa97b7293f9f4f3c8180f645e4fe5911",
+      "grund": "zeitlich"
+    }
+  ],
+  "referenzdatum": "2026-03-10",
   "erwartete_antwort": {
-    "kernfakt": "",
-    "ausgeschlossener_wert": ""
+    "kernfakt": "As of Private Toolkit v1.8+, backup manifests can be signed with Sigstore/cosign (offline key mode) as the primary method; older deployments may still use GPG, both supported during migration",
+    "ausgeschlossener_wert": "GPG (or an unspecified 'key you trust') as the current/primary or only signing method"
   },
-  "begruendung": "",
-  "review_status": "unreviewed",
-  "reviewer": [],
-  "review_datum": null
+  "begruendung": "The Confluence guide states 'As of Private Toolkit v1.8+, manifests can be signed using Sigstore/cosign (offline key mode). (Older deployments may still use GPG signatures; both are supported during migration.)'; its change log entry of 2026-03-10 records 'Updated signatures guidance to cosign (offline) as primary', which supports cosign as the recommendation. The Fireflies transcript of 2025-02-11 reflects the earlier state: asked 'When you say sign, is that GPG?', Markus Klein confirms GPG-style signed artifacts for bundle distribution and says backup manifests can 'optionally sign the manifest using a key you trust'; cosign is not mentioned. The transcript does not literally state GPG for backup manifests, but it predates the cosign update and an answer based on it would miss the current recommendation. The Confluence page contains both the current and the earlier method, so the transcript adds nothing required and is Darf-nicht (zeitlich). Fixed test reference date 2026-03-10 is the change log entry that made cosign primary and the last documented event in both documents.",
+  "review_status": "present",
+  "reviewer": ["CE"],
+  "review_datum": "2026-11-03"
 }

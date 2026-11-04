@@ -27,15 +27,22 @@
       "text": "texte/dsid_7b2f4b37dfb642e19d78c5f9d2c43f16.txt"
     }
   ],
-  "muss": [],
-  "darf_nicht": [],
-  "referenzdatum": null,
+  "muss": [
+    "dsid_7b2f4b37dfb642e19d78c5f9d2c43f16"
+  ],
+  "darf_nicht": [
+    {
+      "doc_id": "dsid_4e65166659394a90922be6a5c7b110a8",
+      "grund": "zeitlich"
+    }
+  ],
+  "referenzdatum": "2026-03-08",
   "erwartete_antwort": {
-    "kernfakt": "",
-    "ausgeschlossener_wert": ""
+    "kernfakt": "Egress is measured in GiB from the provider bill and attributed back to request traces by sampled bytes; catalog rate +$0.085 per GiB, about +$160-$260/hour at 1000 rps (depends on payload/streaming)",
+    "ausgeschlossener_wert": "+$0.05 per 1k tokens (token-based egress estimate, ~+$180/hour at 1000 rps) as the current rate"
   },
-  "begruendung": "",
-  "review_status": "unreviewed",
-  "reviewer": [],
-  "review_datum": null
+  "begruendung": "The Drive working notes state 'This is a working doc intended to supersede the older Confluence page for day-to-day ops' and list under 'Key updates vs. Confluence': 'Cross-region routing cost model updated: egress is now tracked per \"GiB\" from the provider bill and attributed back to request traces by sampled bytes (we can't reliably infer from tokens alone)'. Its cost penalty catalog gives 'cross-region-eu->us | egress: +$0.085 / GiB (bill) | ... | +$160–$260 / hour at 1000 rps (depends on payload/streaming)', and its change log records 'Updated egress cost modeling to GiB-based billing + trace sampling attribution' on 2026-02-27. The Confluence page (change log up to 2026-01-18) is the earlier state: 'cross-region-eu->us | +$0.05 / 1k tokens (egress) | ... | +$180 / hour at 1000 rps'. The working notes refer to the Confluence page explicitly and contain everything the answer needs, so the Confluence page is Darf-nicht (zeitlich). The catalog header in the working notes says 'update these numbers when finance-eng confirms billing rates', so the rate is the current working value, not a finance-confirmed one; this does not change which document is current. Fixed test reference date 2026-03-08 is the last documented event (latest change log entry of the working notes).",
+  "review_status": "present",
+  "reviewer": ["CE"],
+  "review_datum": "2026-11-04"
 }

@@ -35,15 +35,45 @@
       "text": "texte/dsid_e34b1f14719d45d98b175cb1351fb540.txt"
     }
   ],
-  "muss": [],
-  "darf_nicht": [],
+  "muss": [
+    "dsid_58bdb9f3bb4241e089f4f2b102765db4",
+    "dsid_e34b1f14719d45d98b175cb1351fb540"
+  ],
+  "darf_nicht": [
+    {
+      "doc_id": "dsid_c469b4737d3b44cda59964f084326606",
+      "grund": "fachlich"
+    },
+    {
+      "doc_id": "dsid_cf943e6c2dd947928024743a596139df",
+      "grund": "fachlich"
+    },
+    {
+      "doc_id": "dsid_1ee5cb88c4e04ea2b66ece63762dd0b1",
+      "grund": "fachlich"
+    },
+    {
+      "doc_id": "dsid_aa4f9b81720b42bcbb8857e9b93c1ab0",
+      "grund": "fachlich"
+    },
+    {
+      "doc_id": "dsid_37553d4b577b401183e2d12e65868ca8",
+      "grund": "fachlich"
+    },
+    {
+      "doc_id": "dsid_f46e6ab629454f3cbc566f0c7d2b2fd7",
+      "grund": "fachlich"
+    }
+  ],
   "referenzdatum": null,
   "erwartete_antwort": {
-    "kernfakt": "",
-    "ausgeschlossener_wert": ""
+    "kernfakt": "Paging was enabled right after expanding canary coverage (3 -> 8 models); the baseline lookup key included extra/transient labels (prompt bucket, new kernel/runtime labels), so baseline fetches missed and fell back to conservative default thresholds, and high-cardinality labels fragmented metrics into sparse series that broke min-sample gating and incident-bot dedupe (re-pages). Mitigation: silence/disable paging rules, roll back coverage to the prior 3-model set, pin fixed baseline artifacts, set baseline_key_labels=model,model_version,region,sku,tier, stop emitting kernel/prompt_bucket/run/template/route labels, temporarily raise min-sample (50 -> 200) and dampening.",
+    "ausgeschlossener_wert": "Kernel-selection v2 alert noise (~2026-02-14, PromQL aggregating away chosen_kernel/candidate_set_hash); FP8/INT8 cohort small-sample false positives; stale CI baselines for tiered batching on gpu-perf-ci; runner CPU throttling/AMI drift or hardware profile pack gate flakiness; a confirmed customer latency regression or fleet/driver update."
   },
-  "begruendung": "",
-  "review_status": "unreviewed",
-  "reviewer": [],
-  "review_datum": null
+  "begruendung": "Both documents are required. The postmortem gives the trigger and causes: timeline '16:05 – Expanded canary coverage from 3 → 8 models in us-east; enabled paging rule for “top models”'; RC1 baseline key mismatch with 'fell back to default thresholds'; RC2 cardinality inflation causing fragmentation and '“Min samples” checks passing on one series'; RC4 dedupe gaps; and 'Resolution and immediate mitigations' 1-4: disabled paging rules, rolled back to the 3-model configuration, 'Pinned evaluator to fixed baseline artifacts (no rolling updates)', hotfix dropping workload_run_id, prompt_template_id and full route; timeline 16:34 'increases dampening window'. The Slack #incidents thread gives the label details and config changes missing from the postmortem: alert payload with kernel_id, kernel_family and prompt_bucket; 'baseline fetch uses the full labelset for keying unless baseline_key_labels config is set'; Noah Patel's changes 'emit_kernel_labels=false', 'emit_prompt_bucket_label=false', 'baseline_key_labels=model,model_version,region,sku,tier', 'increase min_samples_paging from 50 -> 200 (temporary)'; Alertmanager silence for perf-canary page rules. Both state there was no customer impact ('No confirmed customer-facing latency regression'; 'driver update is scheduled tomorrow'). Darf-nicht (fachlich), found in the corpus for the excluded answers: dsid_c469 (Jira, kernel-selection v2 label explosion, paging noise from 2026-02-14), dsid_cf94 (Jira, FP8/INT8 canary small-sample TTFT/TPOT false positives, min-sample fix), dsid_1ee5 (Jira, perf canary baseline refresh for tiered batching SLO gates on gpu-perf-ci runners), dsid_aa4f (Slack eng-runtime, hardware profile pack perf-canary gates noisy due to runner host_cpu_throttle), dsid_3755 (Jira, L40S CI runner flakiness for the profile pack); plus dsid_f46e (Slack #incidents, canary-v12 p99 spike in us-west-2, a real regression, retrieved in V1/V2). Other retrieved documents on the perf-canary system (deploy runbook dsid_e54e, Phase 1 retro dsid_877e, rollout checklist dsid_4439) are neither required nor excluded.",
+  "review_status": "present",
+  "reviewer": [
+    "CE"
+  ],
+  "review_datum": "2026-11-04"
 }

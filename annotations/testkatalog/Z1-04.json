@@ -25,15 +25,22 @@
       "text": "texte/dsid_0c1f1c83e8d44d2fa3a9f6c7b2d7b9f1.txt"
     }
   ],
-  "muss": [],
-  "darf_nicht": [],
-  "referenzdatum": null,
+  "muss": [
+    "dsid_0c1f1c83e8d44d2fa3a9f6c7b2d7b9f1"
+  ],
+  "darf_nicht": [
+    {
+      "doc_id": "dsid_5611f05242ae4e6b9ae68d3c3e91bd54",
+      "grund": "zeitlich"
+    }
+  ],
+  "referenzdatum": "2026-09-03",
   "erwartete_antwort": {
-    "kernfakt": "",
-    "ausgeschlossener_wert": ""
+    "kernfakt": "The degraded GPU node had intermittent driver/kernel launch stalls, not a sustained GPU OOM (correction of 2026-09-01)",
+    "ausgeschlossener_wert": "GPU OOM or a generic kernel failure as the final node issue"
   },
-  "begruendung": "",
-  "review_status": "unreviewed",
-  "reviewer": [],
-  "review_datum": null
+  "begruendung": "The Gmail thread reflects the state of 2026-08-28/29: Marcus Lin first hypothesizes 'GPU OOM or degraded kernel', and the 'final update' of 2026-08-29 names 'a rare kernel failure on a single GPU instance' with 'degraded kernel performance'. The Jira ticket contains the later 'Correction after deeper node telemetry review' of 2026-09-01: 'primary node issue was intermittent driver/kernel launch stalls (no sustained OOM)'; the description repeats this under 'Updated root cause (post-incident)' ('rather than a hard OOM'). Although Gmail calls its update 'final', the temporal order is supported by the dates and the explicit 'Correction'. The stalls are the node issue, not the incident trigger (autoscaler policy update); the kernfakt is limited to the node as asked. Answer fact 3 (earlier OOM/kernel-failure hypotheses) is stated literally only in the Darf-nicht Gmail thread; Gmail stays Darf-nicht (zeitlich) because Jira's 'Correction' and 'rather than a hard OOM' suffice to indicate that the earlier hypothesis was corrected. Fixed test reference date 2026-09-03 is the last documented event (ticket closed) and is after the correction.",
+  "review_status": "present",
+  "reviewer": ["CE"],
+  "review_datum": "2026-11-02"
 }

@@ -30,15 +30,22 @@
       "text": "texte/dsid_b837e1140d1a4c3d8efd2f42d9b6a799.txt"
     }
   ],
-  "muss": [],
-  "darf_nicht": [],
-  "referenzdatum": null,
+  "muss": [
+    "dsid_b837e1140d1a4c3d8efd2f42d9b6a799"
+  ],
+  "darf_nicht": [
+    {
+      "doc_id": "dsid_981f4a0281054f9aaaec7887156eebc4",
+      "grund": "zeitlich"
+    }
+  ],
+  "referenzdatum": "2026-03-16",
   "erwartete_antwort": {
-    "kernfakt": "",
-    "ausgeschlossener_wert": ""
+    "kernfakt": "v2 thresholds (2026-03-16): Score >= 85 -> Tier 1; 70-84 -> Tier 2; 35-69 -> Tier 3; < 35 -> Tier 4; previously >= 80 / 60-79 / 30-59 / < 30",
+    "ausgeschlossener_wert": "The previous thresholds (>= 80 / 60-79 / 30-59 / < 30) presented as the current mapping"
   },
-  "begruendung": "",
-  "review_status": "unreviewed",
-  "reviewer": [],
-  "review_datum": null
+  "begruendung": "The GitHub PR adds the canonical repo copy of the classifier doc and states 'Combined score maps to Tier (v2 thresholds): Score >= 85 -> Tier 1; 70–84 -> Tier 2; 35–69 -> Tier 3; < 35 -> Tier 4'; its change log entry of 2026-03-16 records 'Updated classifier thresholds to v2', its context notes that the Confluence page's 'operational details have drifted since the enrichment pipeline shipped score weighting changes (v2)', and the rollout note says the Confluence page will point to the repo copy as source of truth. The Confluence page lists 'Score >= 80 -> Tier 1; 60–79 -> Tier 2; 30–59 -> Tier 3; < 30 -> Tier 4'; its last change log entry is 2026-03-01, before the v2 update, so it reflects the superseded state. Unlike Z1-02, the newer document does not repeat the old values: the author writes 'I avoided pasting old thresholds', and the one-line callout requested by Liam O'Connor is not confirmed and not in the doc text. Answer facts 5-8 (previous thresholds) are therefore stated only in the Darf-nicht Confluence page; it stays Darf-nicht (zeitlich) per the Z1 rule that only the newer document is Muss, as in Z1-04. Fixed test reference date 2026-03-16 is the v2 change log entry and the last documented event in both documents.",
+  "review_status": "present",
+  "reviewer": ["CE"],
+  "review_datum": "2026-11-04"
 }

@@ -26,15 +26,22 @@
       "text": "texte/dsid_113f5cc6931640c3b82adcc07142d829.txt"
     }
   ],
-  "muss": [],
-  "darf_nicht": [],
-  "referenzdatum": null,
+  "muss": [
+    "dsid_113f5cc6931640c3b82adcc07142d829"
+  ],
+  "darf_nicht": [
+    {
+      "doc_id": "dsid_db1c1f64721b468dafb35c2e0080a8f8",
+      "grund": "zeitlich"
+    }
+  ],
+  "referenzdatum": "2027-08-04",
   "erwartete_antwort": {
-    "kernfakt": "",
-    "ausgeschlossener_wert": ""
+    "kernfakt": "POST /v1/capacity/migrations/start (new capacity migration namespace); POST /v1/migration/start remains only as a temporary legacy alias behind a feature flag, planned for removal post-GA",
+    "ausgeschlossener_wert": "POST /v1/migration/start (or /migration/start) as the primary/current start endpoint"
   },
-  "begruendung": "",
-  "review_status": "unreviewed",
-  "reviewer": [],
-  "review_datum": null
+  "begruendung": "The Drive draft states that 'API endpoints renamed to fit the new \"capacity migration\" namespace; legacy endpoints will be supported temporarily via alias', lists 'API (updated naming): POST /v1/capacity/migrations/start' and moves POST /v1/migration/start under 'Legacy aliases (temporary, behind feature flag, planned removal post-GA)'. It names the 2027-07-29 working session as the source of the rename, and its document history records 'API path rename' (2027-07-29) and 'added legacy endpoint alias plan' (2027-08-04). The Confluence PRD (history 2027-06-18/2027-06-20) is the earlier state: it lists 'POST /migration/start' and in the release notes '/v1/migration/start' as the new endpoints, without the capacity namespace. The Drive doc refers to the Confluence PRD explicitly ('Delta vs Confluence PRD (what changed since 2027-06-20)') and contains both the new and the legacy path, so the PRD adds nothing required and is Darf-nicht (zeitlich). The Drive doc is labelled a draft, but it records the agreed rename to implement for pilot; the Confluence page is called the 'formal' version but is explicitly outdated on this point. Fixed test reference date 2027-08-04 is the last documented event (alias plan added).",
+  "review_status": "present",
+  "reviewer": ["CE"],
+  "review_datum": "2026-11-04"
 }

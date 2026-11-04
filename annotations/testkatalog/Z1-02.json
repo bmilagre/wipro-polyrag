@@ -25,15 +25,22 @@
       "text": "texte/dsid_a2bf755670ad44e09b42c11e9d73e5d3.txt"
     }
   ],
-  "muss": [],
-  "darf_nicht": [],
-  "referenzdatum": null,
+  "muss": [
+    "dsid_a2bf755670ad44e09b42c11e9d73e5d3"
+  ],
+  "darf_nicht": [
+    {
+      "doc_id": "dsid_89c0c31e220c4777b15c3c6ff0eff61d",
+      "grund": "zeitlich"
+    }
+  ],
+  "referenzdatum": "2026-03-12",
   "erwartete_antwort": {
-    "kernfakt": "",
-    "ausgeschlossener_wert": ""
+    "kernfakt": "~96% price-normalization correctness at temp=0.0 with strict JSON + canonicalization (N=50); earlier ~89% without canonicalization",
+    "ausgeschlossener_wert": "~89% as the current/updated value"
   },
-  "begruendung": "",
-  "review_status": "unreviewed",
-  "reviewer": [],
-  "review_datum": null
+  "begruendung": "The Confluence page reports ~96% price-normalization correctness at temp=0.0 with strict JSON + canonicalization rules and states 'previously ~89% without canonicalization'; its setup says 'N=50 (updated from earlier N=20 scratch runs)'. The Drive scratchpad contains the earlier 89% (N=20, temp=0.0 + JSON constraint) and still lists the canonicalization line as an open TODO, so it reflects the superseded state. The scratchpad has no date; the temporal order is supported by the wording in the Confluence page ('updated from', 'previously'), not by dates. The scratchpad is Darf-nicht (zeitlich) although the question asks for the earlier 89%: the Confluence page contains both values itself, so the scratchpad adds nothing required, and using it as evidence for the current value yields the superseded 89%. Fixed test reference date 2026-03-12 is the Confluence change log entry that added the canonicalization rules and updated the mini-results to N=50.",
+  "review_status": "present",
+  "reviewer": ["CE"],
+  "review_datum": "2026-11-02"
 }

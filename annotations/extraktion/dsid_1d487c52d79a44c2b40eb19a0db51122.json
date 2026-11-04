@@ -9,19 +9,33 @@
       "values": []
     },
     "document_type": {
-      "review_status": "ambiguous",
-      "values": [],
-      "note": "AI draft; human review pending. Proposed document_type: discussion_thread. Supporting text: 'Heads-up — our eval runner is flaky'. The document-type label vocabulary is not finalized; confirm the label before treating it as gold."
+      "review_status": "present",
+      "values": [
+        {
+          "raw_value": "discussion_thread",
+          "subject": "dsid_1d487c52d79a44c2b40eb19a0db51122",
+          "origin": "classification",
+          "assertion_status": "stated",
+          "evidence": [
+            {
+              "text": "Heads-up — our eval runner is flaky",
+              "start": 11,
+              "end": 46
+            }
+          ],
+          "note": "Classified from content: informal debugging discussion with proposals and open action items (no decisions recorded as final). Label from a document-type list still to be defined; source_type slack is not a document type."
+        }
+      ]
     },
     "document_identifier": {
       "review_status": "not_stated",
       "values": [],
-      "note": "AI draft; human review pending. No explicit self-identifier for this source document; linked tickets and incidents are not automatically its own ID."
+      "note": "evals/repro-debug/1751234567 is a CI job ID, not the thread's own ID."
     },
     "document_version": {
       "review_status": "not_stated",
       "values": [],
-      "note": "AI draft; human review pending. No explicit version of this source document. Product versions, revision dates and example-instance timestamps are excluded."
+      "note": "'Torch 2.1' / 'torch 2.x' are product versions, not a document version."
     },
     "document_status": {
       "review_status": "unreviewed",
@@ -34,12 +48,11 @@
     "effective_date": {
       "review_status": "not_stated",
       "values": [],
-      "note": "AI draft; human review pending. No explicit actual validity start of this source document. Event, comment, revision and deployment dates are excluded."
+      "note": "No date in the text; the job ID 1751234567 is not a stated date."
     },
     "expiration_date": {
       "review_status": "not_stated",
-      "values": [],
-      "note": "AI draft; human review pending. No explicit validity end of this source document. Retention periods, deadlines and token TTLs are not document expiration dates."
+      "values": []
     },
     "target_effective_date": {
       "review_status": "unreviewed",
@@ -50,23 +63,9 @@
       "values": []
     },
     "organization_name": {
-      "review_status": "present",
-      "values": [
-        {
-          "raw_value": "Intel",
-          "subject": "dsid_1d487c52d79a44c2b40eb19a0db51122",
-          "origin": "text",
-          "assertion_status": "stated",
-          "evidence": [
-            {
-              "start": 2671,
-              "end": 2676,
-              "text": "Intel"
-            }
-          ]
-        }
-      ],
-      "note": "AI draft; human review pending. All explicitly supported values and relevant mentions in this field are included."
+      "review_status": "ambiguous",
+      "values": [],
+      "note": "'Intel' occurs only once, inside 'A100 with Intel RT kernels', as part of a runtime/kernel description rather than as a standalone organization mention. 'redwood' in 'ci-redwood' and 's3://redwood-evals' names infrastructure (CI system, bucket), not the organization."
     },
     "person_name": {
       "review_status": "unreviewed",
@@ -74,8 +73,7 @@
     },
     "customer_name": {
       "review_status": "not_stated",
-      "values": [],
-      "note": "AI draft; human review pending. No explicitly named organization/person with a customer role in this source text."
+      "values": []
     },
     "supplier_name": {
       "review_status": "unreviewed",
@@ -83,35 +81,56 @@
     },
     "product_name": {
       "review_status": "present",
+      "note": "'quantized-v2' is an eval suite name, not a product. torch API identifiers in code (torch.Generator, torch.use_deterministic_algorithms, ...) and 'cudnn' are not counted as product mentions. 'Intel RT kernels' is not counted: unclear whether it names a product or describes kernels.",
       "values": [
         {
-          "raw_value": "CUDA",
+          "raw_value": "A100",
           "subject": "dsid_1d487c52d79a44c2b40eb19a0db51122",
           "origin": "text",
           "assertion_status": "stated",
           "evidence": [
             {
-              "start": 479,
-              "end": 483,
-              "text": "CUDA"
+              "text": "A100",
+              "start": 1167,
+              "end": 1171
+            },
+            {
+              "text": "A100",
+              "start": 1247,
+              "end": 1251
+            },
+            {
+              "text": "A100",
+              "start": 1301,
+              "end": 1305
+            },
+            {
+              "text": "A100",
+              "start": 2661,
+              "end": 2665
+            },
+            {
+              "text": "A100",
+              "start": 3094,
+              "end": 3098
             }
           ]
         },
         {
-          "raw_value": "cudnn",
+          "raw_value": "K80",
           "subject": "dsid_1d487c52d79a44c2b40eb19a0db51122",
           "origin": "text",
           "assertion_status": "stated",
           "evidence": [
             {
-              "start": 1088,
-              "end": 1093,
-              "text": "cudnn"
+              "text": "K80",
+              "start": 1133,
+              "end": 1136
             },
             {
-              "start": 1427,
-              "end": 1432,
-              "text": "cudnn"
+              "text": "K80",
+              "start": 1281,
+              "end": 1284
             }
           ]
         },
@@ -122,117 +141,19 @@
           "assertion_status": "stated",
           "evidence": [
             {
+              "text": "torch",
               "start": 1095,
-              "end": 1100,
-              "text": "torch"
+              "end": 1100
             },
             {
-              "start": 1365,
-              "end": 1370,
-              "text": "torch"
-            },
-            {
-              "start": 1412,
-              "end": 1417,
-              "text": "torch"
-            },
-            {
-              "start": 1758,
-              "end": 1763,
-              "text": "torch"
-            },
-            {
-              "start": 3268,
-              "end": 3273,
-              "text": "torch"
-            },
-            {
-              "start": 3294,
-              "end": 3299,
-              "text": "torch"
-            }
-          ]
-        },
-        {
-          "raw_value": "Torch",
-          "subject": "dsid_1d487c52d79a44c2b40eb19a0db51122",
-          "origin": "text",
-          "assertion_status": "stated",
-          "evidence": [
-            {
+              "text": "Torch",
               "start": 1191,
-              "end": 1196,
-              "text": "Torch"
+              "end": 1196
             }
           ],
-          "note": "Capitalized name of the torch framework."
-        },
-        {
-          "raw_value": "K80",
-          "subject": "dsid_1d487c52d79a44c2b40eb19a0db51122",
-          "origin": "text",
-          "assertion_status": "stated",
-          "evidence": [
-            {
-              "start": 1133,
-              "end": 1136,
-              "text": "K80"
-            },
-            {
-              "start": 1281,
-              "end": 1284,
-              "text": "K80"
-            }
-          ]
-        },
-        {
-          "raw_value": "A100",
-          "subject": "dsid_1d487c52d79a44c2b40eb19a0db51122",
-          "origin": "text",
-          "assertion_status": "stated",
-          "evidence": [
-            {
-              "start": 1167,
-              "end": 1171,
-              "text": "A100"
-            },
-            {
-              "start": 1247,
-              "end": 1251,
-              "text": "A100"
-            },
-            {
-              "start": 1301,
-              "end": 1305,
-              "text": "A100"
-            },
-            {
-              "start": 2661,
-              "end": 2665,
-              "text": "A100"
-            },
-            {
-              "start": 3094,
-              "end": 3098,
-              "text": "A100"
-            }
-          ]
-        },
-        {
-          "raw_value": "Intel RT kernels",
-          "subject": "dsid_1d487c52d79a44c2b40eb19a0db51122",
-          "origin": "text",
-          "assertion_status": "stated",
-          "evidence": [
-            {
-              "start": 2671,
-              "end": 2687,
-              "text": "Intel RT kernels"
-            }
-          ]
+          "note": "Only prose mentions ('cudnn, torch 2.x?', 'Torch 2.1 in both')."
         }
-      ],
-      "note": "AI draft; human review pending. All explicitly supported values and relevant mentions in this field are included."
+      ]
     },
     "service_name": {
       "review_status": "unreviewed",
@@ -261,7 +182,7 @@
     "supersedes_reference": {
       "review_status": "not_stated",
       "values": [],
-      "note": "AI draft; human review pending. No explicit replacement of an identifiable source document. Merely linking a record or renaming software/roles is insufficient."
+      "note": "Older document in the Z1 pair; it does not replace any document."
     },
     "amends_reference": {
       "review_status": "unreviewed",

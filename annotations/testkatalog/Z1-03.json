@@ -35,8 +35,8 @@
     "kernfakt": "",
     "ausgeschlossener_wert": ""
   },
-  "begruendung": "",
-  "review_status": "unreviewed",
-  "reviewer": [],
-  "review_datum": null
+  "begruendung": "The benchmark lists the same doc_id (dsid_6df52fdb96ae4edcb76464738bca3340) twice as candidate; the conflict lies within one document (earlier values vs 'updated' values), so no Muss/Darf-nicht pair can be formed. The benchmark answer also contradicts the current text: Nina Hwang (2026-03-06) records 'Infra manager approval: use 5 business day grace window (not 72h)'; the description states '5 business day grace window (updated from 72h per infra manager guidance)', 'wait 5 business days' in the runbook, monthly spend '~$0.9k (down from initial ~$1.2k estimate)' and 3 volumes snapshotted. The benchmark answer (cost-ops approval only, 72h, 48h notice, ~$1.2k, only vol-0a1b2c3d) likely reflects an earlier version of the ticket that was merged under the same doc_id. Not counted as a Z1 test case.",
+  "review_status": "ambiguous",
+  "reviewer": ["CE"],
+  "review_datum": "2026-11-02"
 }

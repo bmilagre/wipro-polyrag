@@ -24,15 +24,56 @@
       "text": "texte/dsid_8c15ff526e00491e9ccbde5ef4a4458c.txt"
     }
   ],
-  "muss": [],
-  "darf_nicht": [],
+  "muss": [
+    "dsid_8c15ff526e00491e9ccbde5ef4a4458c"
+  ],
+  "darf_nicht": [
+    {
+      "doc_id": "dsid_c9c526d393f34b27b4a649eba20301aa",
+      "grund": "fachlich"
+    },
+    {
+      "doc_id": "dsid_4703d29a4852470395251bffe4124029",
+      "grund": "fachlich"
+    },
+    {
+      "doc_id": "dsid_15972524027f4be38e6c16706fc03942",
+      "grund": "fachlich"
+    },
+    {
+      "doc_id": "dsid_8eba5028fe0a4b67acc778e18c30865b",
+      "grund": "fachlich"
+    },
+    {
+      "doc_id": "dsid_87b7b698d26c428bb2eb967179f64eea",
+      "grund": "fachlich"
+    },
+    {
+      "doc_id": "dsid_fbef0d36ed53495d8fd31e6215f9246e",
+      "grund": "fachlich"
+    },
+    {
+      "doc_id": "dsid_3f5c138c22524a9c9329d279e1b96a32",
+      "grund": "fachlich"
+    },
+    {
+      "doc_id": "dsid_ed3a42bec24d45ada20aaca02bf0f066",
+      "grund": "fachlich"
+    },
+    {
+      "doc_id": "dsid_c35304d2cac447238a9248a5524fd271",
+      "grund": "fachlich"
+    }
+  ],
   "referenzdatum": null,
   "erwartete_antwort": {
-    "kernfakt": "",
-    "ausgeschlossener_wert": ""
+    "kernfakt": "Race in sse-gateway after a mid-flight upstream TCP RST (edge idle probe): the in-flight terminal chunk flush and scheduled keepalive/heartbeat interleaved, producing duplicate heartbeats and dropping the terminal 'end' event under tight resume timing. Fix: PR 2147, atomic terminal event emission with heartbeats ordered behind the terminal flush, plus a 250ms server-side resume grace window before accepting resume of the same session_id.",
+    "ausgeschlossener_wert": "Last-Event-ID not forwarded / cross-replica routing with cold KV cache; sidecar draining the TLS write queue before FIN on keepalive retransmit; HTTP/2 keepalive jitter or nginx h2 frame coalescing canary (RST_STREAM/GOAWAY); WebSocket ping/pong race with 1006 close; TLS 1.3 0-RTT replay by a customer firewall; NimbusHealth HTTP/2 SETTINGS/keepalive 5xx spike with runtime OOM."
   },
-  "begruendung": "",
-  "review_status": "unreviewed",
-  "reviewer": [],
-  "review_datum": null
+  "begruendung": "The single Jira ticket (Nimbus Health, reported 2026-03-10) covers all facts. 'root_cause': 'Race condition in sse-gateway where in-flight terminal chunk flush and scheduled keepalive/heartbeat could be interleaved after a mid-flight upstream TCP RST, leading to the terminal 'end' event being dropped under tight resume timing'. Logs show 'upstream_idle_probe RST', 'heartbeat seq=988 duplicate=1' and 'end_event_not_emitted'; 'investigation_notes' name the reproducer (client resume within 100-200ms of RST). 'resolution': 'Rolled out inference-runtime PR 2147 which ensures atomic terminal event emission and orders heartbeat frames behind terminal flush. Applied a short backoff on client resume acceptance'; 'resolution_notes': 'wait for terminal payload write to complete before accepting resume from the same session_id' and 'Added a small server-side resume-grace-window (250ms)'. Darf-nicht (fachlich), found in the corpus for the excluded answers: dsid_c9c5 (incomplete final chunk after SSE resume, router sends resume to a replica without warmed KV, fix pending), dsid_4703 (half-close on keepalive retransmit, sidecar drains TLS write queue before FIN), dsid_1597 (keepalive jitter on multiplexed sessions, nginx h2 frame coalescing patch on canary, INT-4578), dsid_8eba (WebSocket ping/pong-induced half-close, stalled EOF), dsid_87b7 (TLS 0-RTT session-ticket replay by corporate firewall, duplicate tokens), dsid_fbef (NimbusHealth evening 5xx spike, HTTP/2 SETTINGS + aggressive keepalive, runtime restarts). Further Darf-nicht (fachlich) from the BM25/V2 runs, other missing-terminal-event SSE tickets with a different cause: dsid_3f5c (CartoMaps, SSE half-open handoff), dsid_ed3a (Hermes Analytics, final 'end' missing after upstream proxy churn), dsid_c353 (Azure Application Gateway health-probe teardown suppresses terminal event).",
+  "review_status": "present",
+  "reviewer": [
+    "CE"
+  ],
+  "review_datum": "2026-11-04"
 }

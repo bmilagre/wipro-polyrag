@@ -32,15 +32,29 @@
       "text": "texte/dsid_f8b651a683044ad8964f34f881c63152.txt"
     }
   ],
-  "muss": [],
-  "darf_nicht": [],
+  "muss": [
+    "dsid_f877499fe0e946199ceb2486f0ad5ec3",
+    "dsid_f8b651a683044ad8964f34f881c63152"
+  ],
+  "darf_nicht": [
+    {
+      "doc_id": "dsid_59231ac090d644c78a28dedfd97cca3f",
+      "grund": "fachlich"
+    },
+    {
+      "doc_id": "dsid_29313788890d45e0bf291ea321e8c5cd",
+      "grund": "fachlich"
+    }
+  ],
   "referenzdatum": null,
   "erwartete_antwort": {
-    "kernfakt": "",
-    "ausgeschlossener_wert": ""
+    "kernfakt": "Tune kv.compaction.budget_ms_per_step and kv.compaction.budget_bytes_per_step first, each lowered by about 25-50% (Hosted defaults 2 ms -> ~1-1.5 ms, 256 MiB -> ~128-192 MiB). Emergency stop: kv.kill_switch=true; confirm after config propagation that runtime_kv_compaction_steps_total and runtime_kv_evictions_total stop increasing.",
+    "ausgeschlossener_wert": "kv.eviction.min_free_bytes_target, trigger_fragmentation_ratio or max_bytes_in_flight as first knobs; kv.compaction.enabled=false as the emergency kill switch; runtime.tiered_batching_defaults.kill_switch; playbook metric names such as kv_cache_compaction_runs_total as confirmation signals."
   },
-  "begruendung": "",
-  "review_status": "unreviewed",
-  "reviewer": [],
-  "review_datum": null
+  "begruendung": "Both documents are required. The runbook gives the knobs and the amount: 'Tail latency spike (p95/p99) correlated with compaction' -> 'Lower kv.compaction.budget_ms_per_step by 25–50% OR Lower kv.compaction.budget_bytes_per_step by 25–50%', and 'Recommended knobs (in order)' lists budget_ms_per_step and budget_bytes_per_step first. The release notes give the Hosted (Shared) defaults ('kv.compaction.budget_ms_per_step = 2', 'kv.compaction.budget_bytes_per_step = 268435456 (256 MiB)'), the flag 'kv.kill_switch (bool; emergency disable compaction+eviction)' and under 'Kill-switch': 'Flip kv.kill_switch = true ... Confirm within ~1–2 config propagation intervals that runtime_kv_compaction_steps_total stops increasing, runtime_kv_evictions_total stops increasing'. Neither document suffices alone: the runbook's own kill-switch section uses kv.compaction.enabled=false and other metric names (kv_compaction_steps_total), which answer_facts exclude; the release notes name only budget_ms_per_step (and the trigger ratio) as mitigation and give no 25–50% range. Darf-nicht (fachlich), found in the corpus for the excluded answers: dsid_5923 (Runtime 1.22 release notes on workload-aware batching defaults, kill switch runtime.tiered_batching_defaults.kill_switch, a different feature of the same release) and dsid_2931 (KV Cache Compaction Profiling Playbook with kv_cache_compaction_runs_total etc., an engineering profiling guide whose metric names are excluded as confirmation signals). Retrieved documents on the same 1.22 compaction rollout (email dsid_ca76, Linear dsid_1c0e and dsid_46a5, Slack dsid_a5a2 and dsid_2978) are neither required nor excluded.",
+  "review_status": "present",
+  "reviewer": [
+    "CE"
+  ],
+  "review_datum": "2026-11-04"
 }

@@ -36,15 +36,33 @@
       "text": "texte/dsid_7c08ef109c804c0bb165184b7d78b18c.txt"
     }
   ],
-  "muss": [],
-  "darf_nicht": [],
+  "muss": [
+    "dsid_7c08ef109c804c0bb165184b7d78b18c",
+    "dsid_9a5968363fce4f79af38d7702465a121"
+  ],
+  "darf_nicht": [
+    {
+      "doc_id": "dsid_39c4bf51950849b8bcf465288bbb0d25",
+      "grund": "fachlich"
+    },
+    {
+      "doc_id": "dsid_33b67bd8835e4c58ba4aed0f962fa1b0",
+      "grund": "zeitlich"
+    },
+    {
+      "doc_id": "dsid_2274af64635d447bb5100a7c957a7dc0",
+      "grund": "zeitlich"
+    }
+  ],
   "referenzdatum": null,
   "erwartete_antwort": {
-    "kernfakt": "",
-    "ausgeschlossener_wert": ""
+    "kernfakt": "Break-glass (Sev0/Sev1 only) requires incident_bot.break_glass.activate and incident_bot.break_glass.deactivate plus incident_bot.config_diff.read for tenant-scoped config diff reads and incident_bot.telemetry.query for privileged telemetry queries; calls under break-glass carry break_glass=true and break_glass_session_id. Retention: 400 days in the searchable SIEM and 7 years in an immutable/WORM archive. Baseline scopes: config.read:diff_redacted and telemetry.read:diagnostics_templates; break-glass scopes: config.read:diff_expanded_redacted and telemetry.read:tenant_scoped.",
+    "ausgeschlossener_wert": "Break-glass for Sev2/Sev3; audit events required for deploy metadata or SLO links; SIEM retention 30 or 180 days (deploy metadata figures); SIEM-only or archive-only retention; only slack_action.invoke without activate/deactivate; tenant-scoped telemetry as baseline scope."
   },
-  "begruendung": "",
-  "review_status": "unreviewed",
-  "reviewer": [],
-  "review_datum": null
+  "begruendung": "Both documents are required. The audit logging page 'Incident Bot v2 — Access Audit Logging' gives the events and retention: 'Required events' table with incident_bot.config_diff.read, incident_bot.telemetry.query, incident_bot.break_glass.activate and incident_bot.break_glass.deactivate; 'Break-glass requirements (Sev0/Sev1 only)': 'All privileged calls made under break-glass must include break_glass=true and break_glass_session_id'; 'Retention and storage': 'SIEM (searchable): 400 days retention' and 'Immutable archive: 7 years retention in WORM/immutable storage' (change log 2025-05-06). ADR-013 gives the scopes: 'Baseline scopes (always enabled)' with config.read:diff_redacted and telemetry.read:diagnostics_templates, 'Restricted scopes (break-glass)' with config.read:diff_expanded_redacted and telemetry.read:tenant_scoped, 'Break-glass is allowed only for: Incident severity: Sev0 or Sev1'. ADR-013 defers retention to the audit page ('see “Incident Bot access audit”') and its appendix lists only 'recommended' event names (e.g. read_break_glass, break_glass.expire); the canonical names come from the audit page. Darf-nicht: dsid_39c4 (Deploy Metadata Export Spec, fachlich) holds the 30/180-day deploy metadata retention figures excluded in answer_facts. The approval email dsid_33b6 (2025-02-12) and the Linear ticket dsid_2274 (comments from 2025-02-19) are earlier drafts of the same permission model with tentative scope names (incident_bot:config_diff:read, telemetry.query.read_safe) and '1 year minimum' retention, superseded by ADR-013 and the 2025-05-06 retention update (zeitlich); both were retrieved in V1/BM25/V2, dsid_39c4 was found in the corpus.",
+  "review_status": "present",
+  "reviewer": [
+    "CE"
+  ],
+  "review_datum": "2026-11-04"
 }

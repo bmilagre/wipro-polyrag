@@ -29,15 +29,41 @@
       "text": "texte/dsid_90218d9a9af84072bcf3ff7bb90b5fa1.txt"
     }
   ],
-  "muss": [],
-  "darf_nicht": [],
+  "muss": [
+    "dsid_4b15b253ca294377a12d12651ada2168",
+    "dsid_90218d9a9af84072bcf3ff7bb90b5fa1"
+  ],
+  "darf_nicht": [
+    {
+      "doc_id": "dsid_d06d186bf1fd4625a504c2fd01b63271",
+      "grund": "fachlich"
+    },
+    {
+      "doc_id": "dsid_855e90efc08b41c1970978519ae3838c",
+      "grund": "fachlich"
+    },
+    {
+      "doc_id": "dsid_001796b5316c4ae48352b6393fe67cbe",
+      "grund": "fachlich"
+    },
+    {
+      "doc_id": "dsid_cc2c070e3da443f4947824114ae7a43f",
+      "grund": "fachlich"
+    },
+    {
+      "doc_id": "dsid_7fc02b1c6fe446abb194bd51e7858b98",
+      "grund": "fachlich"
+    }
+  ],
   "referenzdatum": null,
   "erwartete_antwort": {
-    "kernfakt": "",
-    "ausgeschlossener_wert": ""
+    "kernfakt": "The 2026-03-09 catalog promotion (PR #2731) migration failed to persist tenant-specific alias overrides (race condition), so for LexicoHealth open-embed-default resolved to open-embed-1024-v2 instead of open-embed-512-v1; the reranker's strict dimension check hit an error path with retries and conversion RPCs, causing timeouts. Short-term: per-tenant routing override / explicit pin to open-embed-512-v1 (plus worker restart and re-running affected batches). Permanent: catalog alias persistence hotfix rolled out 2026-03-11, open-embed-default -> open-embed-512-v1 again.",
+    "ausgeschlossener_wert": "Mixed ONNX-quantized vs FP32 / 1536-d vs 1024-d; a rerank validator rejecting mixed-dimension lists or zero-padding 512-d vectors; malformed 384-d proto payloads with footer bytes or GPU OOM fallback; the schema-driven model contract/canary/deprecation playbook as the deployed fix."
   },
-  "begruendung": "",
-  "review_status": "unreviewed",
-  "reviewer": [],
-  "review_datum": null
+  "begruendung": "Both candidates are about the same LexicoHealth incident and each covers all facts on its own; both are listed as Muss because they are the gold documents for this question and either one suffices. Jira ticket dsid_4b15: comment 2026-03-10 12:05 'a recent migration script failed to preserve legacy alias 'open-embed-default' mapping for LexicoHealth, pointing it to open-embed-1024-v2'; 'investigation_notes': 'migration script did not write tenant-specific alias overrides for a subset of tenants due to a race condition' and 'Reranker validates vector dimensionality strictly ... triggers an error path that includes retries and additional RPC calls'; comment 12:30 'Applied temporary routing override to force project to open-embed-512-v1'; comment 2026-03-11 12:15 'Rolled out catalog alias persistence hotfix ... resolves open-embed-default -> open-embed-512-v1'. Known-issue page dsid_9021: 'Root cause (confirmed): A catalog migration/promotion flow failed to persist tenant-specific alias overrides for a subset of tenants', 'Workaround C (temporary): Tenant-level routing override', 'The tenant alias persistence hotfix has been deployed and validated for LexicoHealth'. Darf-nicht (fachlich), found in the corpus for the excluded answers: dsid_d06d (mixed ONNX-quantized and FP32 embeddings in rerank payload), dsid_855e (cross-model embedding format incompatibility, mixed-dimension validator / zero-padding), dsid_0017 (rotational-dimension mismatch with 384-d payload footer bytes and OOM), dsid_cc2c (Linear: schema-driven embedding version contracts, canary rollout, and deprecation playbook). Further Darf-nicht (fachlich) from the V1 run: dsid_7fc0 (rerank regressions after a Dedicated embedding model swap 512 -> 384).",
+  "review_status": "present",
+  "reviewer": [
+    "CE"
+  ],
+  "review_datum": "2026-11-04"
 }

@@ -22,15 +22,48 @@
       "text": "texte/dsid_3fb8a400e0cf42d0b19dc134e2b7f46c.txt"
     }
   ],
-  "muss": [],
-  "darf_nicht": [],
+  "muss": [
+    "dsid_3fb8a400e0cf42d0b19dc134e2b7f46c"
+  ],
+  "darf_nicht": [
+    {
+      "doc_id": "dsid_8f4aaaa7d4cc4813b20263d52487484f",
+      "grund": "fachlich"
+    },
+    {
+      "doc_id": "dsid_f70e8011de994a9d956fca708445fb5e",
+      "grund": "fachlich"
+    },
+    {
+      "doc_id": "dsid_f8ce799161e54f4595ff88706c13773c",
+      "grund": "fachlich"
+    },
+    {
+      "doc_id": "dsid_5311f797d8264ea7aa8f7883f3cdc81f",
+      "grund": "fachlich"
+    },
+    {
+      "doc_id": "dsid_c50a7dc65eac4d2cade735001362940f",
+      "grund": "fachlich"
+    },
+    {
+      "doc_id": "dsid_203c5db16e4145a3a9020e0c711e1099",
+      "grund": "fachlich"
+    },
+    {
+      "doc_id": "dsid_096fa873e63b4621ab9bce91e3d402ec",
+      "grund": "fachlich"
+    }
+  ],
   "referenzdatum": null,
   "erwartete_antwort": {
-    "kernfakt": "",
-    "ausgeschlossener_wert": ""
+    "kernfakt": "After the AD-connector upgrade the comma-separated SAML 'groups' attribute started with a UTF-8 BOM (U+FEFF, bytes EF BB BF); the parser split on commas and used TrimSpace, which does not remove the BOM, so the first group was '﻿crestline-admins' and did not exactly match the admin mapping. Fix: patch v1.14.3 adds a normalization step before role mapping (strip BOM and invisible/control characters, then TrimSpace).",
+    "ausgeschlossener_wert": "NameFormat / case-sensitive attribute names, Base64 padding stripped by a proxy, SCIM upsert with zero-width characters, SSO login loop from missing NameID/email, multi-value roles parsed as one string, stale session role cache, or attribute rename."
   },
-  "begruendung": "",
-  "review_status": "unreviewed",
-  "reviewer": [],
-  "review_datum": null
+  "begruendung": "The single Jira ticket covers all facts. 'Observed behavior' shows the raw attribute 'EF BB BF 63 72 65 ...' as 'a leading UTF-8 BOM (0xEF,0xBB,0xBF) before 'crestline-admins''; the customer comment of 2026-03-10 links it to the AD connector patch on 2026-03-08. 'investigation_notes': 'Role mapper read first group value as '﻿crestline-admins'. Our normalization pipeline used TrimSpace which does not remove BOM (U+FEFF). The BOM prevented exact equality match against 'crestline-admins''. Comment 2026-03-11 08:47 (Arjun Patel): 'Our group-splitting routine uses strings.Split on comma and then TrimSpace ... Created patch to run NormalizeUnicode(strip BOM and control chars) on attribute values before splitting.' 'resolution': 'patch v1.14.3 ... attribute normalization step added to SAML attribute processing (strip leading/trailing Unicode BOM and common invisible chars, then TrimSpace)'. Darf-nicht (fachlich), all retrieved in V1/BM25/V2 runs and also about SAML-related 403s in private deployments with a different cause: dsid_8f4a (FinEdge, Okta roles attribute as comma-separated string treated as one role label), dsid_f70e (Nimbus Health, stale SAML session_index role cache after group sync), dsid_f8ce (attribute rename teamCode -> team_code_v2). Further Darf-nicht (fachlich), found in the corpus for the excluded causes in answer_facts: dsid_5311 (SAML attribute NameFormat case-folding), dsid_c50a (edge proxy strips Base64 padding, missed rolecache invalidation), dsid_203c (SCIM upsert conflict with zero-width character), dsid_096f (Vertex Legaltech SSO login loop, no usable email/NameID). General SCIM/SSO playbook pages are not listed because they describe no specific other incident.",
+  "review_status": "present",
+  "reviewer": [
+    "CE"
+  ],
+  "review_datum": "2026-11-04"
 }

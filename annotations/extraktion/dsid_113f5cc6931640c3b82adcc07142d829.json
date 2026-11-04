@@ -9,19 +9,33 @@
       "values": []
     },
     "document_type": {
-      "review_status": "ambiguous",
-      "values": [],
-      "note": "AI draft; human review pending. Proposed document_type: working_notes. Supporting text: 'This Drive doc is meant to capture deltas'. The document-type label vocabulary is not finalized; confirm the label before treating it as gold."
+      "review_status": "present",
+      "values": [
+        {
+          "raw_value": "product_requirements",
+          "subject": "dsid_113f5cc6931640c3b82adcc07142d829",
+          "origin": "classification",
+          "assertion_status": "stated",
+          "evidence": [
+            {
+              "text": "This document defines the product requirements",
+              "start": 448,
+              "end": 494
+            }
+          ],
+          "note": "Drive working copy of the PRD with the same structure (goals, requirements, design, rollout, pricing) plus deltas and open questions; self-described as 'This PRD' and 'Drive draft'. Same label as dsid_db1c. Label from a document-type list still to be defined; source_type google_drive is not a document type."
+        }
+      ]
     },
     "document_identifier": {
       "review_status": "not_stated",
       "values": [],
-      "note": "AI draft; human review pending. No explicit self-identifier for this source document; linked tickets and incidents are not automatically its own ID."
+      "note": "CAP-1842 is a referenced engineering ticket ('Engineering will finalize fields in CAP-1842'); 'acct_123' is an example account ID."
     },
     "document_version": {
       "review_status": "not_stated",
       "values": [],
-      "note": "AI draft; human review pending. No explicit version of this source document. Product versions, revision dates and example-instance timestamps are excluded."
+      "note": "'Drive draft' describes the status, not a version; '/v1/' in endpoint paths is the API version."
     },
     "document_status": {
       "review_status": "unreviewed",
@@ -34,12 +48,12 @@
     "effective_date": {
       "review_status": "not_stated",
       "values": [],
-      "note": "AI draft; human review pending. No explicit actual validity start of this source document. Event, comment, revision and deployment dates are excluded."
+      "note": "Document history dates are issue_date ('Drive draft created' 2027-07-02) and last_modified_date (2027-07-29, 2027-08-04); 2027-07-29 is also the working session (event_date); 2027-07-19 is a planned pilot kickoff target, not a validity start."
     },
     "expiration_date": {
       "review_status": "not_stated",
       "values": [],
-      "note": "AI draft; human review pending. No explicit validity end of this source document. Retention periods, deadlines and token TTLs are not document expiration dates."
+      "note": "'planned removal post-GA' applies to the legacy endpoint aliases, not to this document."
     },
     "target_effective_date": {
       "review_status": "unreviewed",
@@ -52,7 +66,7 @@
     "organization_name": {
       "review_status": "not_stated",
       "values": [],
-      "note": "AI draft; human review pending. No explicit organization name in the body; names inferred solely from URLs/domains are excluded."
+      "note": "'redwood' only appears as model namespace ('redwood/gemini-13b'), CLI name ('redwood migrate') and in email domains (redwood.ai), not as a written-out organization name. Finance, SRE, Billing Eng, Legal and Sales are teams (department_name)."
     },
     "person_name": {
       "review_status": "unreviewed",
@@ -61,7 +75,7 @@
     "customer_name": {
       "review_status": "not_stated",
       "values": [],
-      "note": "AI draft; human review pending. No explicitly named organization/person with a customer role in this source text."
+      "note": "Only generic customers and the example account 'acct_123'; 'cs-rep@example.com' is a placeholder contact."
     },
     "supplier_name": {
       "review_status": "unreviewed",
@@ -69,77 +83,105 @@
     },
     "product_name": {
       "review_status": "present",
+      "note": "'Unified Capacity Transition' is the initiative (project_name). 'Dedicated' in 'Dedicated reservations'/'Dedicated capacity' is treated as deployment tier (service), as in dsid_3c3a. 'Console' is a generic UI surface; 'slo-standard' is an API parameter value. Model IDs 'redwood/gemini-13b' and 'open/guanaco-7b' only occur as values in an example request and are not counted.",
       "values": [
         {
-          "raw_value": "Confluence",
+          "raw_value": "SLO Starter Bundle",
           "subject": "dsid_113f5cc6931640c3b82adcc07142d829",
           "origin": "text",
           "assertion_status": "stated",
           "evidence": [
             {
-              "start": 51,
-              "end": 61,
-              "text": "Confluence"
-            },
-            {
-              "start": 888,
-              "end": 898,
-              "text": "Confluence"
-            },
-            {
-              "start": 7655,
-              "end": 7665,
-              "text": "Confluence"
-            },
-            {
-              "start": 12927,
-              "end": 12937,
-              "text": "Confluence"
+              "text": "SLO Starter Bundle",
+              "start": 3365,
+              "end": 3383
             }
           ]
         },
         {
-          "raw_value": "redwood/gemini-13b",
+          "raw_value": "SLO Standard Bundle",
           "subject": "dsid_113f5cc6931640c3b82adcc07142d829",
           "origin": "text",
           "assertion_status": "stated",
           "evidence": [
             {
-              "start": 6724,
-              "end": 6742,
-              "text": "redwood/gemini-13b"
+              "text": "SLO Standard Bundle",
+              "start": 3490,
+              "end": 3509
             }
           ]
         },
         {
-          "raw_value": "open/guanaco-7b",
+          "raw_value": "Dedicated-equivalent Bundle",
           "subject": "dsid_113f5cc6931640c3b82adcc07142d829",
           "origin": "text",
           "assertion_status": "stated",
           "evidence": [
             {
-              "start": 6746,
-              "end": 6761,
-              "text": "open/guanaco-7b"
+              "text": "Dedicated-equivalent Bundle",
+              "start": 3585,
+              "end": 3612
             }
           ]
         },
         {
-          "raw_value": "redwood",
+          "raw_value": "Starter",
           "subject": "dsid_113f5cc6931640c3b82adcc07142d829",
           "origin": "text",
           "assertion_status": "stated",
           "evidence": [
             {
-              "start": 12043,
-              "end": 12050,
-              "text": "redwood"
+              "text": "Starter",
+              "start": 1865,
+              "end": 1872
+            },
+            {
+              "text": "Starter",
+              "start": 9450,
+              "end": 9457
             }
           ],
-          "note": "Internal CLI command, not an organization name inferred from the model namespace or email domains."
+          "note": "Short form of SLO Starter Bundle."
+        },
+        {
+          "raw_value": "Standard",
+          "subject": "dsid_113f5cc6931640c3b82adcc07142d829",
+          "origin": "text",
+          "assertion_status": "stated",
+          "evidence": [
+            {
+              "text": "Standard",
+              "start": 1911,
+              "end": 1919
+            },
+            {
+              "text": "Standard",
+              "start": 9518,
+              "end": 9526
+            }
+          ],
+          "note": "Short form of SLO Standard Bundle ('Standard+ bundles', pricing table)."
+        },
+        {
+          "raw_value": "Dedicated-equivalent",
+          "subject": "dsid_113f5cc6931640c3b82adcc07142d829",
+          "origin": "text",
+          "assertion_status": "stated",
+          "evidence": [
+            {
+              "text": "Dedicated-equivalent",
+              "start": 9592,
+              "end": 9612
+            },
+            {
+              "text": "Dedicated-equivalent",
+              "start": 12641,
+              "end": 12661
+            }
+          ],
+          "note": "Short form of Dedicated-equivalent Bundle."
         }
-      ],
-      "note": "AI draft; human review pending. Named model IDs are illustrative API input values, not claims of actual deployment. Migration Orchestrator/Estimate Engine/Staging Proxy/Billing Reconciler/SLO Validator are descriptive internal services; pricing bundle labels are not automatically product names."
+      ]
     },
     "service_name": {
       "review_status": "unreviewed",
@@ -166,9 +208,34 @@
       "values": []
     },
     "supersedes_reference": {
-      "review_status": "ambiguous",
-      "values": [],
-      "note": "AI draft; human review pending. The Drive draft captures deltas to the Confluence PRD, which it still calls the formal version. It updates requirements but does not explicitly say it replaces the entire PRD; an amends relation would be more directly supported than a confirmed supersedes relation."
+      "review_status": "present",
+      "values": [
+        {
+          "raw_value": "Confluence PRD",
+          "subject": "dsid_113f5cc6931640c3b82adcc07142d829",
+          "origin": "text",
+          "assertion_status": "stated",
+          "target": "Confluence PRD",
+          "evidence": [
+            {
+              "text": "Confluence PRD",
+              "start": 51,
+              "end": 65
+            },
+            {
+              "text": "Delta vs Confluence PRD",
+              "start": 879,
+              "end": 902
+            },
+            {
+              "text": "updated requirements",
+              "start": 235,
+              "end": 255
+            }
+          ],
+          "note": "Target resolves to dsid_db1c1f64721b468dafb35c2e0080a8f8. The draft explicitly records 'Delta vs Confluence PRD (what changed since 2027-06-20)' and 'the updated requirements we'll implement for pilot'; it supersedes the listed values (latency targets, billing window, holdback, API paths, rollback target, pilot start), while the Confluence page is still called the 'formal' version."
+        }
+      ]
     },
     "amends_reference": {
       "review_status": "unreviewed",

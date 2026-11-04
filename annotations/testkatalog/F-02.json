@@ -28,15 +28,36 @@
       "text": "texte/dsid_7d347905549f4456b0d2226b47e4aa68.txt"
     }
   ],
-  "muss": [],
-  "darf_nicht": [],
+  "muss": [
+    "dsid_7d347905549f4456b0d2226b47e4aa68"
+  ],
+  "darf_nicht": [
+    {
+      "doc_id": "dsid_563579e0f4144f5fa3fd09480957864f",
+      "grund": "fachlich"
+    },
+    {
+      "doc_id": "dsid_f7474d0ba6254335bd121e3cbda878a0",
+      "grund": "fachlich"
+    },
+    {
+      "doc_id": "dsid_fe43708606e74666b5644e6d62f4a3ea",
+      "grund": "fachlich"
+    },
+    {
+      "doc_id": "dsid_9587f195900e43c0975a4f0af0acfbab",
+      "grund": "fachlich"
+    }
+  ],
   "referenzdatum": null,
   "erwartete_antwort": {
-    "kernfakt": "",
-    "ausgeschlossener_wert": ""
+    "kernfakt": "Root cause: a deduplication bug in the usage exporter treated retried streaming chunks as distinct completions when the request id changed across retry boundaries, inflating output tokens in daily exports. Mitigation: pause export generation, fix the exporter logic, backfill and resume exports. Follow-ups: daily reconciliation job invoice vs export counter with paging on drift > 0.5%, dedup on a stable trace id across retries, contract test for streaming retry semantics.",
+    "ausgeschlossener_wert": "Streaming metering undercount, include_usage schema parsing (output_tokens=0), UTC vs local-time day boundaries, Kafka consumer lag / 2026-03-05 SEV-2, or incorrect invoices requiring regeneration/credits."
   },
-  "begruendung": "",
-  "review_status": "unreviewed",
-  "reviewer": [],
-  "review_datum": null
+  "begruendung": "The single Confluence postmortem covers all facts. 'Summary' and 'Customer impact' give the date 2026-02-12, overstated output tokens in daily usage exports and 'Billing invoices were not impacted because invoice generation uses a separate validated counter'. 'Root cause': 'A deduplication bug in the usage exporter treated retried streaming chunks as distinct completions when a request id changed across retry boundaries.' 'Timeline': '18:05: Mitigation: pause export generation; backfill after fix' and '22:10: Exports resumed with corrected logic.' 'Follow-up action items' 1-3: reconciliation job invoice vs export counter with paging on drift > 0.5%, dedup on stable trace id across retries, contract test for streaming retry semantics. Darf-nicht (fachlich), all retrieved in V1/BM25/V2 runs: the finance Slack threads dsid_5635 and dsid_f747 (identical text) on the shard-7 ingest backlog with dropped dedup keys and overstated invoices; the finance Slack thread dsid_fe43 on the 2026-03-18 token surge with delayed ledger writes and late invoices; the incidents Slack thread dsid_9587 on the 2026-03-15 metering undercount. They concern other incidents with similar dedup/token-count mechanics and would lead to a wrong root cause or to incorrect invoices.",
+  "review_status": "present",
+  "reviewer": [
+    "CE"
+  ],
+  "review_datum": "2026-11-04"
 }
