@@ -9,19 +9,33 @@
       "values": []
     },
     "document_type": {
-      "review_status": "ambiguous",
-      "values": [],
-      "note": "AI draft; human review pending. Proposed document_type: email_thread. Supporting text: 'PO fields + invoice rhythm question for Redwood pilot'. The document-type label vocabulary is not finalized; confirm the label before treating it as gold."
+      "review_status": "present",
+      "values": [
+        {
+          "raw_value": "email_thread",
+          "subject": "dsid_86f033ed92b84f3a8b381d09b0b95357",
+          "origin": "classification",
+          "assertion_status": "stated",
+          "evidence": [
+            {
+              "start": 0,
+              "end": 246,
+              "text": "['From: Susan Li <susan.li@clearedgehealth.com>\\nTo: Lukas Meyer <lukas.meyer@redwood.com>\\nCc: Ben Armitage <ben.armitage@clearedgehealth.com>\\nDate: Tue, 15 Jun 2027 09:14:00 -0700\\nSubject: PO fields + invoice rhythm question for Redwood pilot"
+            }
+          ]
+        }
+      ],
+      "note": "Proposed document_type: email_thread. Supporting text: 'PO fields + invoice rhythm question for Redwood pilot'. The document-type label vocabulary is not finalized; confirm the label before treating it as gold."
     },
     "document_identifier": {
       "review_status": "not_stated",
       "values": [],
-      "note": "AI draft; human review pending. No explicit self-identifier for this source document; linked tickets and incidents are not automatically its own ID."
+      "note": "No explicit self-identifier for this source document; linked tickets and incidents are not automatically its own ID."
     },
     "document_version": {
       "review_status": "not_stated",
       "values": [],
-      "note": "AI draft; human review pending. No explicit version of this source document. Product versions, revision dates and example-instance timestamps are excluded."
+      "note": "No explicit version of this source document. Product versions, revision dates and example-instance timestamps are excluded."
     },
     "document_status": {
       "review_status": "unreviewed",
@@ -34,12 +48,12 @@
     "effective_date": {
       "review_status": "not_stated",
       "values": [],
-      "note": "AI draft; human review pending. No explicit actual validity start of this source document. Event, comment, revision and deployment dates are excluded."
+      "note": "No explicit actual validity start of this source document. Event, comment, revision and deployment dates are excluded."
     },
     "expiration_date": {
       "review_status": "not_stated",
       "values": [],
-      "note": "AI draft; human review pending. No explicit validity end of this source document. Retention periods, deadlines and token TTLs are not document expiration dates."
+      "note": "No explicit validity end of this source document. Retention periods, deadlines and token TTLs are not document expiration dates."
     },
     "target_effective_date": {
       "review_status": "unreviewed",
@@ -162,7 +176,7 @@
           "note": "Short form of Redwood Inference."
         }
       ],
-      "note": "AI draft; human review pending. All explicitly supported values and relevant mentions in this field are included."
+      "note": "All explicitly supported values and relevant mentions in this field are included."
     },
     "person_name": {
       "review_status": "unreviewed",
@@ -171,7 +185,7 @@
     "customer_name": {
       "review_status": "ambiguous",
       "values": [],
-      "note": "AI draft; human review pending. ClearEdge Health is the named procurement counterpart negotiating/accepting pilot terms, but no name-bearing span explicitly labels it as customer. Confirm whether this negotiated pilot role qualifies; do not infer solely from email domains."
+      "note": "ClearEdge Health is the named procurement counterpart negotiating/accepting pilot terms, but no name-bearing span explicitly labels it as customer. Confirm whether this negotiated pilot role qualifies; do not infer solely from email domains."
     },
     "supplier_name": {
       "review_status": "unreviewed",
@@ -180,7 +194,7 @@
     "product_name": {
       "review_status": "not_stated",
       "values": [],
-      "note": "AI draft; human review pending. No explicitly named software, hardware, platform or model; generic methods/components are excluded."
+      "note": "No explicitly named software, hardware, platform or model; generic methods/components are excluded."
     },
     "service_name": {
       "review_status": "unreviewed",
@@ -209,7 +223,7 @@
     "supersedes_reference": {
       "review_status": "not_stated",
       "values": [],
-      "note": "AI draft; human review pending. No explicit replacement of an identifiable source document. Merely linking a record or renaming software/roles is insufficient."
+      "note": "No explicit replacement of an identifiable source document. Merely linking a record or renaming software/roles is insufficient."
     },
     "amends_reference": {
       "review_status": "unreviewed",

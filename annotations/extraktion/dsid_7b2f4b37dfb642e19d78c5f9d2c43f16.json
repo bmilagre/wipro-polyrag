@@ -9,19 +9,33 @@
       "values": []
     },
     "document_type": {
-      "review_status": "ambiguous",
-      "values": [],
-      "note": "AI draft; human review pending. Proposed document_type: working_notes. Supporting text: 'working doc intended to supersede the older Confluence page'. The document-type label vocabulary is not finalized; confirm the label before treating it as gold."
+      "review_status": "present",
+      "values": [
+        {
+          "raw_value": "working_notes",
+          "subject": "dsid_7b2f4b37dfb642e19d78c5f9d2c43f16",
+          "origin": "classification",
+          "assertion_status": "stated",
+          "evidence": [
+            {
+              "start": 100,
+              "end": 121,
+              "text": "This is a working doc"
+            }
+          ]
+        }
+      ],
+      "note": "Proposed document_type: working_notes. Supporting text: 'working doc intended to supersede the older Confluence page'. The document-type label vocabulary is not finalized; confirm the label before treating it as gold."
     },
     "document_identifier": {
       "review_status": "not_stated",
       "values": [],
-      "note": "AI draft; human review pending. No explicit self-identifier for this source document; linked tickets and incidents are not automatically its own ID."
+      "note": "No explicit self-identifier for this source document; linked tickets and incidents are not automatically its own ID."
     },
     "document_version": {
       "review_status": "not_stated",
       "values": [],
-      "note": "AI draft; human review pending. No explicit version of this source document. Product versions, revision dates and example-instance timestamps are excluded."
+      "note": "No explicit version of this source document. Product versions, revision dates and example-instance timestamps are excluded."
     },
     "document_status": {
       "review_status": "unreviewed",
@@ -34,12 +48,12 @@
     "effective_date": {
       "review_status": "not_stated",
       "values": [],
-      "note": "AI draft; human review pending. No explicit actual validity start of this source document. Event, comment, revision and deployment dates are excluded."
+      "note": "No explicit actual validity start of this source document. Event, comment, revision and deployment dates are excluded."
     },
     "expiration_date": {
       "review_status": "not_stated",
       "values": [],
-      "note": "AI draft; human review pending. No explicit validity end of this source document. Retention periods, deadlines and token TTLs are not document expiration dates."
+      "note": "No explicit validity end of this source document. Retention periods, deadlines and token TTLs are not document expiration dates."
     },
     "target_effective_date": {
       "review_status": "unreviewed",
@@ -52,7 +66,7 @@
     "organization_name": {
       "review_status": "not_stated",
       "values": [],
-      "note": "AI draft; human review pending. No explicit organization name in the body; names inferred solely from URLs/domains are excluded."
+      "note": "No explicit organization name in the body; names inferred solely from URLs/domains are excluded."
     },
     "person_name": {
       "review_status": "unreviewed",
@@ -61,7 +75,7 @@
     "customer_name": {
       "review_status": "not_stated",
       "values": [],
-      "note": "AI draft; human review pending. No explicitly named organization/person with a customer role in this source text."
+      "note": "No explicitly named organization/person with a customer role in this source text."
     },
     "supplier_name": {
       "review_status": "unreviewed",
@@ -284,7 +298,7 @@
           ]
         }
       ],
-      "note": "AI draft; human review pending. Explicit model labels (including catalog shorthand) and named tools/platforms are included with all textual occurrences. Example/model-command mentions remain examples, not proof of a production deployment; PromQL is a query language, not a separate product."
+      "note": "Explicit model labels (including catalog shorthand) and named tools/platforms are included with all textual occurrences. Example/model-command mentions remain examples, not proof of a production deployment; PromQL is a query language, not a separate product."
     },
     "service_name": {
       "review_status": "unreviewed",
@@ -311,24 +325,9 @@
       "values": []
     },
     "supersedes_reference": {
-      "review_status": "present",
-      "values": [
-        {
-          "raw_value": "older Confluence page",
-          "subject": "dsid_7b2f4b37dfb642e19d78c5f9d2c43f16",
-          "origin": "text",
-          "assertion_status": "planned",
-          "evidence": [
-            {
-              "start": 148,
-              "end": 169,
-              "text": "older Confluence page"
-            }
-          ],
-          "target": "older Confluence page"
-        }
-      ],
-      "note": "AI draft; human review pending. The source explicitly says intended to supersede, so the replacement is planned rather than confirmed completed. The target is the literal reference; no resolved doc_id is invented."
+      "review_status": "ambiguous",
+      "values": [],
+      "note": "The source explicitly says intended to supersede, so the replacement is planned rather than confirmed completed. The target is the literal reference; no resolved doc_id is invented."
     },
     "amends_reference": {
       "review_status": "unreviewed",

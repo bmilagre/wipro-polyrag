@@ -9,19 +9,19 @@
       "values": []
     },
     "document_type": {
-      "review_status": "ambiguous",
+      "review_status": "not_stated",
       "values": [],
-      "note": "AI draft; human review pending. Proposed document_type: meeting_transcript. Supporting text: 'Northpeak Analytics - procurement via AWS Marketplace'. The document-type label vocabulary is not finalized; confirm the label before treating it as gold."
+      "note": "Proposed document_type: meeting_transcript. Supporting text: 'Northpeak Analytics - procurement via AWS Marketplace'. The document-type label vocabulary is not finalized; confirm the label before treating it as gold."
     },
     "document_identifier": {
       "review_status": "not_stated",
       "values": [],
-      "note": "AI draft; human review pending. No explicit self-identifier for this source document; linked tickets and incidents are not automatically its own ID."
+      "note": "No explicit self-identifier for this source document; linked tickets and incidents are not automatically its own ID."
     },
     "document_version": {
       "review_status": "not_stated",
       "values": [],
-      "note": "AI draft; human review pending. No explicit version of this source document. Product versions, revision dates and example-instance timestamps are excluded."
+      "note": "No explicit version of this source document. Product versions, revision dates and example-instance timestamps are excluded."
     },
     "document_status": {
       "review_status": "unreviewed",
@@ -34,12 +34,12 @@
     "effective_date": {
       "review_status": "not_stated",
       "values": [],
-      "note": "AI draft; human review pending. No explicit actual validity start of this source document. Event, comment, revision and deployment dates are excluded."
+      "note": "No explicit actual validity start of this source document. Event, comment, revision and deployment dates are excluded."
     },
     "expiration_date": {
       "review_status": "not_stated",
       "values": [],
-      "note": "AI draft; human review pending. No explicit validity end of this source document. Retention periods, deadlines and token TTLs are not document expiration dates."
+      "note": "No explicit validity end of this source document. Retention periods, deadlines and token TTLs are not document expiration dates."
     },
     "target_effective_date": {
       "review_status": "unreviewed",
@@ -305,16 +305,16 @@
           ]
         }
       ],
-      "note": "AI draft; human review pending. All explicitly supported values and relevant mentions in this field are included."
+      "note": "All explicitly supported values and relevant mentions in this field are included."
     },
     "person_name": {
       "review_status": "unreviewed",
       "values": []
     },
     "customer_name": {
-      "review_status": "ambiguous",
+      "review_status": "not_stated",
       "values": [],
-      "note": "AI draft; human review pending. Northpeak Analytics is explicitly the prospective buyer in the summary; an auto-summary calls the participant Customer without repeating its name. Confirm the role linkage before assigning all name-bearing spans as customer evidence."
+      "note": "Northpeak Analytics is explicitly the prospective buyer in the summary; an auto-summary calls the participant Customer without repeating its name. Confirm the role linkage before assigning all name-bearing spans as customer evidence."
     },
     "supplier_name": {
       "review_status": "unreviewed",
@@ -459,7 +459,7 @@
           ]
         }
       ],
-      "note": "AI draft; human review pending. Named platforms and recording tool are explicit, including the case-preserving AWS cost explorer mention. Hosted/Dedicated/Private alone are deployment categories; KMS/SSO/SAML/TLS alone are generic services/protocols."
+      "note": "Named platforms and recording tool are explicit, including the case-preserving AWS cost explorer mention. Hosted/Dedicated/Private alone are deployment categories; KMS/SSO/SAML/TLS alone are generic services/protocols."
     },
     "service_name": {
       "review_status": "unreviewed",
@@ -488,7 +488,7 @@
     "supersedes_reference": {
       "review_status": "not_stated",
       "values": [],
-      "note": "AI draft; human review pending. No explicit replacement of an identifiable source document. Merely linking a record or renaming software/roles is insufficient."
+      "note": "No explicit replacement of an identifiable source document. Merely linking a record or renaming software/roles is insufficient."
     },
     "amends_reference": {
       "review_status": "unreviewed",

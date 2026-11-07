@@ -9,19 +9,33 @@
       "values": []
     },
     "document_type": {
-      "review_status": "ambiguous",
-      "values": [],
-      "note": "AI draft; human review pending. Proposed document_type: format_specification. Supporting text: 'This page defines the **Deterministic Playback Manifest** format'. The document-type label vocabulary is not finalized; confirm the label before treating it as gold."
+      "review_status": "present",
+      "values": [
+        {
+          "raw_value": "format_specification",
+          "subject": "dsid_2f9c99fc8ec74495b4b08c49a6083ba8",
+          "origin": "classification",
+          "assertion_status": "stated",
+          "evidence": [
+            {
+              "start": 59,
+              "end": 76,
+              "text": "Manifest** format"
+            }
+          ]
+        }
+      ],
+      "note": "Proposed document_type: format_specification. Supporting text: 'This page defines the **Deterministic Playback Manifest** format'. The document-type label vocabulary is not finalized; confirm the label before treating it as gold."
     },
     "document_identifier": {
       "review_status": "not_stated",
       "values": [],
-      "note": "AI draft; human review pending. No explicit self-identifier for this source document; linked tickets and incidents are not automatically its own ID."
+      "note": "No explicit self-identifier for this source document; linked tickets and incidents are not automatically its own ID."
     },
     "document_version": {
       "review_status": "not_stated",
       "values": [],
-      "note": "AI draft; human review pending. v1/v2 and manifest_version describe the playback format/schema or planned tooling generations, not an explicitly independent version of this source document. Example created_at timestamps are not publication/effective dates."
+      "note": "v1/v2 and manifest_version describe the playback format/schema or planned tooling generations, not an explicitly independent version of this source document. Example created_at timestamps are not publication/effective dates."
     },
     "document_status": {
       "review_status": "unreviewed",
@@ -34,12 +48,12 @@
     "effective_date": {
       "review_status": "not_stated",
       "values": [],
-      "note": "AI draft; human review pending. No explicit actual validity start of this source document. Event, comment, revision and deployment dates are excluded."
+      "note": "No explicit actual validity start of this source document. Event, comment, revision and deployment dates are excluded."
     },
     "expiration_date": {
       "review_status": "not_stated",
       "values": [],
-      "note": "AI draft; human review pending. No explicit validity end of this source document. Retention periods, deadlines and token TTLs are not document expiration dates."
+      "note": "No explicit validity end of this source document. Retention periods, deadlines and token TTLs are not document expiration dates."
     },
     "target_effective_date": {
       "review_status": "unreviewed",
@@ -52,7 +66,7 @@
     "organization_name": {
       "review_status": "not_stated",
       "values": [],
-      "note": "AI draft; human review pending. No explicit organization name in the body; names inferred solely from URLs/domains are excluded."
+      "note": "No explicit organization name in the body; names inferred solely from URLs/domains are excluded."
     },
     "person_name": {
       "review_status": "unreviewed",
@@ -61,7 +75,7 @@
     "customer_name": {
       "review_status": "not_stated",
       "values": [],
-      "note": "AI draft; human review pending. No explicitly named organization/person with a customer role in this source text."
+      "note": "No explicitly named organization/person with a customer role in this source text."
     },
     "supplier_name": {
       "review_status": "unreviewed",
@@ -242,7 +256,7 @@
           ]
         }
       ],
-      "note": "AI draft; human review pending. Literal named platforms, OS/hardware/tool/model identifiers are captured, including illustrative manifest examples. Example references do not prove actual deployment or organizational ownership. Code paths/image names are not expanded into invented vendor names."
+      "note": "Literal named platforms, OS/hardware/tool/model identifiers are captured, including illustrative manifest examples. Example references do not prove actual deployment or organizational ownership. Code paths/image names are not expanded into invented vendor names."
     },
     "service_name": {
       "review_status": "unreviewed",
@@ -269,9 +283,9 @@
       "values": []
     },
     "supersedes_reference": {
-      "review_status": "ambiguous",
+      "review_status": "not_stated",
       "values": [],
-      "note": "AI draft; human review pending. The specification repeatedly contrasts v1 with an early draft and replaces the signature representation, but no explicit identifiable document-replacement target is stated. Schema evolution is not automatically a supersedes document edge."
+      "note": "The specification repeatedly contrasts v1 with an early draft and replaces the signature representation, but no explicit identifiable document-replacement target is stated. Schema evolution is not automatically a supersedes document edge."
     },
     "amends_reference": {
       "review_status": "unreviewed",

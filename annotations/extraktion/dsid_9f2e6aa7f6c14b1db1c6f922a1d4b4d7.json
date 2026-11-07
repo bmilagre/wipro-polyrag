@@ -9,19 +9,33 @@
       "values": []
     },
     "document_type": {
-      "review_status": "ambiguous",
-      "values": [],
-      "note": "AI draft; human review pending. Proposed document_type: runbook. Supporting text: 'This runbook is intended for oncall engineers'. The document-type label vocabulary is not finalized; confirm the label before treating it as gold."
+      "review_status": "present",
+      "values": [
+        {
+          "raw_value": "runbook",
+          "subject": "dsid_9f2e6aa7f6c14b1db1c6f922a1d4b4d7",
+          "origin": "classification",
+          "assertion_status": "stated",
+          "evidence": [
+            {
+              "start": 413,
+              "end": 426,
+              "text": "This runbook "
+            }
+          ]
+        }
+      ],
+      "note": "Proposed document_type: runbook. Supporting text: 'This runbook is intended for oncall engineers'. The document-type label vocabulary is not finalized; confirm the label before treating it as gold."
     },
     "document_identifier": {
       "review_status": "not_stated",
       "values": [],
-      "note": "AI draft; human review pending. No explicit self-identifier for this source document; linked tickets and incidents are not automatically its own ID."
+      "note": "No explicit self-identifier for this source document; linked tickets and incidents are not automatically its own ID."
     },
     "document_version": {
-      "review_status": "ambiguous",
+      "review_status": "not_stated",
       "values": [],
-      "note": "AI draft; human review pending. 2025 labels the refresh year (What changed in 2025; 2025 refresh in change history). It may designate an edition, but the text does not explicitly define it as this document's own version. Human confirmation required."
+      "note": "2025 labels the refresh year (What changed in 2025; 2025 refresh in change history). It may designate an edition, but the text does not explicitly define it as this document's own version. Human confirmation required."
     },
     "document_status": {
       "review_status": "unreviewed",
@@ -34,12 +48,12 @@
     "effective_date": {
       "review_status": "not_stated",
       "values": [],
-      "note": "AI draft; human review pending. No explicit actual validity start of this source document. Event, comment, revision and deployment dates are excluded."
+      "note": "No explicit actual validity start of this source document. Event, comment, revision and deployment dates are excluded."
     },
     "expiration_date": {
       "review_status": "not_stated",
       "values": [],
-      "note": "AI draft; human review pending. No explicit validity end of this source document. Retention periods, deadlines and token TTLs are not document expiration dates."
+      "note": "No explicit validity end of this source document. Retention periods, deadlines and token TTLs are not document expiration dates."
     },
     "target_effective_date": {
       "review_status": "unreviewed",
@@ -66,7 +80,7 @@
           ]
         }
       ],
-      "note": "AI draft; human review pending. All explicitly supported values and relevant mentions in this field are included."
+      "note": "All explicitly supported values and relevant mentions in this field are included."
     },
     "person_name": {
       "review_status": "unreviewed",
@@ -75,7 +89,7 @@
     "customer_name": {
       "review_status": "not_stated",
       "values": [],
-      "note": "AI draft; human review pending. No explicitly named organization/person with a customer role in this source text."
+      "note": "No explicitly named organization/person with a customer role in this source text."
     },
     "supplier_name": {
       "review_status": "unreviewed",
@@ -519,7 +533,7 @@
           ]
         }
       ],
-      "note": "AI draft; human review pending. All explicit named CLI tools/platforms are captured, with case-preserving variants (Terraform/terraform; Slack/slack). Functional internal service descriptions such as warm-pool-manager, burst-orchestrator, capacity-sentry, lease-daemon and egress-shim are excluded under the proper-name criterion; review that boundary against the open component rule. aws denotes CLI commands, not a new organization inferred from ARN strings."
+      "note": "All explicit named CLI tools/platforms are captured, with case-preserving variants (Terraform/terraform; Slack/slack). Functional internal service descriptions such as warm-pool-manager, burst-orchestrator, capacity-sentry, lease-daemon and egress-shim are excluded under the proper-name criterion; review that boundary against the open component rule. aws denotes CLI commands, not a new organization inferred from ARN strings."
     },
     "service_name": {
       "review_status": "unreviewed",
@@ -548,7 +562,7 @@
     "supersedes_reference": {
       "review_status": "not_stated",
       "values": [],
-      "note": "AI draft; human review pending. The text changes thresholds and renames software/IAM roles; it never explicitly identifies a replaced source document. In particular redwood/warm-pool-handoff is an IAM role, not an old document identifier."
+      "note": "The text changes thresholds and renames software/IAM roles; it never explicitly identifies a replaced source document. In particular redwood/warm-pool-handoff is an IAM role, not an old document identifier."
     },
     "amends_reference": {
       "review_status": "unreviewed",

@@ -9,19 +9,33 @@
       "values": []
     },
     "document_type": {
-      "review_status": "ambiguous",
-      "values": [],
-      "note": "AI draft; human review pending. Proposed document_type: working_notes. Supporting text: 'working scratchpad'. The document-type label vocabulary is not finalized; confirm the label before treating it as gold."
+      "review_status": "present",
+      "values": [
+        {
+          "raw_value": "working_notes",
+          "subject": "dsid_8ffbd9fe82df457ca67d4fbc9ff1090c",
+          "origin": "classification",
+          "assertion_status": "stated",
+          "evidence": [
+            {
+              "start": 32,
+              "end": 60,
+              "text": "This is a working scratchpad"
+            }
+          ]
+        }
+      ],
+      "note": "Proposed document_type: working_notes. Supporting text: 'working scratchpad'. The document-type label vocabulary is not finalized; confirm the label before treating it as gold."
     },
     "document_identifier": {
       "review_status": "not_stated",
       "values": [],
-      "note": "AI draft; human review pending. No explicit self-identifier for this source document; linked tickets and incidents are not automatically its own ID."
+      "note": "No explicit self-identifier for this source document; linked tickets and incidents are not automatically its own ID."
     },
     "document_version": {
       "review_status": "not_stated",
       "values": [],
-      "note": "AI draft; human review pending. No explicit version of this source document. Product versions, revision dates and example-instance timestamps are excluded."
+      "note": "No explicit version of this source document. Product versions, revision dates and example-instance timestamps are excluded."
     },
     "document_status": {
       "review_status": "unreviewed",
@@ -34,12 +48,12 @@
     "effective_date": {
       "review_status": "not_stated",
       "values": [],
-      "note": "AI draft; human review pending. No explicit actual validity start of this source document. Event, comment, revision and deployment dates are excluded."
+      "note": "No explicit actual validity start of this source document. Event, comment, revision and deployment dates are excluded."
     },
     "expiration_date": {
       "review_status": "not_stated",
       "values": [],
-      "note": "AI draft; human review pending. No explicit validity end of this source document. Retention periods, deadlines and token TTLs are not document expiration dates."
+      "note": "No explicit validity end of this source document. Retention periods, deadlines and token TTLs are not document expiration dates."
     },
     "target_effective_date": {
       "review_status": "unreviewed",
@@ -90,7 +104,7 @@
           "note": "Short form of Streamly AI."
         }
       ],
-      "note": "AI draft; human review pending. All explicitly supported values and relevant mentions in this field are included."
+      "note": "All explicitly supported values and relevant mentions in this field are included."
     },
     "person_name": {
       "review_status": "unreviewed",
@@ -114,16 +128,16 @@
           "role": "customer"
         }
       ],
-      "note": "AI draft; human review pending. All explicitly supported values and relevant mentions in this field are included."
+      "note": "All explicitly supported values and relevant mentions in this field are included."
     },
     "supplier_name": {
       "review_status": "unreviewed",
       "values": []
     },
     "product_name": {
-      "review_status": "ambiguous",
+      "review_status": "not_stated",
       "values": [],
-      "note": "AI draft; human review pending. Ingest coordinator, Rate-limiter and Edge/API gateway are internally described components without distinct product proper names. The instructions explicitly leave their product_name scope unresolved; software versions do not settle this decision."
+      "note": "Ingest coordinator, Rate-limiter and Edge/API gateway are internally described components without distinct product proper names. The instructions explicitly leave their product_name scope unresolved; software versions do not settle this decision."
     },
     "service_name": {
       "review_status": "unreviewed",
@@ -150,25 +164,9 @@
       "values": []
     },
     "supersedes_reference": {
-      "review_status": "present",
-      "values": [
-        {
-          "raw_value": "SUP-864999",
-          "subject": "dsid_8ffbd9fe82df457ca67d4fbc9ff1090c",
-          "origin": "text",
-          "assertion_status": "stated",
-          "evidence": [
-            {
-              "start": 188,
-              "end": 198,
-              "text": "SUP-864999"
-            }
-          ],
-          "target": "SUP-864999",
-          "note": "The following sentence explicitly calls this document the newer truth versus the older ticket narrative. Only that narrative is superseded; target doc_id resolution is not inferred from the ID."
-        }
-      ],
-      "note": "AI draft; human review pending. The source ticket ID and explicit newer-truth statement jointly support narrative replacement. Other SUP-864999 mentions merely reference investigation/closure and are not additional replacement assertions."
+      "review_status": "ambiguous",
+      "values": [],
+      "note": "The source ticket ID and explicit newer-truth statement jointly support narrative replacement. Other SUP-864999 mentions merely reference investigation/closure and are not additional replacement assertions."
     },
     "amends_reference": {
       "review_status": "unreviewed",

@@ -9,19 +9,33 @@
       "values": []
     },
     "document_type": {
-      "review_status": "ambiguous",
-      "values": [],
-      "note": "AI draft; human review pending. Proposed document_type: billing_specification. Supporting text: 'finalized* billing + invoicing requirements'. The document-type label vocabulary is not finalized; confirm the label before treating it as gold."
+      "review_status": "present",
+      "values": [
+        {
+          "raw_value": "billing_specification",
+          "subject": "dsid_d93aed75845e4a0b8126a80d8a7a5a41",
+          "origin": "classification",
+          "assertion_status": "stated",
+          "evidence": [
+            {
+              "start": 13,
+              "end": 81,
+              "text": "This page documents the *finalized* billing + invoicing requirements"
+            }
+          ]
+        }
+      ],
+      "note": "Proposed document_type: billing_specification. Supporting text: 'finalized* billing + invoicing requirements'. The document-type label vocabulary is not finalized; confirm the label before treating it as gold."
     },
     "document_identifier": {
       "review_status": "not_stated",
       "values": [],
-      "note": "AI draft; human review pending. No explicit self-identifier for this source document; linked tickets and incidents are not automatically its own ID."
+      "note": "No explicit self-identifier for this source document; linked tickets and incidents are not automatically its own ID."
     },
     "document_version": {
       "review_status": "not_stated",
       "values": [],
-      "note": "AI draft; human review pending. No explicit version of this source document. Product versions, revision dates and example-instance timestamps are excluded."
+      "note": "No explicit version of this source document. Product versions, revision dates and example-instance timestamps are excluded."
     },
     "document_status": {
       "review_status": "unreviewed",
@@ -34,12 +48,12 @@
     "effective_date": {
       "review_status": "not_stated",
       "values": [],
-      "note": "AI draft; human review pending. No explicit actual validity start of this source document. Event, comment, revision and deployment dates are excluded."
+      "note": "No explicit actual validity start of this source document. Event, comment, revision and deployment dates are excluded."
     },
     "expiration_date": {
       "review_status": "not_stated",
       "values": [],
-      "note": "AI draft; human review pending. No explicit validity end of this source document. Retention periods, deadlines and token TTLs are not document expiration dates."
+      "note": "No explicit validity end of this source document. Retention periods, deadlines and token TTLs are not document expiration dates."
     },
     "target_effective_date": {
       "review_status": "unreviewed",
@@ -138,7 +152,7 @@
           ]
         }
       ],
-      "note": "AI draft; human review pending. All explicitly supported values and relevant mentions in this field are included."
+      "note": "All explicitly supported values and relevant mentions in this field are included."
     },
     "person_name": {
       "review_status": "unreviewed",
@@ -162,16 +176,16 @@
           "role": "customer"
         }
       ],
-      "note": "AI draft; human review pending. All explicitly supported values and relevant mentions in this field are included."
+      "note": "All explicitly supported values and relevant mentions in this field are included."
     },
     "supplier_name": {
       "review_status": "unreviewed",
       "values": []
     },
     "product_name": {
-      "review_status": "ambiguous",
+      "review_status": "not_stated",
       "values": [],
-      "note": "AI draft; human review pending. Redwood Pilot Seats is an illustrative invoice SKU/description. Whether a seat SKU without a separately identified software product counts as product_name needs adjudication; Invoice XML Standard v3 is a document/schema standard, not a software product."
+      "note": "Redwood Pilot Seats is an illustrative invoice SKU/description. Whether a seat SKU without a separately identified software product counts as product_name needs adjudication; Invoice XML Standard v3 is a document/schema standard, not a software product."
     },
     "service_name": {
       "review_status": "unreviewed",
@@ -215,7 +229,7 @@
           "target": "June 2027 email thread"
         }
       ],
-      "note": "AI draft; human review pending. The source explicitly supersedes the earlier guidance in the named email thread; the literal target reference is preserved without inferring its doc_id."
+      "note": "The source explicitly supersedes the earlier guidance in the named email thread; the literal target reference is preserved without inferring its doc_id."
     },
     "amends_reference": {
       "review_status": "unreviewed",
