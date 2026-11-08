@@ -1,6 +1,6 @@
 # V2 starten: BM25 + Vektorsuche mit RRF
 
-Stand: 28.10.2026. V2 ist die ergänzende starke Baseline. Sie verwendet denselben
+Stand: 08.11.2026. V2 ist die ergänzende starke Baseline. Sie verwendet denselben
 Korpus, dieselben Chunks, Embeddings und Fragen wie V1. Der primäre Vergleich bleibt
 V1 vs V3.
 
@@ -32,6 +32,34 @@ Englische Analyse, weil EnterpriseRAG-Bench englischsprachig ist. Die Werte sind
 vorab festgelegt und **nicht** auf den 500 Benchmarkfragen optimiert. Ein späteres
 Tuning ist nur auf separat festgelegten Entwicklungsfragen zulässig und erzeugt eine
 neue Konfigurationskennung.
+
+## macOS, Windows und Linux
+
+Alle Systeme verwenden dasselbe Dockerfile und dieselbe Compose-Datei. Unter
+Windows muss Docker im Linux-Container-Modus laufen (z. B. mit WSL2).
+Unter macOS und Windows läuft PostgreSQL damit innerhalb der Linux-Umgebung von Docker.
+
+Der Build erkennt die Architektur des Zielcontainers über `dpkg --print-architecture`:
+
+| Zielarchitektur | Typische Systeme | Paket |
+|---|---|---|
+| `arm64` | Apple Silicon, ARM-Linux-Server | `bookworm_arm64.deb` |
+| `amd64` | Intel-Mac, Windows oder Linux auf Intel/AMD | `bookworm_amd64.deb` |
+
+Für beide Pakete sind separate SHA-256-Prüfsummen aus dem offiziellen
+[ParadeDB-Release 0.26.3](https://github.com/paradedb/paradedb/releases/tag/v0.26.3)
+fest hinterlegt. Andere Architekturen werden mit einer Fehlermeldung abgewiesen.
+Bei einem Versionswechsel müssen auch beide Prüfsummen aktualisiert werden.
+Ein festes `platform: linux/amd64` ist in Compose nicht erforderlich; standardmässig
+wird für die Architektur der jeweiligen Docker-Umgebung gebaut.
+
+```sh
+docker compose build db
+```
+
+Dieser Befehl baut nur das Image. Er ersetzt oder startet keinen vorhandenen
+Datenbankcontainer. Für das anschliessende Aktualisieren siehe unten.
+Latenzvergleiche weiterhin auf derselben Hardware und Runtime durchführen.
 
 ## Bestehende V1-Datenbank erweitern
 
