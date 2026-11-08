@@ -253,48 +253,127 @@ Die Baselineparameter 500/100, top-k 5 und embeddinggemma sind Projektfestlegung
 
 ## Metriken
 
-| Bereich | Messung | Definition / Auswertung |
+Festlegung vom 08.11.2026 (E27): Wenige zentrale Kennzahlen werden je
+Datengrundlage, Frageklasse und Geschäftsszenario getrennt ausgewiesen.
+
+### Allgemeines Retrieval
+
+Für EnterpriseRAG mit Original-Labels bleiben die implementierten Definitionen:
+
+| Kennzahl | Definition |
+|---|---|
+| Recall@5 | Anteil der referenzierten Dokumente unter den ersten fünf Chunktreffern; mehrere Chunks derselben `doc_id` zählen einmal |
+| MRR@5 | Kehrwert des Rangs des ersten relevanten Chunktreffers; bei vorhandenen Relevanzlabels ohne Treffer 0 |
+
+Fragen ohne Dokumentrelevanzlabels erhalten weder Recall noch MRR. Fehlende
+Bewertbarkeit wird nicht als 0 oder 1 behandelt. Zusätzlich zu den fünf
+Retrieval-Treffern wird gespeichert, welche Textstellen nach Anwendung des
+Kontextbudgets tatsächlich an das Antwortmodell gelangen.
+
+### Fachliche und zeitliche Quellenwahl
+
+F-/Z-Fälle und Redwood werden zusätzlich auf dem tatsächlichen Antwortkontext
+bewertet. Die benötigten Belege werden je Frage vor der Messung als
+Anforderungsgruppen festgehalten. Innerhalb einer Gruppe können alternative
+Quellen genügen; mehrere erforderliche Gruppen müssen gemeinsam abgedeckt sein.
+
+| Kennzahl | Definition |
+|---|---|
+| Belegabdeckung | Anteil der erforderlichen Anforderungsgruppen mit mindestens einem zulässigen Beleg im Antwortkontext |
+| Bekannte unzulässige Quellen | Anzahl ausdrücklich als fachlich oder zeitlich unpassend annotierter Quellen im Kontext, nach Quellen-ID dedupliziert und auf den gefragten Geltungsbereich bezogen |
+| Korrekte Quellenwahl | Alle erforderlichen Beleggruppen abgedeckt und keine bekannte unzulässige Quelle aufgenommen |
+
+Wenn Dokument A oder B die Frage jeweils vollständig beantwortet, genügt eines
+der beiden. Eine Konfliktfrage kann dagegen Rechnung und Vertrag gemeinsam
+erfordern. Die Gruppierung wird vor der Messung in den Referenzen festgehalten,
+unter anderem für F-13. Ohne erforderliche Beleggruppen ist die Belegabdeckung
+nicht definiert; solche Fälle werden über die Enthaltungsregeln bewertet.
+
+Gemäss E22 beziehen sich Zulässigkeit und Belegstützung auf den gefragten
+Sachverhalt. Bei Teiländerungen werden die relevanten Geltungsbereiche und
+Textbelege in den Referenzen konkretisiert. Ein Dokument ist nicht pauschal
+für sämtliche Aussagen gültig oder ungültig. Unveränderte Original-Relevanzlabels
+und deren Metriken bleiben ein separater Ergebnisblock. Keine bekannte
+unzulässige Quelle bedeutet keine Garantie, dass alle übrigen Quellen vollständig
+geprüft sind.
+
+### Antwortqualität und Enthaltung
+
+Korrektheit und Quellenstützung werden unabhängig voneinander bewertet:
+
+| Wert | Korrektheit | Quellenstützung |
 |---|---|---|
-| Retrieval | Recall@5 | Anteil relevanter Quellen, die unter den ersten fünf Chunktreffern vorkommen; bei Dokumentlabels nach `doc_id` deduplizieren |
-| Retrieval | Precision@5 | Anteil relevanter Chunktreffer; bei dokumentbasierter Auswertung Nenner separat definieren und nicht vermischen |
-| Rangfolge | MRR@5 | Reziproker Rang des ersten relevanten Treffers, sonst 0 |
-| Rangfolge | nDCG@5 | Ranggewichtete Relevanz, sofern abgestufte Relevanzlabels vorhanden sind |
-| Antwort | Korrektheit und Quellenstützung | Vorgegebene Rubrik, blind gegenüber Systemvariante bewerten |
-| Zeitliche Auswahl | Korrekte Versionsauswahl | Anteil zeitlich annotierter Fragen mit korrekter Version gemäss explizitem Datum |
-| Zeitliche Auswahl | Ungültige Quellenquote | Ungültige Quellen unter ausgewählten Quellen bei auswertbarer Gültigkeit |
-| Unsicherheit | Abdeckung / Enthaltung | Fragen mit beantwortbarer, bestätigter Grundlage und begründete Enthaltungen getrennt berichten |
-| Extraktion | Precision, Recall, F1 pro Feld | Wert und Kontextbezug; striktes Spanmatching und normalisiertes Wertmatching getrennt |
-| Relationen (TF1) | Precision, Recall, F1 | Übereinstimmung von Subjekt, Relationstyp und Objekt samt Beleg; getrennt von Entitäten und Attributen berichten |
-| Versionierung | Korrekte Gruppierung / Kanten | Falsche Zusammenführungen, übersehene Beziehungen und Richtung prüfen |
-| Latenz | p50 und p95 | Anfrageinterpretation inklusive Prüfung/Entitätsauflösung, Queryembedding, Suchkomponenten, Fusion, Graph, Kontext und Generierung getrennt; Interpretation zählt vollständig zur V3-Retrieval- und Gesamtlatenz |
-| Ressourcen | Speicher, RAM/VRAM, Laufzeit | Import, Embedding, Extraktion, Indexbau und Querybetrieb getrennt |
-| Pflegbarkeit | Aufwand für definierte Änderungen | Zeit, manuelle Schritte, Fehler, Nachindexierung und Nachvollziehbarkeit |
+| 0 | Falsch oder wesentliche Aussage widerspricht der Referenz | Wesentliche Aussagen unbelegt oder widersprechen den zitierten Texten |
+| 1 | Teilweise richtig, erforderliche Informationen fehlen | Nur ein Teil der wesentlichen Aussagen ist gestützt |
+| 2 | Alle erforderlichen Kerninformationen richtig, keine wesentlichen falschen Zusätze | Alle wesentlichen Aussagen durch passende zitierte Textstellen gestützt |
 
-Bei Dokument-Ground-Truth werden mehrere Chunks desselben Dokuments beim Recall nicht mehrfach gezählt. Fragen ohne relevante Quelle erhalten eine eigene Kategorie; undefinierter Recall darf nicht als 0 oder 1 versteckt werden. Metrikdefinitionen und Aggregation werden vor der Messung festgehalten.
+Eine vollständig erfolgreiche Antwort benötigt in beiden Dimensionen den Wert 2.
+Eine richtige Zahl mit falscher Quelle ist kein vollständiger Erfolg. Die
+blosse Nennung eines ausgeschlossenen Werts ist nicht automatisch falsch, wenn
+die Antwort ihn beispielsweise ausdrücklich als abgelöst erklärt.
 
-Zusätzliche Qualitätsrubrik als Vorschlag: `0 = falsch/unbelegt`, `1 = teilweise korrekt`, `2 = korrekt und belegt`. Falls ein lokales Modell Bewertungen unterstützt, eine menschliche Kontrollstichprobe und Modell-/Promptversion dokumentieren.
+Berechtigte Enthaltung bei unbeantwortbaren oder ungeklärten Fällen wird separat
+erfasst. Bei beantwortbaren Fragen zählt unnötige Enthaltung als Misserfolg.
+Antworterfolg und Enthaltung werden bezogen auf die vorgesehenen Fragenmengen
+berichtet, nicht ausschliesslich auf die beantworteten Fragen. Technische
+Ausfälle werden separat gezählt; sie dürfen nicht durch stilles Entfernen von
+Fragen eine Erfolgsquote verbessern.
 
-Für gemischte Chunks und Teiländerungen gilt [E22](baseline.md#gemischte-chunks-und-teiländerungen):
-Die projektspezifische Quellen- und Antwortbewertung bezieht sich auf den
-gefragten Sachverhalt, den betroffenen Geltungsbereich und die tatsächlich
-zitierten Textbelege. Ein teilweise abgelöstes Dokument wird nicht pauschal für
-alle Aussagen als ungültig bewertet. Ursprüngliche Benchmark-Relevanzlabels und
-deren Metriken bleiben unverändert und werden separat berichtet. Die konkreten
-Regeln zur Kennzeichnung solcher Belege und zur Bewertung zusammengesetzter
-Fragen sind vor dem Einfrieren der Testreferenzen festzulegen.
+Die Bewertung erfolgt möglichst ohne sichtbare Variantenkennung. Automatische
+Prüfungen dürfen unterstützen; ein LLM-Urteil allein bildet keinen ungeprüften
+Goldstandard. Bewertungsverfahren, Prüfende und Klärung von Abweichungen werden
+protokolliert.
+
+### Extraktionsqualität (TF1)
+
+Precision, Recall und F1 werden je Zielfeld bestimmt. Ein Treffer benötigt den
+richtigen Wert im richtigen Feld mit richtigem Bezugsgegenstand. Normalisierte
+Wertübereinstimmung und exakte Belegspanne werden getrennt ausgewiesen.
+Bestätigt nicht vorhandene Werte erlauben die Erfassung falscher Zusatzwerte.
+Ungeprüfte oder mehrdeutige Referenzen werden separat gezählt und nicht als
+negative Beispiele behandelt.
+
+Eigene Annotationen, Redwood und CUAD bleiben getrennte Ergebnisblöcke.
+Relationen werden nur dort quantitativ bewertet, wo passende geprüfte
+Referenzen vorhanden sind. Die konkreten Normalisierungs- und Zuordnungsregeln
+werden vor der Testausführung festgehalten.
+
+### Latenz und technische Zuverlässigkeit
+
+Median und p95 werden für Retrieval, Antwortgenerierung und Gesamtablauf
+ausgewiesen. Bei V3 zählen Anfrageinterpretation, Prüfung, Entitätsauflösung,
+Graphsuche und Filterung vollständig zur Retrievalzeit. Die Einzelstufen werden
+zusätzlich protokolliert. Import, Extraktion und Indexaufbau werden als
+einmaliger Aufbereitungsaufwand separat gemessen.
+
+Abbrüche und Zeitüberschreitungen werden mit ihrer Häufigkeit und den
+vorhandenen Laufzeitdaten separat berichtet. Sie gelten nicht als fachlich
+unbeantwortbare Fragen und werden nicht stillschweigend aus dem Laufprotokoll
+entfernt. Die H3-Akzeptanzgrenze bleibt vor der Hauptmessung zu begründen.
+
+### Pflegbarkeit
+
+Zwei gemeinsame Änderungsszenarien werden auf vergleichbaren Ausgangsständen
+ausgeführt: ein neues Dokument aufnehmen und eine neue Vertragsversion
+beziehungsweise einen Nachtrag aufnehmen. Gemessen werden menschliche
+Arbeitszeit, technische Laufzeit, manuelle Schritte und notwendige
+Nachverarbeitung. Die Korrektur eines extrahierten Attributs wird zusätzlich
+für V3 untersucht; bei V1 ist sie nicht anwendbar und wird nicht als Aufwand 0
+dargestellt. Das Experteninterview ergänzt diese Messungen, ersetzt sie aber nicht.
 
 ## Durchführung
 
-1. Pipeline-Smoketest mit wenigen Dokumenten; Tokenlimits, Dimension und Quellenrückführung prüfen.
+1. Technische Funktionsprüfungen: Tokenlimits, Dimension, Importkonsistenz und Quellenrückführung prüfen.
 2. Entwicklungsdaten für BM25, RRF, Gültigkeit und Graphregeln nutzen.
 3. Experimentmanifest einfrieren: Codeversion, Datenhashes, Modelle, Dimension, Tokenizer, Präfixe, Erweiterungen, Indizes, Parameter, Hardware, Prompt, Budget und Seeds.
 4. Testfragen in vorab festgelegter Reihenfolge bzw. reproduzierbar randomisiert ausführen.
-5. Warm-up getrennt erfassen. Mehrere Wiederholungen für Laufzeitmessungen; Anzahl vorab festlegen. Kalte und warme Caches separat berichten.
+5. Modelle vorladen und fünf Entwicklungsfragen zum Aufwärmen verwenden; diese Zeiten zählen nicht zur regulären Abfragemessung. Modellladezeit gesondert dokumentieren. Drei Messdurchläufe mit vorab festgehaltener wechselnder Variantenreihenfolge ausführen, Anfragen einzeln verarbeiten und keine vollständigen Such- oder Antwortergebnisse wiederverwenden. Antwortqualität anhand des vorab bestimmten ersten Bewertungsdurchlaufs bewerten. Aufwärm- und Cachebedingungen dokumentieren; zusätzliche Kaltstartmessungen nur separat ausweisen.
 6. Pro Query Kandidaten, Scores/Ränge, Filtergründe, Graphpfade, finale Chunk-IDs, tatsächlichen Kontext und Antwort speichern. Bei V3 zusätzlich die strukturierte Anfrageinterpretation, ihre Prüfung, Entitätszuordnung und Rückfallauslöser erfassen; Interpretationsprompt und Modellkonfiguration versionieren.
-7. Primär gepaarte Qualitätsdifferenzen V3 minus V1 über dieselben Fragen berichten; V2-Vergleiche und V3-Ablationen separat ergänzend ausweisen; Unsicherheit beispielsweise durch Bootstrap-Konfidenzintervalle über Fragen, nicht über duplizierte Chunks, darstellen.
+7. Primär gepaarte Qualitätsdifferenzen V3 minus V1 über dieselben Fragen berichten; V2-Vergleiche und V3-Ablationen separat ergänzend ausweisen. Bei Redwood Werte je Geschäftsszenario berichten und die Abhängigkeit der Fragen derselben Zeitachse offenlegen. Zwei Testszenarien rechtfertigen keine breite statistische Verallgemeinerung. Ein geeignetes Unsicherheitsverfahren für weitergehende Aussagen wird vor der Hauptmessung festgelegt; Chunks werden nicht als unabhängige Versuchseinheiten behandelt.
 8. Fehlerfälle nach Ursache analysieren: Anfrageinterpretation, Entitätsauflösung, Extraktion, Gruppierung, Zeitnormalisierung, Retrieval, Graph oder Antwortgenerierung. Technische Ausfälle separat von fachlich unzureichenden Belegen ausweisen.
 
-Für Pflegbarkeit dieselben Aufgaben je Variante durchführen: neues Dokument importieren, belegte neue Version hinzufügen, falsches Attribut korrigieren und Index/Graph aktualisieren. Arbeitszeit und technische Laufzeit getrennt erfassen. Das im Zeitplan vorgesehene Experteninterview ergänzt diese Messungen, ersetzt sie aber nicht.
+H2-Nichtunterlegenheitsmarge und H3-Latenzgrenze sind Akzeptanzgrenzen und
+bleiben vor der Hauptmessung ausdrücklich zu begründen und festzulegen.
 
 ## Abnahmekriterien und Grenzen
 
