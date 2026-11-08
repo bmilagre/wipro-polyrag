@@ -48,7 +48,9 @@ Die annotierte Wahrheit darf nicht aus denselben ungeprüften GLiNER-Ausgaben ü
 
 ### Datengrundlage und Entwicklung/Test (E23)
 
-Festlegung vom 08.11.2026: Drei Auswertungsbereiche werden getrennt berichtet:
+Festlegung vom 08.11.2026: Für Retrieval und Antworten werden drei
+Auswertungsbereiche getrennt berichtet. Die separate CUAD-Extraktionsbewertung
+ist in E25 beschrieben.
 
 | Bereich | Zweck |
 |---|---|
@@ -85,14 +87,88 @@ Fragen derselben Zeitachse sind keine unabhängigen Vertragswelten.
 Der archivierte V1-Lauf hat bereits alle 500 EnterpriseRAG-Fragen ausgewertet.
 Er bleibt eine dokumentierte Ausgangsmessung; der Bestand wird nicht als
 vollständig unangesehener Test dargestellt. Die Entwicklungszuordnung für
-weitere EnterpriseRAG-Anpassungen und die konkrete Grösse des gemeinsamen
-Suchkorpus sind noch festzulegen. Ein Vollkorpus-V1-Lauf wird nicht unmittelbar
+weitere EnterpriseRAG-Anpassungen ist noch festzulegen; die Korpusgrösse ist
+in E24 bestimmt. Ein Vollkorpus-V1-Lauf wird nicht unmittelbar
 mit einem V3-Lauf auf einer kleineren Teilmenge verglichen.
 
 Die 39 Extraktionsdokumente sind derzeit als `test` markiert. Diese Zuordnung
 bleibt zunächst erhalten. Vor dem TF1-Test werden Überschneidungen mit der
 bisherigen Extraktions- und Regelentwicklung geprüft; das Label allein belegt
 keine unbelastete Entwicklungs-/Testtrennung.
+
+### Gemeinsamer Suchkorpus (E24)
+
+Festlegung vom 08.11.2026: Der Zielkorpus für den Hauptvergleich besteht aus
+50'000 EnterpriseRAG-Dokumenten und allen 75 Redwood-Dokumenten, zusammen
+50'075 Dokumenten. Die Grössenwahl ist eine pragmatische Umfangsentscheidung
+unter den Projektbedingungen, kein empirisch nachgewiesenes Optimum und keine
+bereits bestätigte Laufzeitzusage für die V3-Aufbereitung.
+
+| Bestandteil | Anzahl | Auswahl |
+|---|---:|---|
+| Originale EnterpriseRAG-Referenzdokumente | 722 | Alle IDs aus den ursprünglichen Dokumentrelevanzlabels |
+| Zusätzliche F-/Z-Referenzdokumente | 72 | Weitere Muss-, Darf- und Darf-nicht-Quellen |
+| Weitere EnterpriseRAG-Dokumente | 49'206 | Ergebnisunabhängige, deterministische Hash-Auswahl aus den übrigen eindeutigen IDs |
+| Redwood 0.3.0 | 75 | Alle drei Geschäftsszenarien |
+
+Die Vereinigung der ursprünglichen Relevanzreferenzen und F-/Z-Referenzen
+enthält 794 eindeutige IDs; alle wurden im lokalen bereinigten Export gefunden.
+Bekannte fachliche und zeitliche Störquellen bleiben dadurch im Suchraum.
+Für die übrigen Dokumente werden keine gezielt einfachen oder schwierigen
+Störer ausgewählt. Das konkrete Hashverfahren, die vollständige Dokumentliste,
+Eingaberevisionen und Dateihashes werden vor der Messung eingefroren.
+
+Der Bestand wird aus dem vorhandenen bereinigten EnterpriseRAG-Export und dem
+Redwood-Build gebildet; Originaltexte und Quellen-IDs bleiben unverändert.
+Referenzlabels werden zur dokumentierten Korpusbildung und Bewertung verwendet,
+nicht als Eingaben der Extraktion oder Anfrageinterpretation.
+Die Dokumente werden nicht je Frage passend ausgewählt. Alle Varianten verwenden
+denselben Bestand und dieselben Chunks; die Redwood-Fragentrennung aus E23 bleibt
+bestehen. Der Zielbestand ist mit dieser Festlegung noch nicht erzeugt/importiert.
+
+V1 wird für den Hauptvergleich auf diesem Bestand erneut ausgeführt. Der
+archivierte Vollkorpuslauf bleibt separat; seine Recall-Werte werden nicht
+unmittelbar mit Teilmengenergebnissen verglichen. Ergebnisse werden als
+kontrollierter Teilmengenvergleich ausgewiesen, nicht als Vollkorpus- oder
+Leaderboard-Ergebnis. Die Aufnahme aller bekannten Referenzquellen und die
+Verringerung des übrigen Suchraums sind als Einschränkungen offenzulegen.
+
+Bei Fragen ohne Dokumentrelevanzlabels ist vor der Antwortbewertung gesondert
+zu klären, ob die Teilmenge die benötigte Informationsgrundlage abdeckt.
+Undefinierter Retrieval-Recall bleibt undefiniert; fehlende Teilmengenabdeckung
+wird nicht stillschweigend zu einem Fehler einer Retrieval-Variante umgedeutet.
+
+### CUAD als externer Extraktionstest (E25)
+
+Festlegung vom 08.11.2026: CUAD ergänzt TF1 als separat ausgewiesener Test der
+Attributextraktion auf echten kommerziellen Verträgen. Zielumfang sind 50 fest
+ausgewählte Verträge für den Vergleich von GLiNER und lokalem SLM. CUAD wird
+nicht in den Suchkorpus von 50'075 Dokumenten aufgenommen und ersetzt weder
+die eigenen neun Kernfeldannotationen noch den V1-/V3-Vergleich.
+
+Die offizielle [CUAD-Projektseite](https://www.atticusprojectai.org/cuad/)
+beschreibt 510 Verträge mit über 13'000 Annotationen in 41 Kategorien, erstellt
+unter juristischer Betreuung. Im Dataset-Repo liegen bisher nur Verweis und
+vorläufige Feldzuordnung; es wurde noch kein CUAD-Test ausgeführt.
+
+| Vorgesehene Kategorie | Bewertungsgegenstand und Abgrenzung |
+|---|---|
+| Parties | Erkennung der Vertragsparteien; keine automatische Zuordnung zu Kunde oder Lieferant, keine pauschale Gleichsetzung aller Parteien mit Organisationen |
+| Effective Date | Wirksamkeitsangabe mit geprüftem Vertragsbezug; keine ungeprüfte Übernahme als Gültigkeit sämtlicher Aussagen des Quelldokuments |
+| Expiration Date | Ablaufangabe; Bedingungen und offene Laufzeiten gesondert behandeln |
+
+Die vorläufige Zuordnung im Dataset-README muss vor dem Einsatz fachlich geprüft
+werden: Document Name ist nicht automatisch ein Dokumenttyp, Agreement Date
+nicht automatisch ein Veröffentlichungsdatum. Es werden nur Kategorien bewertet,
+deren Zieldefinition und Referenzdarstellung mit der jeweiligen Extraktionsaufgabe
+vereinbar sind. Aus den CUAD-Ergebnissen werden keine Aussagen zur vollständigen
+Abdeckung aller neun Kernfelder oder zur Graphqualität abgeleitet.
+
+Noch festzulegen sind konkrete Vertrags-IDs und Auswahlregel, Datenrevision und
+Dateihashes, Entwicklungs-/Testverwendung sowie die geprüfte Feldzuordnung und
+Bewertungsregeln für Textspannen und normalisierte Angaben. Die CUAD-Referenzen
+dienen der Bewertung, nicht als Pipeline-Eingaben. Ergebnisse auf CUAD, eigenen
+EnterpriseRAG-Annotationen und synthetischem Redwood werden getrennt berichtet.
 
 ### Vorhandene Referenzen (Stand 08.11.2026)
 

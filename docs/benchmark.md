@@ -20,6 +20,22 @@ Hugging Face → Downloader → corpus.jsonl → Loader → PostgreSQL/pgvector
 
 V1: reine Vektorsuche mit pgvector als Hauptbaseline. V2: BM25 + Vektorsuche mit RRF als ergänzende starke Baseline. V3: strukturierte Dokumentattribute aus JSONB + Apache AGE + Vektorsuche als untersuchter Ansatz. Der primäre wissenschaftliche Vergleich ist V1 vs V3; V2 wird ergänzend ausgewertet. Alle Varianten verwenden denselben eingefrorenen Korpus, dieselben Chunks und Testfragen und liefern Text-Chunks mit stabilen `doc_id`/`chunk_id`. V1/V2 verwenden keine strukturierten Zeit-/Attributfilter oder Graphbeziehungen. Für TF1 wird eine geeignete manuell annotierte Stichprobe aus diesem Bestand separat festgelegt; sie vergleicht GLiNER v2.5 beziehungsweise GLiNER2 plus GLiREL mit einem SLM. Zeitliche Zusatzfälle werden getrennt ausgewiesen; siehe [Evaluation](evaluation.md).
 
+## Festgelegter Suchkorpus für den Hauptvergleich
+
+Gemäss [E24](evaluation.md#gemeinsamer-suchkorpus-e24) umfasst der geplante
+gemeinsame Suchbestand exakt 50'000 EnterpriseRAG-Dokumente plus 75 Dokumente
+aus Redwood 0.3.0. Von den 50'000 sind 794 benötigte Referenzdokumente
+verbindlich enthalten: 722 aus Original-Relevanzlabels und 72 weitere aus den
+F-/Z-Zuordnungen. Die übrigen 49'206 werden deterministisch per Hash ausgewählt.
+
+Dieser Bestand wird aus dem vorhandenen bereinigten Vollkorpusexport abgeleitet.
+Ein erneuter Download ist dafür nicht nötig. Der bestehende Downloader mit
+`--sample-size 50000` erzeugt noch nicht genau diesen Versuchsbestand: Er nutzt
+eine ungefähre Schwellenstichprobe und nimmt die zusätzlichen F-/Z-Referenzen
+nicht automatisch als Pflichtmenge auf. Die konkrete Auswahlroutine und ihr
+Manifest sind noch umzusetzen; die folgenden Downloadbeispiele beschreiben die
+bisherigen allgemeinen Exportmöglichkeiten.
+
 ## Download
 
 ```sh
