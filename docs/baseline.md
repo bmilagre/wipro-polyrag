@@ -62,20 +62,181 @@ LIMIT 50;
 
 ## V3 – JSONB + Apache AGE + Vektorsuche
 
-V3 nutzt bestätigte Dokumentattribute aus JSONB und belegte Beziehungen in Apache AGE zur Kandidatenauswahl; anschliessend erfolgt die semantische Vektorsuche mit pgvector. BM25 und RRF gehören ausschliesslich zu V2. Die bestehenden typisierten Versions- und Gültigkeitsfelder in `documents` dienen als konsistent gepflegte Projektionen der geprüften Attribute.
+V3 nutzt bestätigte Dokumentattribute aus JSONB und belegte Beziehungen in Apache AGE zur Kandidatenauswahl; anschliessend erfolgt die semantische Vektorsuche mit pgvector. Die Bestätigung erfordert Beleg, richtige Bedeutung und Zuordnung sowie Konsistenz gemäss [E18](ingestion.md#bestätigung-extrahierter-attribute). BM25 und RRF gehören ausschliesslich zu V2. Die bestehenden typisierten Versions- und Gültigkeitsfelder in `documents` dienen als konsistent gepflegte Projektionen der geprüften Attribute.
 
 Geplanter Ablauf:
 
-1. Queryabsicht, relevante Entitäten, fachliche Einschränkungen und ein ausdrücklich genanntes Referenzdatum bestimmen.
-2. Mit bestätigten JSONB-Attributen fachlich und zeitlich geeignete Dokumentversionen auswählen; unbekannte Gültigkeit als unbekannt behandeln.
-3. Mit Apache AGE belegte Beziehungen zwischen Dokumenten und Business Entities verfolgen. Hop-Limit, Kantenarten und Kandidatenlimit vor dem Test festlegen. Auch über den Graph hinzugefügte Dokumente müssen dieselben fachlichen und zeitlichen Bedingungen erfüllen.
+1. Die natürlichsprachliche Frage mit einem lokalen SLM strukturiert interpretieren; Entitäten, gesuchten Sachverhalt, Frageabsicht und zeitliche Rollen anschliessend regelbasiert prüfen und zuordnen (E17).
+2. Mit bestätigten JSONB-Attributen fachlich und zeitlich passende Dokumente und Geltungsbereiche auswählen; unbekannte Gültigkeit als unbekannt behandeln. Teiländerungen rechtfertigen keinen pauschalen Ausschluss des gesamten Dokuments (E19).
+3. Mit Apache AGE die festgelegten Beziehungen gezielt verfolgen; die Entwicklungskonfiguration begrenzt Wege auf drei Kanten vom jeweiligen Startknoten (E21). Auch über den Graph hinzugefügte Dokumente müssen dieselben anwendbaren fachlichen und zeitlichen Bedingungen erfüllen.
 4. Graphbelege über stabile `doc_id` und `chunk_id` auf die gespeicherten Text-Chunks zurückführen und Kandidaten deduplizieren.
 5. Innerhalb der zugelassenen Kandidaten mit denselben Embeddings und derselben Cosine-Sortierung wie V1 suchen; Gleichstände über `chunk_id` auflösen.
 6. Höchstens fünf Text-Chunks als Kontext liefern und das gemeinsame Kontextbudget einhalten. Graphtripel ersetzen keine Textbelege.
 
-Die Regeln zur Kandidatenbildung, Entity-Zuordnung und zum Fallback sind vor dem Test zu spezifizieren. Ungeprüfte GLiNER-/GLiREL-Kandidaten dürfen weder harte Zeitfilter noch bestätigte Graphkanten erzeugen. V3 ist geplant, noch nicht implementiert.
+Die technische Entitätsauflösung und die endgültige Suchkonfiguration sind auf Entwicklungsfällen zu prüfen und vor der Hauptmessung festzulegen. Ungeprüfte GLiNER-/GLiREL-Kandidaten dürfen weder harte Zeitfilter noch bestätigte Graphkanten erzeugen. V3 ist geplant, noch nicht implementiert.
 
-Bei ungeklärter Gültigkeit ist ein vorgeschlagener Fallback die ungefilterte Vektorsuche mit expliziter Unsicherheitskennzeichnung im Laufprotokoll. Auslöser und Einfluss auf Fehler-/Abdeckungsraten sind zu protokollieren. Ohne Datum darf nicht stillschweigend das aktuelle Datum eingesetzt werden; gegebenenfalls ist ein vorab festgelegtes Referenzdatum des Testfalls zu verwenden.
+### Graphsuche und Kandidatenauswahl
+
+Festlegung vom 08.11.2026 (E21): Die Graphsuche beginnt beim konkretesten
+eindeutig erkannten Gegenstand, beispielsweise einer Vertragskennung. Andernfalls
+verwendet sie bestätigte Zuordnungen zu Kunde, Produkt oder Standort. Eine
+gemeinsame Organisation allein rechtfertigt nicht die Übernahme beliebiger
+weiterer Verträge; Rollen, Sachbezug und andere anwendbare Einschränkungen
+bleiben wirksam.
+
+| Beziehung | Aufgabe bei der Suche |
+|---|---|
+| `DESCRIBES` | Dokumente zum gesuchten fachlichen Gegenstand finden |
+| `HAS_PARTY` | Verträge anhand der gefragten Partei und ihrer belegten Rolle eingrenzen |
+| `AMENDS`, `SUPERSEDES` | Zugehörige Änderungen und Ablösungen erschliessen; anschliessend Zeit und Geltungsbereich prüfen |
+| `REFERENCES` | Ergänzende Dokumente berücksichtigen, soweit der Verweis für den gesuchten Sachverhalt relevant ist |
+
+Eine Abfrage darf gespeicherte Kanten in beiden Richtungen verfolgen. Die
+fachliche Richtung und Bedeutung der Beziehung bleiben dabei erhalten; eine
+rückwärts durchlaufene Ablösung erzeugt keine umgekehrte Ablösungsbehauptung.
+
+Die Entwicklungskonfiguration erlaubt höchstens drei aufeinanderfolgende Kanten
+vom jeweiligen Startknoten, beispielsweise Organisation → Vertrag →
+Vertragsdokument → Nachtrag. Diese Grenze ist eine Projektentscheidung für die
+vorgesehenen flachen Beziehungen, kein nachgewiesenes Optimum. Ihre Eignung wird
+auf Entwicklungsfällen geprüft und vor der Hauptmessung endgültig eingefroren.
+Erreichte Suchgrenzen werden protokolliert. Nicht erreichte Dokumente gelten
+dadurch nicht automatisch als ungültig; das Rückfallverhalten aus E16 bleibt
+anwendbar.
+
+Gefundene Dokumente werden dedupliziert und anhand bestätigter fachlicher und
+zeitlicher Bedingungen für den jeweiligen Geltungsbereich geprüft. Innerhalb
+der weiterhin zulässigen Kandidaten rankt dieselbe Cosine-Suche wie bei V1
+höchstens fünf finale Chunks. Der Graph erschliesst Zusammenhänge und Quellen;
+er ersetzt die Vektorrangfolge nicht.
+
+Zunächst gibt es keine zusätzliche Begrenzung der Dokumentanzahl. Sollte sie
+aufgrund der Entwicklungsfälle technisch erforderlich sein, werden Auswahlregel
+und Grenze vor der Hauptmessung festgelegt und dokumentiert. Die zugehörigen
+Laufzeitkosten gehören zur V3-Messung.
+
+### Gemischte Chunks und Teiländerungen
+
+Festlegung vom 08.11.2026 (E22): Ein Chunk kann weiterhin gültige und bereits
+abgelöste Aussagen enthalten. Seine Verwendung richtet sich nach dem gefragten
+Sachverhalt und dem belegten Geltungsbereich der Änderung.
+
+Beispiel: Ein ursprünglicher Chunk nennt einen Preis von CHF 100 pro GPU und
+eine Kapazität von 128 GPUs. Ein Nachtrag erhöht ausschliesslich die Kapazität
+auf 256 GPUs; der Preis bleibt unverändert.
+
+| Frage | Verwendung der ursprünglichen Quelle |
+|---|---|
+| Welcher Preis gilt? | Als Beleg für die unveränderte Preisregelung weiterhin zulässig |
+| Welche Kapazität gilt nach der Änderung? | Die alte Kapazitätsangabe stützt den aktuellen Wert nicht; die neue Regelung ist massgeblich |
+| Welcher Preis und welche Kapazität gelten? | Ursprünglicher Vertrag und Nachtrag können gemeinsam benötigt werden |
+
+Die gespeicherten Chunks bleiben unverändert. V3 schreibt keine Aussagen um
+und entfernt keine einzelnen abgelösten Sätze. Eine abgelöste Aussage macht
+andere Aussagen im selben Chunk nicht automatisch ungültig. Gemeinsame Regeln
+für Kontextbudget und eine gegebenenfalls nötige Kürzung gelten weiterhin
+identisch für alle Varianten; es gibt keine V3-spezifische Textbereinigung.
+
+Benötigte Dokumente gelangen in die Kandidatenauswahl. Die finale Auswahl bleibt
+bei höchstens fünf Chunks nach der festgelegten Cosine-Rangfolge. Es ist damit
+nicht garantiert, dass alle für eine zusammengesetzte Frage benötigten Belege
+im finalen Kontext liegen. Fehlt ein notwendiger Textbeleg, dürfen interne
+Graphinformationen ihn nicht als zusätzliche Antwortfakten ersetzen; es gelten
+die gemeinsamen Antwortvorgaben aus E16.
+
+Die projektspezifische Bewertung berücksichtigt den Geltungsbereich und die
+Stützung des gefragten Werts durch den zitierten Beleg. Ein Dokument wird nicht
+pauschal für sämtliche Aussagen als gültig oder ungültig behandelt. Die genaue
+Bewertungsregel wird vor der Hauptmessung festgelegt; die ursprünglichen
+Benchmark-Relevanzlabels werden dadurch nicht verändert.
+
+### Anfrageinterpretation
+
+Festlegung vom 08.11.2026 (E17): V3 verarbeitet eine natürlichsprachliche Frage
+mit einem einzelnen lokalen SLM-Aufruf und festem, eigenem Interpretationsprompt.
+Verwendet wird dasselbe Modell wie bei der späteren Antwortgenerierung.
+GLiNER/GLiREL bleiben für die Dokumentaufbereitung vorgesehen. Die
+Anfrageinterpretation gewinnt Suchbedingungen, keine fachliche Antwort.
+
+Das SLM erhält ausschliesslich den ursprünglichen Fragetext, das gemeinsam
+verfügbare Referenzdatum und die Beschreibung der erlaubten Ausgabefelder:
+
+| Angabe | Bedeutung |
+|---|---|
+| Entitätsnennungen | Namen oder Kennungen der betroffenen Kunden, Verträge, Produkte oder anderen Business Entities |
+| Fachliche Eingrenzung | Genannter Standort, Produktbezug oder sonstiger Geltungsbereich |
+| Gesuchter Sachverhalt | Beispielsweise Kapazität, Preis oder Vertragslaufzeit |
+| Frageabsicht | Beispielsweise Fakt, gültiger Wert oder Widerspruch; nicht eindeutig bestimmbare Absicht bleibt unklar |
+| Zeitbezug | Genannte Zeitangaben mit ihrer Rolle und Genauigkeit |
+| Mehrdeutigkeit | Fehlende oder nicht eindeutig interpretierbare Angaben |
+
+Nicht erkennbare Angaben bleiben leer beziehungsweise als unklar gekennzeichnet.
+Das SLM bekommt keine Referenzantworten, Gold-Dokumentkennungen oder
+Muss-/Darf-nicht-Labels. Es erzeugt keine ausführbaren SQL- oder Cypher-Abfragen.
+
+Vor der Verwendung werden die Ergebnisse regelbasiert geprüft:
+
+1. Namen, Kennungen und ausdrückliche Zeitangaben müssen auf den Fragetext
+   zurückführbar sein. Ein aus dem Laufkontext übernommenes Referenzdatum wird
+   mit dieser gesonderten Herkunft protokolliert.
+2. Datumsangaben werden unter Erhalt ihrer Genauigkeit normalisiert. Eine
+   Monatsangabe darf nicht stillschweigend als exakter einzelner Tag gelten.
+3. Entitätsnennungen werden gegen gespeicherte Kennungen, Namen und belegte
+   Schreibvarianten aufgelöst. Mehrdeutige Zuordnungen bleiben erhalten; blosse
+   Namensähnlichkeit rechtfertigt keinen harten Ausschluss anderer Dokumente.
+4. Unvollständige oder ungültige Ausgaben aktivieren das festgelegte
+   Rückfallverhalten (E16). Nur geprüfte Suchbedingungen dürfen Filter auslösen.
+   Technische Ausfälle bleiben separat als Fehler ausgewiesen.
+
+Bei zeitlichen Fragen werden Beurteilungszeitpunkt und gesuchter
+Gültigkeitszeitpunkt unterschieden. Bei «Welche Kapazität ist am 1. Juni bereits
+für August vereinbart?» begrenzt der erste Zeitpunkt die damals bekannten
+beziehungsweise abgeschlossenen Vereinbarungen; August bezeichnet den
+gesuchten Gültigkeitszeitraum. Bei einer historischen Frage können die
+Zeitpunkte zusammenfallen. Fehlende Rollen werden nicht als belegt erfunden.
+
+V1 und V2 erhalten die ursprüngliche Frage und dieselbe verfügbare
+Referenzdatumsinformation. Die strukturierte Interpretation wird ausschliesslich
+von V3 verwendet. Laufzeit, strukturierte Ausgabe, Prüfung, Entitätszuordnung
+und mögliche Rückfallauslöser werden protokolliert. Modellrevision, Prompt,
+Ausgabeschema und Generierungsparameter werden vor der Hauptmessung festgelegt.
+Das konkrete Modell und die detaillierten Zuordnungsregeln sind noch offen;
+diese Festlegung ist keine Behauptung einer bereits implementierten Funktion.
+
+### Unsicherheit, Widersprüche und Rückfallverhalten
+
+Festlegung vom 08.11.2026 (E16): Ein harter Ausschluss benötigt bestätigte,
+für den gefragten Sachverhalt relevante Angaben. Fehlende oder ungeklärte
+Attribute gelten als unbekannt und rechtfertigen keinen Ausschluss.
+
+Reichen Attribute oder Graphbeziehungen nicht für eine verlässliche Eingrenzung,
+wird die Vektorsuche auf den weiterhin zulässigen Dokumenten verwendet.
+Bereits belegte fachliche oder zeitliche Ausschlüsse bleiben dabei wirksam.
+Auch ein leeres Ergebnis hebt diese Ausschlüsse nicht auf. Ungeprüfte
+Extraktionskandidaten bleiben ausserhalb harter Filter und bestätigter Kanten.
+
+Bei mehrdeutiger Entität oder Zeitangabe wird keine eindeutige Zuordnung
+erzwungen. Plausible Kandidaten bleiben erhalten; ist die Mehrdeutigkeit für
+die Antwort entscheidend, sind Rückfrage beziehungsweise begründete Enthaltung
+vorgesehen. Ohne Datum darf nicht stillschweigend das Ausführungsdatum gelten.
+Ein festgelegtes Referenzdatum muss für alle Varianten gleich verfügbar sein.
+
+Widersprüche werden nur durch belegte Vorrang- oder Ablösungsregeln aufgelöst.
+Ein neueres Datum genügt nicht. Der Ausschluss bezieht sich auf die Frage und
+den betroffenen Geltungsbereich: Eine fehlerhafte Rechnung kann als Beleg für
+eine Konfliktfrage benötigt werden, obwohl sie keinen gültigen Vertragspreis
+stützt.
+
+Die Antwort kann belegt, mit ausdrücklich benannter Unsicherheit oder als
+begründete Enthaltung erfolgen. Reicht der Textkontext nicht aus, darf keine
+fachliche Antwort behauptet werden. Die entsprechende Antwortanweisung und
+Kontextzusammenstellung gelten identisch für V1, V2 und V3. Interne Attribute
+oder Prüfstatus werden nicht als zusätzliche V3-Antwortfakten übergeben.
+
+V3 protokolliert Auswahl, Ausschlussgründe, Belege und Rückfallauslöser.
+Technische Ausfälle werden separat erfasst und gelten nicht als fachlich
+unbeantwortbare Fragen. Die Bewertung von Abdeckung, Fehlern und berechtigten
+Enthaltungen wird im Evaluationsdesign festgelegt.
 
 ## Reproduzierbarkeit und Kontext
 

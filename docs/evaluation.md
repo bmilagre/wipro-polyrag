@@ -25,7 +25,13 @@ Der primäre wissenschaftliche Vergleich ist V1 vs V3. V2 wird ergänzend ausgew
 | A1 | V3 ohne Zeitfilter; fachliche Attribute und AGE bleiben aktiv | Beitrag der zeitlichen Auswahl |
 | A2 | V3 ohne Graph; JSONB-Attribute und Zeitfilter bleiben aktiv | Beitrag des Graphs |
 
-Für V3 müssen Graphkandidatenbildung und Ranking vor dem Test fertig spezifiziert sein. Eine Messung ohne KG ist nicht als vollständiges V3-Ergebnis auszuweisen.
+Die Graphkandidatenbildung folgt [E21](baseline.md#graphsuche-und-kandidatenauswahl):
+gezielte Beziehungspfade, in der Entwicklung höchstens drei Kanten je Weg,
+zunächst ohne zusätzliches Dokumentlimit. Suchgrenzen und ihre Auswirkungen
+werden protokolliert. Die Eignung der Konfiguration wird auf Entwicklungsfällen
+geprüft; endgültige Parameter und eventuell nötige Begrenzungsregeln werden vor
+der Hauptmessung eingefroren. Die finale Cosine-Rangfolge bleibt wie bei V1.
+Eine Messung ohne KG ist nicht als vollständiges V3-Ergebnis auszuweisen.
 
 Für TF1 werden GLiNER v2.5 beziehungsweise GLiNER2 für Entitäten/Dokumentattribute und GLiREL für Relationen mit einem lokal ausführbaren SLM auf einer geeigneten manuell annotierten Stichprobe verglichen. Umfang, Auswahl nach Dokumenttyp und Attribut-/Relationstyp sowie Entwicklungs-/Testtrennung vorab festlegen. Labels, Zielattribute, Goldstandard und Eingabedokumente bleiben gleich. Falls eine regelbasierte Kontrolle hinzukommt, separat ausweisen.
 
@@ -63,6 +69,10 @@ Klassen N (`info_not_found`) und K (`basic`) übernehmen die Benchmarklabels unv
 - Dasselbe lokale Antwortmodell inklusive Revision, Prompt, Generierungsparametern und Kontextbudget.
 - Gleiches Verfahren zur Kontextzusammenstellung: Text-Chunks, Titel und stabile `doc_id`/`chunk_id` innerhalb desselben Budgets. Attribute und Graphpfade dienen der Auswahl und dem Laufprotokoll, nicht als zusätzliche V3-Antwortfakten.
 - Dieselben Fragen, Hardware, Parallelität und dokumentierte Cachebedingungen.
+- Gemäss E17 erhalten alle Varianten die ursprüngliche natürlichsprachliche
+  Frage und dieselbe verfügbare Referenzdatumsinformation. Nur V3 interpretiert
+  die Frage mit dem lokalen SLM und verwendet die geprüften Suchbedingungen.
+  Referenzantworten und Gold-Zuordnungen sind keine Eingaben dieses Schritts.
 - Keine Attribute oder Zeitfilter in V1/V2, auch nicht indirekt durch eine vorab bereinigte Dokumentauswahl.
 - Alle Hyperparameter auf Entwicklungsdaten bestimmen; vor Testbeginn einfrieren.
 
@@ -83,13 +93,22 @@ Die Baselineparameter 500/100, top-k 5 und embeddinggemma sind Projektfestlegung
 | Extraktion | Precision, Recall, F1 pro Feld | Wert und Kontextbezug; striktes Spanmatching und normalisiertes Wertmatching getrennt |
 | Relationen (TF1) | Precision, Recall, F1 | Übereinstimmung von Subjekt, Relationstyp und Objekt samt Beleg; getrennt von Entitäten und Attributen berichten |
 | Versionierung | Korrekte Gruppierung / Kanten | Falsche Zusammenführungen, übersehene Beziehungen und Richtung prüfen |
-| Latenz | p50 und p95 | Queryembedding, Suchkomponenten, Fusion, Graph, Kontext und Generierung getrennt |
+| Latenz | p50 und p95 | Anfrageinterpretation inklusive Prüfung/Entitätsauflösung, Queryembedding, Suchkomponenten, Fusion, Graph, Kontext und Generierung getrennt; Interpretation zählt vollständig zur V3-Retrieval- und Gesamtlatenz |
 | Ressourcen | Speicher, RAM/VRAM, Laufzeit | Import, Embedding, Extraktion, Indexbau und Querybetrieb getrennt |
 | Pflegbarkeit | Aufwand für definierte Änderungen | Zeit, manuelle Schritte, Fehler, Nachindexierung und Nachvollziehbarkeit |
 
 Bei Dokument-Ground-Truth werden mehrere Chunks desselben Dokuments beim Recall nicht mehrfach gezählt. Fragen ohne relevante Quelle erhalten eine eigene Kategorie; undefinierter Recall darf nicht als 0 oder 1 versteckt werden. Metrikdefinitionen und Aggregation werden vor der Messung festgehalten.
 
 Zusätzliche Qualitätsrubrik als Vorschlag: `0 = falsch/unbelegt`, `1 = teilweise korrekt`, `2 = korrekt und belegt`. Falls ein lokales Modell Bewertungen unterstützt, eine menschliche Kontrollstichprobe und Modell-/Promptversion dokumentieren.
+
+Für gemischte Chunks und Teiländerungen gilt [E22](baseline.md#gemischte-chunks-und-teiländerungen):
+Die projektspezifische Quellen- und Antwortbewertung bezieht sich auf den
+gefragten Sachverhalt, den betroffenen Geltungsbereich und die tatsächlich
+zitierten Textbelege. Ein teilweise abgelöstes Dokument wird nicht pauschal für
+alle Aussagen als ungültig bewertet. Ursprüngliche Benchmark-Relevanzlabels und
+deren Metriken bleiben unverändert und werden separat berichtet. Die konkreten
+Regeln zur Kennzeichnung solcher Belege und zur Bewertung zusammengesetzter
+Fragen sind vor dem Einfrieren der Testreferenzen festzulegen.
 
 ## Durchführung
 
@@ -98,9 +117,9 @@ Zusätzliche Qualitätsrubrik als Vorschlag: `0 = falsch/unbelegt`, `1 = teilwei
 3. Experimentmanifest einfrieren: Codeversion, Datenhashes, Modelle, Dimension, Tokenizer, Präfixe, Erweiterungen, Indizes, Parameter, Hardware, Prompt, Budget und Seeds.
 4. Testfragen in vorab festgelegter Reihenfolge bzw. reproduzierbar randomisiert ausführen.
 5. Warm-up getrennt erfassen. Mehrere Wiederholungen für Laufzeitmessungen; Anzahl vorab festlegen. Kalte und warme Caches separat berichten.
-6. Pro Query Kandidaten, Scores/Ränge, Filtergründe, Graphpfade, finale Chunk-IDs, tatsächlichen Kontext und Antwort speichern.
+6. Pro Query Kandidaten, Scores/Ränge, Filtergründe, Graphpfade, finale Chunk-IDs, tatsächlichen Kontext und Antwort speichern. Bei V3 zusätzlich die strukturierte Anfrageinterpretation, ihre Prüfung, Entitätszuordnung und Rückfallauslöser erfassen; Interpretationsprompt und Modellkonfiguration versionieren.
 7. Primär gepaarte Qualitätsdifferenzen V3 minus V1 über dieselben Fragen berichten; V2-Vergleiche und V3-Ablationen separat ergänzend ausweisen; Unsicherheit beispielsweise durch Bootstrap-Konfidenzintervalle über Fragen, nicht über duplizierte Chunks, darstellen.
-8. Fehlerfälle nach Ursache analysieren: Extraktion, Gruppierung, Zeitnormalisierung, Retrieval, Graph oder Antwortgenerierung.
+8. Fehlerfälle nach Ursache analysieren: Anfrageinterpretation, Entitätsauflösung, Extraktion, Gruppierung, Zeitnormalisierung, Retrieval, Graph oder Antwortgenerierung. Technische Ausfälle separat von fachlich unzureichenden Belegen ausweisen.
 
 Für Pflegbarkeit dieselben Aufgaben je Variante durchführen: neues Dokument importieren, belegte neue Version hinzufügen, falsches Attribut korrigieren und Index/Graph aktualisieren. Arbeitszeit und technische Laufzeit getrennt erfassen. Das im Zeitplan vorgesehene Experteninterview ergänzt diese Messungen, ersetzt sie aber nicht.
 

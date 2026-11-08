@@ -65,7 +65,7 @@ Offizielle technische Referenzen, gelesen am 20. Oktober 2026: [EmbeddingGemma-M
 
 ## 5. GLiNER/GLiNER2 für Entitäten und Attribute, GLiREL für Relationen
 
-Titel aus dem Benchmark direkt übernehmen. Zunächst Kandidaten für Eigenkennung, Version, Gültigkeitsbeginn/-ende und Vorgängerverweise extrahieren. Festgelegt sind GLiNER v2.5 beziehungsweise GLiNER2 für Entitäten/Dokumentattribute und GLiREL für Relationen. Konkrete Checkpoints, Revisionen, Labels und Schwellen werden auf Entwicklungsdaten festgeschrieben. Ein SLM wird ausschliesslich als Vergleich für TF1 auf einer geeigneten manuell annotierten Stichprobe eingesetzt.
+Titel aus dem Benchmark direkt übernehmen. Zunächst Kandidaten für Eigenkennung, Version, Gültigkeitsbeginn/-ende und Vorgängerverweise extrahieren. Festgelegt sind GLiNER v2.5 beziehungsweise GLiNER2 für Entitäten/Dokumentattribute und GLiREL für Relationen. Konkrete Checkpoints, Revisionen, Labels und Schwellen werden auf Entwicklungsdaten festgeschrieben. Für die Dokumentextraktion dient ein SLM als TF1-Vergleich auf einer geeigneten manuell annotierten Stichprobe. Davon getrennt verwendet V3 ein SLM zur [Anfrageinterpretation](baseline.md#anfrageinterpretation) (E17).
 
 Beispielstruktur eines Kandidaten (Werte sind illustrativ):
 
@@ -89,11 +89,278 @@ Zulässige Statusvorschläge: `candidate`, `confirmed`, `rejected`, `conflict`. 
 
 Ein Datum kann Unterschrifts-, Publikations-, Ereignis- oder Gültigkeitsdatum sein. Die Bedeutung muss aus dem Kontext folgen. Ebenso ist ein Verweis auf eine ältere Kennung zunächst nur ein Kandidat für eine Vorgängerbeziehung.
 
+### Bestätigung extrahierter Attribute
+
+Festlegung vom 08.11.2026 (E18): Ein Kandidat darf nur dann als `confirmed`
+übernommen werden, wenn alle vier Voraussetzungen erfüllt sind:
+
+| Voraussetzung | Erforderliche Prüfung |
+|---|---|
+| Beleg | Der Wert ist auf den unveränderten Quelltext zurückführbar; Belegtext und Zeichenpositionen stimmen überein. Bei einer zulässigen Übernahme aus Quellmetadaten ist stattdessen deren Herkunft anzugeben. |
+| Bedeutung | Der Kontext stützt das richtige Zielfeld. Ein gefundenes Datum oder eine Versionsnummer allein genügt nicht. |
+| Zuordnung | Die Angabe betrifft das richtige Dokument, den Vertrag oder den relevanten Geltungsbereich. Angaben zu anderen Gegenständen werden nicht als eigene Attribute übernommen. |
+| Konsistenz | Der normalisierte Wert ist formal gültig. Inhaltliche Widersprüche werden geprüft; ungeklärte Widersprüche für denselben Bezugsgegenstand und Geltungsbereich verhindern die Bestätigung. |
+
+Beispiel: «Unterzeichnet am 10. Juni 2025. Die neue Kapazität gilt ab 1. Juli
+2025.» Beide Daten sind im Text belegt. Für den Gültigkeitsbeginn der
+Kapazitätsänderung darf nur der 1. Juli übernommen werden. Das Unterschriftsdatum
+ist kein Ersatz für einen fehlenden Wirksamkeitsbeginn und belegt nicht die
+Gültigkeit sämtlicher Aussagen des Dokuments.
+
+Modellkonfidenz allein genügt nicht zur Bestätigung. Sind die Voraussetzungen
+nicht vollständig erfüllt, bleibt der Wert ungeklärt als `candidate`; bei
+einem ungeklärten Widerspruch wird er als `conflict` markiert. Nachweislich
+falsche Zuordnungen können als `rejected` erhalten bleiben. Diese Werte dürfen
+weder harte Filter noch bestätigte Graphbeziehungen erzeugen (E16).
+
+Die bestätigende Regel beziehungsweise prüfende Person, Zeitpunkt, Begründung,
+Beleg und Normalisierung bleiben nachvollziehbar gespeichert. `confirmed`
+bezeichnet das Bestehen der festgelegten Prüfungen, keine garantierte
+Fehlerfreiheit. Die konkreten Prüfregeln für Kennungen/Versionen, Datumsangaben,
+Entitäten und Dokumentverweise werden vor der Implementierung und Messung
+ausgearbeitet; die Grundregel allein ersetzt diese Feldregeln noch nicht.
+
+#### Dokumentkennungen und Versionen
+
+Festlegung vom 08.11.2026 zur Konkretisierung von E18:
+
+- `document_identifier` wird nur bestätigt, wenn die Kennung eindeutig dem
+  vorliegenden Dokument zugeordnet ist. Eine erwähnte Vertrags-, Vorgänger-
+  oder Fremdkennung wird nicht allein deshalb zur eigenen Dokumentkennung.
+- `document_version` benötigt eine ausdrückliche Zuordnung zum vorliegenden
+  Dokument. Produkt-, Software- und Vertragsversionen werden getrennt behandelt.
+- Fehlende Angaben bleiben unbekannt. Es werden weder Kennungen erfunden noch
+  Standardversionen wie `1.0` ergänzt.
+- Mehrere Angaben werden anhand ihres Bezugsgegenstands unterschieden.
+  Konkurrierende Angaben zur selben Eigenschaft desselben Dokuments bleiben
+  bei fehlender Auflösung als Widerspruch erhalten.
+- Originalwert, Beleg und Normalisierung bleiben nachvollziehbar gespeichert.
+  Eindeutig abtrennbare Beschriftungen dürfen entfernt werden; möglicherweise
+  bedeutende Bestandteile der Kennung bleiben erhalten.
+- Eine höhere Versionsnummer allein belegt keine Ablösung. Dafür sind eine
+  belegte Beziehung und der passende Geltungsbereich erforderlich.
+
+Beispiel: Ein Nachtrag mit «Amendment no.: CTR-2025-042-A1», «To contract
+CTR-2025-042», «Document version: 1.0» und «Supported database: PostgreSQL 18»
+hat die eigene Kennung `CTR-2025-042-A1` und die Dokumentversion `1.0`.
+`CTR-2025-042` ist der referenzierte Vertrag; `18` ist eine Softwareversion.
+
+Die ursprüngliche `doc_id` bleibt die unabhängige Quellenidentität.
+Fachliche Kennungen dürfen über mehrere Dokumentversionen hinweg vorkommen
+und ersetzen keine Quellen-ID. Die konkrete Mustererkennung wird anhand
+der Entwicklungsdokumente festgelegt.
+
+#### Datumsangaben
+
+Festlegung vom 08.11.2026 zur Konkretisierung von E18:
+
+- Unterschrifts-, Veröffentlichungs- und Wirksamkeitsdatum sowie Vertragsende
+  werden nach ihrer im Text belegten Bedeutung unterschieden. Das
+  Unterschriftsdatum ersetzt keinen fehlenden Wirksamkeitsbeginn.
+- Jede Datumsangabe wird dem betroffenen Gegenstand und Geltungsbereich
+  zugeordnet. Der Wirksamkeitsbeginn einer Kapazitätsänderung beschreibt nicht
+  automatisch die Gültigkeit sämtlicher Aussagen des Quelldokuments.
+- Die Genauigkeit bleibt erhalten: «Juli 2025» wird nicht stillschweigend zum
+  1. Juli. Fehlende Bestandteile werden nicht erfunden.
+- Fehlende Grenzen bleiben unbekannt. Ein fehlendes Enddatum bedeutet nur bei
+  entsprechender Quellenstützung eine ausdrücklich offene Gültigkeit.
+- Nicht auflösbare, konkurrierende Angaben für denselben Gegenstand und Zeitraum
+  werden als Konflikt markiert. Sie erzeugen keinen harten Zeitfilter.
+- Eine bereits unterschriebene, erst künftig wirksame Änderung kann als Beleg
+  für eine Frage nach der Zukunft dienen. Unterzeichnung, Wirksamkeit und die
+  zeitliche Absicht der Frage werden deshalb getrennt berücksichtigt (E17).
+
+Beispiel: Ein am 10. Juni unterzeichneter Nachtrag erhöht die Kapazität von
+128 auf 256 GPUs mit Wirkung ab dem 1. Juli. Die Kapazitätsänderung gilt erst
+ab dem 1. Juli; der Nachtrag kann sie bereits vorher als vereinbarte künftige
+Änderung belegen. Eine pauschale Aussage, das ganze Dokument sei bis Juli
+«nicht wirksam», wird daraus nicht abgeleitet.
+
+| Frage | Erwarteter Sachverhalt im Beispiel |
+|---|---|
+| Welche Kapazität gilt am 20. Juni? | 128 GPUs |
+| Welche Kapazität gilt am 5. Juli? | 256 GPUs |
+| Welche Kapazität ist am 20. Juni bereits für Juli vereinbart? | 256 GPUs ab dem 1. Juli |
+
+#### Entitäten und Rollen
+
+Festlegung vom 08.11.2026 zur Konkretisierung von E18:
+
+- Ein erkannter Name allein genügt nicht. Die Übernahme als Kunde, Lieferant
+  oder andere fachliche Rolle benötigt einen Textbeleg für diese Rolle.
+- Die Rolle wird dem betreffenden Vertrag oder Sachverhalt zugeordnet. Eine
+  Erwähnung als anderer Kunde, Vergleichsprodukt oder Referenz macht die Entität
+  nicht automatisch zur Vertragspartei oder zum Vertragsgegenstand.
+- Entitäten dürfen über eindeutige Kennungen oder belegte Namensvarianten
+  zusammengeführt werden. Blosse Namensähnlichkeit genügt nicht.
+- Mehrere plausible Identitäts- oder Rollenzuordnungen bleiben mehrdeutig;
+  eine eindeutige Bestätigung wird nicht erzwungen.
+- Rollen werden im jeweiligen Beziehungskontext festgehalten. Dieselbe
+  Organisation kann in unterschiedlichen Verträgen unterschiedliche Rollen
+  einnehmen; «Kunde» ist keine unveränderliche Eigenschaft der Organisation.
+
+Beispiel: «Supplier: Nimbusforge Compute, Inc.», «Customer: Redwood Inference,
+Inc.» und «Reference customer: Halvorsen Freight AS» belegen Nimbusforge als
+Lieferant und Redwood als Kunde des betreffenden Vertrags. Halvorsen ist eine
+erwähnte Referenz, dadurch aber keine Vertragspartei. Ein analoger
+Produktvergleich belegt nicht automatisch einen weiteren Vertragsgegenstand.
+
+Fachliche Einschränkungen im Retrieval benötigen eine bestätigte Identität und
+den passenden Rollen- beziehungsweise Sachbezug. Bei ungeklärter Zuordnung
+gilt das Rückfallverhalten aus E16. Die konkrete Repräsentation der Rollen im
+Datenmodell und die technischen Zuordnungsregeln werden daraus abgeleitet.
+
+#### Dokumentverweise
+
+Festlegung vom 08.11.2026 zur Konkretisierung von E18:
+
+- Eine blosse Erwähnung, eine Ergänzung und eine Ablösung sind unterschiedliche
+  Beziehungen. Ein Verweis allein bestätigt keine Ablösung.
+- Eine bestätigte Graphkante benötigt die eindeutige Auflösung auf das gemeinte
+  vorhandene Dokument. Bei fehlendem oder mehrdeutigem Ziel bleibt der belegte
+  Verweis gespeichert, ohne eine bestätigte Kante zu erzeugen.
+- Die Richtung wird aus dem Text belegt: Es muss feststehen, welches Dokument
+  das andere ergänzt oder ablöst.
+- Der belegte Geltungsbereich bleibt erhalten. Eine Änderung der Kapazität
+  bedeutet keine vollständige Ablösung des zugrunde liegenden Vertrags.
+- Der zeitliche Bezug wird getrennt geprüft. Eine Beziehung kann bereits
+  vereinbart sein, während die betroffene Änderung erst später gilt.
+
+Beispiel: «Dieser Nachtrag ersetzt ab dem 1. Juli die Kapazitätsregelung in
+Vertrag A. Die übrigen Bestimmungen bleiben unverändert.» Daraus folgt eine
+Ablösung der Kapazitätsregelung ab dem 1. Juli. Vertrag A bleibt als Quelle für
+die unveränderten Bestimmungen relevant.
+
+Die Bestätigung des im Text genannten Verweises und die Auflösung seines Ziels
+werden getrennt nachvollziehbar gespeichert. Fehlende Zielauflösung macht einen
+belegten Verweistext nicht falsch; sie verhindert seine Übernahme als bestätigte
+Graphkante. Die konkrete Repräsentation der Beziehung und ihres Geltungsbereichs
+wird im Datenmodell festgelegt.
+
 ## 6. Gültigkeit und Gruppierung
 
-Normalisierte Intervalle verwenden vorgeschlagen `[valid_from, valid_to)`. Originale Datumsstrings, Präzision, Bedeutung und Normalisierung bleiben in den Attributen nachvollziehbar. `confirmed` mit fehlender Grenze bedeutet nur dann ein offenes Intervall, wenn genau dies geprüft wurde. `unknown` oder `conflict` darf keinen harten Ausschluss auslösen.
+### Datenmodell
 
-Bei bestätigtem Zustand lautet die fachliche Prüfung für ein Referenzdatum `t`:
+Festlegung vom 08.11.2026 (E19): Das Modell erweitert die bestehenden
+Dokumente und Chunks um strukturierte Angaben in JSONB und bestätigte
+Graphbeziehungen in Apache AGE.
+
+| Ebene | Inhalt und Aufgabe |
+|---|---|
+| Dokumente und Chunks | Unveränderte Quelltexte, Quellenkennungen, Textpositionen und Embeddings |
+| JSONB | Extrahierte Angaben mit Bedeutung, Bezugsgegenstand, Geltungsbereich, Zeitbezug, Belegen und Prüfung |
+| Apache AGE | Dokumente und Business Entities als Knoten sowie bestätigte Beziehungen mit Rolle, Geltungsbereich, Zeitbezug und Belegverweisen |
+
+#### Quellenidentität
+
+`doc_id` bleibt die ursprüngliche Quellen-ID. Fachliche Eigenkennung und
+ausdrückliche Dokumentversion werden separat als `document_identifier` und
+`document_version` gespeichert. `logical_doc_id` gruppiert nur geprüft
+zusammengehörige Dokumentversionen. Vertrag und Nachtrag behalten jeweils
+eigene Dokumente und Chunks; Gruppierung ersetzt weder Quellenidentität noch
+die Prüfung einer vollständigen oder teilweisen Ablösung.
+
+#### Strukturierte Angaben
+
+Jede Angabe enthält Feld, Originalwert und gegebenenfalls normalisierten Wert,
+den Bezugsgegenstand und Geltungsbereich, relevante Zeitangaben mit Bedeutung
+und Genauigkeit sowie Belegtext und Zeichenpositionen. Die zugehörigen
+Chunkkennungen führen auf die unveränderten Textstellen zurück. Prüfstatus,
+Prüfregel, Begründung und Zeitpunkt sowie Extraktionsverfahren und Modellrevision
+bleiben nachvollziehbar.
+
+Ungeprüfte Angaben bleiben in `extraction_candidates`. Nur bestätigte Angaben
+werden in `attributes` übernommen; ihre Belege und Zuordnungen bleiben dabei
+erhalten. Das genaue JSONB-Format und die Konsistenzprüfung sind vor der
+Implementierung versioniert festzulegen. Bestehende Referenzannotationen und
+Feldbedeutungen werden dabei nicht stillschweigend umgedeutet.
+
+Die Datumsfelder `documents.valid_from`, `valid_to` und `validity_status`
+repräsentieren ausschliesslich belegte dokumentweite Gültigkeit. Ein Datum,
+das nur eine Kapazitätsänderung betrifft, wird mit diesem Geltungsbereich in
+JSONB beziehungsweise an der entsprechenden Beziehung gespeichert. Es wird
+nicht in eine pauschale Dokumentgültigkeit umgedeutet.
+
+#### Graphknoten und Beziehungen
+
+Vorgesehen sind Dokumentknoten mit Referenz auf `doc_id` und Business Entities,
+beispielsweise Organisation, Vertrag, Produkt oder Standort. Ein Vertrag als
+fachlicher Gegenstand wird von den Dokumenten unterschieden, die ihn beschreiben.
+Entitätsidentitäten werden nach den Regeln aus E18 aufgelöst.
+
+Die Beziehungen halten Beziehungstyp beziehungsweise Rolle, Kontext und
+Geltungsbereich, gegebenenfalls Wirksamkeitszeitraum und Belegverweise fest.
+Damit sind Kunden- und Lieferantenrollen im betreffenden Vertragskontext
+abbildbar. Dokumentverweise unterscheiden Erwähnung, Ergänzung und Ablösung;
+bestätigte Kanten benötigen eindeutige Ziele und eine belegte Richtung.
+Die konkreten Beziehungstypen und ihre Pflichtangaben sind in E20 festgelegt.
+
+#### Beziehungstypen und Pflichtangaben
+
+Festlegung vom 08.11.2026 (E20): Der Graph verwendet fünf Beziehungstypen:
+
+| Typ | Richtung | Bedeutung |
+|---|---|---|
+| `DESCRIBES` | Dokument → Business Entity | Belegter fachlicher Gegenstand des Dokuments, etwa Vertrag, Produkt oder Projekt; eine blosse Erwähnung genügt nicht |
+| `HAS_PARTY` | Vertrag → Organisation oder Person | Belegte Vertragspartei mit Rolle im betreffenden Vertragskontext |
+| `REFERENCES` | Dokument → Dokument | Expliziter Verweis ohne automatische Aussage über Änderung oder Ablösung |
+| `AMENDS` | Dokument → Dokument | Änderung oder Ergänzung im belegten Geltungsbereich |
+| `SUPERSEDES` | Dokument → Dokument | Ausdrückliche vollständige oder auf eine bestimmte Regelung begrenzte Ersetzung |
+
+Eine Ergänzung belegt keine Ersetzung. Vollständige Ablösung wird nur übernommen,
+wenn der Text sie ausdrücklich stützt. Bei Teilablösung bleibt das ursprüngliche
+Dokument für unveränderte Bestimmungen relevant.
+
+Jede bestätigte Beziehung benötigt eindeutig zugeordnete Quelle und Ziel,
+Beziehungstyp und stabile Beziehungskennung. Die Kennung stellt sicher, dass
+erneute Verarbeitung dieselbe Zuordnung liefert statt zusätzliche Dubletten.
+Quelldokument, genaue Belegspanne und zugehörige Chunkkennungen sowie Prüfregel,
+Begründung und Prüfzeitpunkt müssen nachvollziehbar sein.
+
+Abhängig vom Typ kommen folgende Angaben hinzu:
+
+- `HAS_PARTY` benötigt eine belegte Rolle, beispielsweise Kunde oder Lieferant.
+- Änderungen und Ablösungen benötigen den belegten Geltungsbereich. Ein
+  unbekannter Geltungsbereich wird nicht als vollständige Dokumentänderung
+  ausgelegt und rechtfertigt keinen pauschalen Ausschluss des Zieldokuments.
+- Zeitangaben werden soweit belegt mit ihrer Bedeutung gespeichert. Fehlende
+  Grenzen bleiben unbekannt; Unterzeichnung und Wirksamkeit werden nicht
+  gleichgesetzt.
+
+Beispiel: Ein Nachtrag kann die Kapazitätsregelung des ursprünglichen
+Vertragsdokuments ab dem 1. Juli durch `SUPERSEDES` ablösen. Beide Dokumente
+verweisen über `DESCRIBES` auf denselben fachlichen Vertrag. Dessen Beziehungen
+zu Redwood und Nimbusforge tragen über `HAS_PARTY` die Rollen Kunde und
+Lieferant. Die Ablösung der Kapazitätsregelung entfernt keine anderen
+Bestimmungen aus dem ursprünglichen Dokument.
+
+Unaufgelöste oder ungeprüfte Beziehungen bleiben als Kandidaten in JSONB.
+Erst nach erfolgreicher Prüfung und eindeutiger Zielauflösung werden bestätigte
+Kanten in AGE übernommen. Belegverweise müssen auf die ursprünglichen Dokumente
+und Textstellen auflösbar bleiben. Das konkrete Format der Beziehungskennung
+und die technische Konsistenzprüfung sind bei der Umsetzung festzulegen.
+
+#### Teiländerungen und Textbelege
+
+Eine Kapazitätsänderung durch einen Nachtrag betrifft nur die belegte Regelung.
+Das ursprüngliche Vertragsdokument bleibt für unveränderte Bestimmungen relevant.
+Geltungsbereiche werden zunächst an Angaben und Beziehungen gespeichert;
+eigene Knoten für einzelne Bestimmungen sind nicht als Voraussetzung festgelegt.
+
+Ein Chunk kann zugleich weiterhin gültige und abgelöste Aussagen enthalten.
+Deshalb bleiben die genauen Belegspannen und ihre Geltungsbereiche erhalten.
+Die spätere Quellenwahl muss diese Mischung berücksichtigen; sie darf nicht
+allein wegen einer Teiländerung das gesamte Dokument ausschliessen. Das konkrete
+Verfahren für solche gemischten Chunks ist in [E22](baseline.md#gemischte-chunks-und-teiländerungen)
+festgelegt: unveränderte Chunks, fragebezogene Gültigkeit und gegebenenfalls
+gemeinsame Verwendung ursprünglicher und ändernder Quellen.
+
+### Intervallsemantik und logische Gruppierung
+
+Normalisierte Intervalle verwenden `[valid_from, valid_to)`. Ein ausdrücklich einschliessliches tagesgenaues Enddatum wird auf den Folgetag umgerechnet. Originale Datumsstrings, Präzision, Bedeutung und Normalisierung bleiben in den Attributen nachvollziehbar. `confirmed` mit fehlender Grenze bedeutet nur dann ein offenes Intervall, wenn genau dies geprüft wurde. `unknown` oder `conflict` darf keinen harten Ausschluss auslösen.
+
+Bei bestätigtem Zustand lautet die Intervallprüfung für den jeweils belegten
+Bezugsgegenstand und Geltungsbereich zu einem Referenzdatum `t`:
 
 ```text
 (valid_from fehlt oder valid_from <= t)
@@ -104,7 +371,7 @@ Gültigkeit ist nicht mit Importzeit oder „höchste Versionsnummer“ gleichzu
 
 Eine Zusammenführung über `logical_doc_id` erfordert identische fachliche Dokumentfamilie und belegte Versionsbeziehung. Keine automatische Gruppierung allein wegen ähnlichem Titel. Änderung mit alter/neuer Gruppe und Evidenz in `attributes` protokollieren. Apache AGE übernimmt nur bestätigte Beziehungen mit Quellenreferenz. Eine neue Dokumentversion erhält eine eigene `doc_id` und eigene Chunks; vorhandene Texte/IDs werden nicht überschrieben. Die Familienzuordnung über `logical_doc_id` ersetzt weder Versionsidentität noch Ground Truth.
 
-`documents` und `chunks` bleiben erhalten. JSONB hält strukturierte Attribute und deren Evidenz/Normalisierung; `document_version`, `valid_from`, `valid_to` und `validity_status` sind synchron gepflegte typisierte Projektionen. Das genaue JSONB-Feldschema und die Konsistenzprüfung sind vor V3 festzulegen. Die bestehende DDL erzwingt diese fachliche Übereinstimmung noch nicht.
+`documents` und `chunks` bleiben erhalten. JSONB hält strukturierte Attribute und deren Evidenz/Normalisierung; die typisierten Felder in `documents` sind konsistent gepflegte Projektionen der passenden dokumentbezogenen Angaben. Geltungsbereiche einzelner Regelungen werden nicht pauschal auf diese Dokumentfelder projiziert. Die bestehende DDL erzwingt diese fachliche Übereinstimmung noch nicht.
 
 Apache AGE ist der physische Speicher für Dokument-/Entitätsknoten und deren Beziehungen. Es sind keine parallelen relationalen Knoten-/Kantentabellen vorgesehen. Beziehungen speichern Belegverweise auf `doc_id` und `chunk_id`, Extraktionsverfahren und Prüfstatus. Vor Freigabe müssen diese Verweise auf vorhandene Text-Chunks auflösbar sein; AGE-interne IDs ersetzen die Quellen-IDs nicht.
 
