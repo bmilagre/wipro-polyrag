@@ -46,19 +46,78 @@ Für TF1 werden GLiNER v2.5 beziehungsweise GLiNER2 für Entitäten/Dokumentattr
 
 Die annotierte Wahrheit darf nicht aus denselben ungeprüften GLiNER-Ausgaben übernommen werden, die evaluiert werden. Referenzdatum und Begründung jeder zeitlichen Ground Truth müssen nachvollziehbar sein.
 
-### Umsetzung (Stand 28.10.2026)
+### Datengrundlage und Entwicklung/Test (E23)
+
+Festlegung vom 08.11.2026: Drei Auswertungsbereiche werden getrennt berichtet:
+
+| Bereich | Zweck |
+|---|---|
+| EnterpriseRAG-Bench mit Original-Labels | Allgemeine Retrieval- und Antwortqualität |
+| F-/Z-Annotationen zu Benchmarkfragen | Fachliche Abgrenzung und zeitlich passende Quellenwahl |
+| Redwood Contracts Extension | Kontrollierte Stichtags-, Versions-, Entwurfs- und Widerspruchsfälle |
+
+F-/Z-Fälle bewerten vorhandene Benchmarkfragen zusätzlich. Sie werden nicht als
+unabhängige weitere Fragenmenge zum Originalbenchmark addiert.
+
+Redwood 0.3.0 enthält 75 Dokumente und 79 Fragen. Die Fragen werden nach
+vollständigen Geschäftsszenarien getrennt:
+
+| Verwendung | Geschäftsszenario | Kennung | Fragen |
+|---|---|---|---:|
+| Entwicklung | GPU-Vertrag mit Nimbusforge | `FAM-GPU-NFC` | 33 |
+| Test | Halvorsen-Kundenvertrag | `FAM-CUS-HALV` | 14 |
+| Test | Büromietvertrag Zürich | `FAM-LSE-ZRH` | 32 |
+
+Damit stehen 33 Entwicklungs- und 46 Testfragen fest. Die Entwicklung darf
+Prompts, Prüfregeln und Graphparameter anhand der Entwicklungsfälle anpassen.
+Vor der Testausführung werden diese Einstellungen eingefroren. Die Pipeline
+darf Testdokumente automatisch verarbeiten; Testreferenzen sind keine Eingaben
+und dürfen nicht zur weiteren Anpassung verwendet werden. Bereits vorhandene
+Kenntnis aus Erstellung und manueller Prüfung des Datensatzes wird offengelegt;
+die Reservierung macht die Testfälle nicht rückwirkend unangesehen.
+
+Die Trennung betrifft die Verwendung der Fragen zur Entwicklung und Bewertung.
+Sie erzeugt keinen pro Frage zugeschnittenen Suchbestand. Innerhalb eines
+Vergleichs durchsuchen V1, V2 und V3 denselben festgelegten Korpus. Die 46
+Redwood-Testfragen verteilen sich auf nur zwei unabhängige Geschäftsszenarien;
+Fragen derselben Zeitachse sind keine unabhängigen Vertragswelten.
+
+Der archivierte V1-Lauf hat bereits alle 500 EnterpriseRAG-Fragen ausgewertet.
+Er bleibt eine dokumentierte Ausgangsmessung; der Bestand wird nicht als
+vollständig unangesehener Test dargestellt. Die Entwicklungszuordnung für
+weitere EnterpriseRAG-Anpassungen und die konkrete Grösse des gemeinsamen
+Suchkorpus sind noch festzulegen. Ein Vollkorpus-V1-Lauf wird nicht unmittelbar
+mit einem V3-Lauf auf einer kleineren Teilmenge verglichen.
+
+Die 39 Extraktionsdokumente sind derzeit als `test` markiert. Diese Zuordnung
+bleibt zunächst erhalten. Vor dem TF1-Test werden Überschneidungen mit der
+bisherigen Extraktions- und Regelentwicklung geprüft; das Label allein belegt
+keine unbelastete Entwicklungs-/Testtrennung.
+
+### Vorhandene Referenzen (Stand 08.11.2026)
 
 Der Goldstandard liegt in [`annotations/`](../annotations/ANLEITUNG.md), erzeugt mit `scripts/annotation_worklist.py` und geprüft mit `scripts/check_annotations.py`:
 
 | Teil | Inhalt | Quelle |
 |---|---|---|
-| `testkatalog/Z1-xx` | 20 Fälle Ablösung (Muss, Darf-nicht, Referenzdatum) | Benchmark `conflicting_info` |
+| `testkatalog/Z1-xx` | 19 eindeutige Fälle und ein als mehrdeutig markierter Fall (Muss, Darf-nicht, Referenzdatum) | Benchmark `conflicting_info` |
 | `testkatalog/F-xx` | 30 Fälle fachliche Abgrenzung | Benchmark `constrained` |
 | `extraktion/` | 39 Dokumente der Z1-Fälle, 9 Kernfelder (TF1) | manuell |
 
-Klassen N (`info_not_found`) und K (`basic`) übernehmen die Benchmarklabels unverändert; Z2/Z3 folgen als Eigenbau. Ausgewertet werden nur die Kernfelder `document_type`, `document_identifier`, `document_version`, `effective_date`, `expiration_date`, `organization_name`, `customer_name`, `product_name`, `supersedes_reference`; die übrigen Schemafelder bleiben `unreviewed`.
+Klassen N (`info_not_found`) und K (`basic`) verwenden die Benchmarklabels.
+Redwood ergänzt Z1, Z2, Z3, W und K und wird gemäss E23 separat ausgewertet.
+Für die Extraktion werden nur die Kernfelder `document_type`,
+`document_identifier`, `document_version`, `effective_date`, `expiration_date`,
+`organization_name`, `customer_name`, `product_name`, `supersedes_reference`
+bewertet; für die übrigen Felder wird ohne Referenzannotation keine
+Extraktionsqualität behauptet.
 
-**Abweichung vom Benchmark:** Bei `conflicting_info` führt der Benchmark beide Dokumente als relevant. Gemäss Testklasse Z1 zählt nur das neuere als Muss, das ältere als Darf-nicht (zeitlich). Benchmark-Recall und Zeitlich@k können deshalb gegenläufig sein; beide werden getrennt berichtet.
+**Abweichung vom Benchmark:** Bei `conflicting_info` können ältere und neuere
+Dokumente beide als relevant gelabelt sein. Die projektspezifische Z1-Bewertung
+verwendet die fallbezogen geprüften Muss-/Darf-nicht-Zuordnungen. Ein neueres
+Datum allein belegt keine Ablösung. Der mehrdeutige Fall wird nicht als
+eindeutiges Muss-/Darf-nicht-Paar behandelt. Benchmark-Recall und Zeitlich@k
+können gegenläufig sein; beide werden getrennt berichtet.
 
 **Herkunft:** Z1-01 wurde von Claude vorgeschlagen und von Cyrill Ettlin geprüft; Z1-01 gehört deshalb nicht zur gemeinsamen Teilmenge für die Übereinstimmungsmessung (vorgesehen: Z1-02 bis Z1-06).
 
