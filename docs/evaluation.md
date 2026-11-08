@@ -199,11 +199,49 @@ können gegenläufig sein; beide werden getrennt berichtet.
 
 ## Gleiche Bedingungen
 
-- Derselbe Korpusstand, identische Originaltexte, Chunks und IDs.
-- Dieselben Embeddings in allen gemeinsamen Vektorkomponenten.
-- Dasselbe lokale Antwortmodell inklusive Revision, Prompt, Generierungsparametern und Kontextbudget.
-- Gleiches Verfahren zur Kontextzusammenstellung: Text-Chunks, Titel und stabile `doc_id`/`chunk_id` innerhalb desselben Budgets. Attribute und Graphpfade dienen der Auswahl und dem Laufprotokoll, nicht als zusätzliche V3-Antwortfakten.
-- Dieselben Fragen, Hardware, Parallelität und dokumentierte Cachebedingungen.
+Festlegung vom 08.11.2026 (E26): Die Varianten unterscheiden sich im
+Retrieval-Verfahren. Ausgangsdaten und Antwortbedingungen bleiben gleich.
+
+| Bereich | Gemeinsame Bedingung |
+|---|---|
+| Suchbestand | 50'075 identische Dokumente gemäss E24 |
+| Textaufteilung | Identische Chunks und IDs; 500 Tokens mit 100 Überlappung, `cl100k_base` |
+| Embeddings | Dieselben gespeicherten Vektoren und dieselbe festgelegte EmbeddingGemma-Konfiguration |
+| Fragen | Ursprünglicher Fragetext und dieselbe verfügbare Referenzdatumsinformation |
+| Antwortmodell | Dasselbe lokale SLM mit gleicher Revision und Quantisierung |
+| Antwortprompt | Identische Vorgaben zu Belegen, Zitaten, Unsicherheit und Enthaltung |
+| Kontext | Jeweilige Retrieval-Rangfolge, höchstens fünf vollständige Chunks innerhalb desselben Tokenbudgets |
+| Generierung | Identische Parameter und maximale Antwortlänge |
+| Umgebung | Gleiche Hardware, Softwareversionen und Datenbankkonfiguration |
+| Ausführung | Varianten nacheinander, gleiche Parallelität sowie dokumentierte Aufwärm- und Cachebedingungen |
+
+Die folgenden Parameter werden auf Entwicklungsfällen mit dem gewählten Modell
+geprüft und vor der Hauptmessung endgültig eingefroren:
+
+- Quellenkontext: maximal 4'000 Tokens, gezählt mit dem Tokenizer des
+  Antwortmodells. Vollständige Chunks werden in Retrieval-Rangfolge übernommen,
+  bis fünf Chunks erreicht sind oder der nächste Chunk nicht mehr in das Budget
+  passt. Es gibt keine V3-spezifische Entfernung einzelner Aussagen.
+- Frage, Prompt, Quellenkennungen und Antwortreserve müssen zusätzlich im
+  gesamten Modellfenster berücksichtigt werden. Titel und Quellenkennungen
+  zählen zur gemeinsamen Kontextbudgetierung; das Budget darf insgesamt nicht
+  durch Metadaten überschritten werden.
+- Antwortlänge: maximal 512 neue Tokens.
+- Generierung: Temperatur 0 sowie ein fester Seed, soweit die Laufzeit diesen
+  unterstützt. Das reduziert Zufall, garantiert aber keine vollständige
+  Deterministik. Verwendete Werte und Laufzeitverhalten werden dokumentiert.
+
+Das konkrete Antwort-SLM bleibt bis zur Prüfung der vorgesehenen Messumgebung
+offen. Für V3 zählt die Anfrageinterpretation einschliesslich Prüfung,
+Entitätsauflösung, Graphsuche und Filterung vollständig zur Retrieval- und
+Gesamtlatenz. Einmalige Dokumentaufbereitung wird separat gemessen. Strukturierte
+Angaben und Graphinformationen dienen Auswahl und Protokollierung; sie werden
+nicht als zusätzliche exklusive Fakten an das V3-Antwortmodell übergeben.
+
+Für TF1 erhalten GLiNER und SLM dieselben Dokumente, Zieldefinitionen und
+Beleganforderungen. Notwendige Unterschiede in Eingabeformaten werden
+dokumentiert; Nachverarbeitung und deren Aufwand gehören zur jeweiligen Methode.
+
 - Gemäss E17 erhalten alle Varianten die ursprüngliche natürlichsprachliche
   Frage und dieselbe verfügbare Referenzdatumsinformation. Nur V3 interpretiert
   die Frage mit dem lokalen SLM und verwendet die geprüften Suchbedingungen.
