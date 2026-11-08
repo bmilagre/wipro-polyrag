@@ -20,12 +20,13 @@ Stand: 21. Oktober 2026. Quellenlage und Einschränkung zum fehlenden PDF v1: [P
 | E12 | SLM als TF1-Vergleich | Geeignete manuell annotierte Stichprobe mit denselben Feldern, Relationen und Eingaben |
 | E13 | Apache AGE als physischer KG-Speicher | Keine parallelen relationalen Graphtabellen; stabile Belegverweise auf `doc_id`/`chunk_id` |
 | E14 | BM25 für V2 mit ParadeDB `pg_search` 0.26.3 (28.10.2026) | Eigenes Image auf Basis `pgvector/pgvector:0.8.2-pg18`, bestehendes Volume bleibt nutzbar; englische Analyse, k1 1.2, b 0.75; Index und Manifest über `wipro init-bm25`; siehe [V2 starten](v2-start.md) |
+| E15 | Gemeinsame Datenbankumgebung (08.11.2026) | Ein Container mit PostgreSQL 18.4, pgvector 0.8.2, pg_search 0.26.3 und AGE 1.7.0. `wipro` enthält den bisherigen Bestand, `wipro_v3` den Entwicklungsbestand. Alle Retrieval-Varianten werden innerhalb eines Vergleichs auf derselben Datenbank gemessen. Infrastrukturtest bestanden; V3-Retrieval noch offen. Siehe [V3-Anleitung](v3-start.md). |
 
 ## Ergänzungen aus dem bisherigen Kontext
 
 Als Embedding-Modell ist ausschliesslich embeddinggemma vorgesehen. Embeddings früherer Modelle sind neu zu berechnen; auch gleiche Dimensionen machen unterschiedliche Modelle nicht kompatibel.
 
-PostgreSQL 18 mit JSONB, pgvector und Apache AGE ist die geplante Zielarchitektur. Das ist keine Zusage, dass beliebige Erweiterungsversionen zusammen funktionieren. Der frühere Abgleich berichtete einen PostgreSQL-16-Prototyp. Vor Umsetzung ist deshalb eine konkrete, getestete Versionskombination festzuschreiben.
+PostgreSQL 18 mit JSONB, pgvector und Apache AGE ist die geplante Zielarchitektur. Das ist keine Zusage, dass beliebige Erweiterungsversionen zusammen funktionieren. Der frühere Abgleich berichtete einen PostgreSQL-16-Prototyp. Für den Infrastrukturtest ist die konkrete Kombination aus E15 nun geprüft; die vollständige V3-Pipeline bleibt umzusetzen und zu evaluieren.
 
 Titel werden aus vorhandenen Benchmarkdaten übernommen. Die erste Extraktion konzentriert sich auf Dokumentkennung, Version, Gültigkeitsbeginn/-ende und Vorgängerverweise. Eine im Text genannte fremde Kennung identifiziert nicht automatisch das aktuelle Dokument. Personen, Organisationen, Produkte und Systeme folgen bei der fachlichen KG-Modellierung.
 
@@ -52,7 +53,7 @@ Diese Punkte machen die Dateien umsetzbar, sind aber keine behaupteten historisc
 | Modellidentität | Revision/Digest, Quantisierung, Laufzeit und Formatierung ermitteln | Embedding |
 | Modelltokenizer und Limit | Dokument- und Queryeingaben inkl. Spezialtokens/Präfixe validieren; Trunkierung ausschliessen | Vollimport |
 | Unicode-Fenstergrenzen | Exakte Rückabbildung von Tokenbytes zu Originalzeichen testen | Chunking |
-| PostgreSQL/Erweiterungen | PostgreSQL 18.4 + pgvector 0.8.2 + pg_search 0.26.3 getestet (28.10.2026); AGE noch gemeinsam testen | V3 |
+| PostgreSQL/Erweiterungen | Technische Koexistenz mit AGE 1.7.0 im V3-Entwicklungssetup geprüft (E15); Stabilität und Laufzeiten der vollständigen Pipeline bleiben zu messen | V3-Hauptmessung |
 | ~~BM25-Indexsyntax~~ | Erledigt mit E14: `database/bm25.sql`, Top-K-Scan mit `chunk_id::pdb.literal` geprüft | – |
 | ~~BM25-Analyse~~ | Erledigt mit E14: `unicode_words`, Kleinschreibung, englische Stoppwörter und Stemmer, k1 1.2, b 0.75 | – |
 | AGE/Graphschema | Knoten, gerichtete Kanten, Provenienz, Synchronisierung und Abfrageform festlegen | V3 |

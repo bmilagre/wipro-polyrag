@@ -161,4 +161,6 @@ Korpusstands nimmt `pg_search` automatisch in den Index auf.
   nur aus Stoppwörtern, ist die BM25-Liste leer und V2 entspricht der Vektorreihenfolge.
 - BM25-Scores hängen von Korpusstatistiken ab. Tote Tupel vor `VACUUM` können sie
   beeinflussen; nach einem Restore oder Import vor der Messung `VACUUM ANALYZE chunks` ausführen.
-- Die gemeinsame Kompatibilität mit Apache AGE ist für V3 noch zu testen.
+- Die technische Koexistenz mit Apache AGE 1.7.0 ist in der gemeinsamen
+  [Datenbankumgebung](v3-start.md) geprüft. Die vollständige V3-Pipeline und ihr
+  Verhalten auf dem Benchmarkbestand sind weiterhin zu implementieren und zu testen.

@@ -1,9 +1,10 @@
 services:
   db:
-    # pgvector/pgvector:0.8.2-pg18 + pg_search 0.26.3 (V2/BM25); siehe docker/Dockerfile.
-    build: docker
-    image: wipro-db:pg18-pgvector0.8.2-pgsearch0.26.3
-    command: ["postgres", "-c", "shared_preload_libraries=pg_search"]
+    build:
+      context: docker
+      target: v3
+    image: wipro-db:pg18-pgvector0.8.2-pgsearch0.26.3-age1.7.0
+    command: ["postgres", "-c", "shared_preload_libraries=pg_search,age"]
     environment:
       POSTGRES_DB: wipro
       POSTGRES_USER: wipro
@@ -12,10 +13,13 @@ services:
       - "127.0.0.1:55432:5432"
     volumes:
       - wipro_pgdata:/var/lib/postgresql
+      - ./docker/init/databases.sql:/docker-entrypoint-initdb.d/10-databases.sql:ro
+      - ./tests/integration/database.sql:/checks/database.sql:ro
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U wipro -d wipro"]
       interval: 5s
       timeout: 3s
       retries: 20
+
 volumes:
   wipro_pgdata:

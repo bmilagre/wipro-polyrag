@@ -15,6 +15,7 @@ Für V3 sind GLiNER v2.5 beziehungsweise GLiNER2 für Entitäten/Dokumentattribu
 
 - [Einrichtung und Schnellstart](docs/v1-start.md)
 - [V2: BM25 + Vektor mit RRF](docs/v2-start.md)
+- [V3: Entwicklungsumgebung und Infrastrukturtest](docs/v3-start.md)
 - [Benchmark herunterladen und importieren](docs/benchmark.md)
 - [Architektur und Entscheidungen](docs/entscheidungen.md)
 - [Retrievalvarianten](docs/baseline.md) und [Evaluation](docs/evaluation.md)
