@@ -9,8 +9,11 @@ Ein PostgreSQL-Container (`db`) enthält zwei Datenbanken auf `127.0.0.1:55432`:
 
 V1, V2 und V3 sind Retrieval-Verfahren. Für einen Vergleich laufen sie
 nacheinander auf demselben Bestand in `wipro_v3`, mit identischen Chunks und
-derselben Embedding-Konfiguration. Die automatische Extraktion, V3-Quellenwahl
-und Antwortgenerierung sind noch zu implementieren.
+derselben Embedding-Konfiguration. Die Kandidatenstufe der automatischen Extraktion ist begonnen
+(siehe [Ingestion](ingestion.md#entwicklungsstand-der-automatischen-extraktion-09112026)).
+Erste konservative Feldprüfungen für Eigenangaben, Datumsrollen und
+Vertragsrollen sind integriert. Auflösung von Vertragsgegenstand/Geltungsbereich,
+Datenbankübernahme, V3-Quellenwahl und Antwortgenerierung stehen noch aus.
 
 ## Starten
 
@@ -62,3 +65,15 @@ Serverläufe stehen noch aus. AGE wird aus dem offiziellen
 [PostgreSQL-18-Quellpaket](https://archive.apache.org/dist/age/PG18/1.7.0/)
 mit festgelegter SHA-512-Prüfsumme für die Zielarchitektur gebaut.
 Compiler bleiben in der Buildstufe.
+
+## Gemeinsamen Suchkorpus vorbereiten
+
+```sh
+.venv/bin/python scripts/prepare_search_corpus.py \
+  --redwood ../wipro-rag-datasets/datasets/redwood-contracts-ext/build
+```
+
+Der vorhandene EnterpriseRAG-Export und die F-/Z-Annotationen werden verwendet.
+Das Skript erzeugt `data/search-corpus-e24/` mit Korpus, vollständiger ID-Auswahl
+und Manifest. Es überschreibt keinen vorhandenen Zielbestand. Der am 09.11.2026
+erzeugte Export umfasst genau 50'075 Dokumente; ein Datenbankimport erfolgt separat.

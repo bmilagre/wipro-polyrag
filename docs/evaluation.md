@@ -11,8 +11,8 @@ Die lokal gelesene Aufgabenstellung v2, Seiten 1–2, verlangt den Vergleich hin
 Der primäre wissenschaftliche Vergleich ist V1 vs V3. V2 wird ergänzend ausgewertet.
 
 - **H1:** Bei Fragen mit Zeit- oder Versionsbezug liefert V3 bessere Ergebnisse als V1.
-- **H2:** Bei einfachen Faktenfragen ist V3 nicht schlechter als V1. Eine Nichtunterlegenheitsmarge und die zugehörige Qualitätsmetrik sind vor dem Test festzulegen; fehlende Signifikanz allein belegt H2 nicht.
-- **H3:** Die zusätzliche Latenz von V3 gegenüber V1 bleibt für interaktive Nutzung akzeptabel. Die p95-Grenze ist vorab festzulegen.
+- **Kontrollgruppe einfache Faktenfragen (bisher H2):** Recall@5 von V1 und V3 auf denselben einfachen EnterpriseRAG-Faktenfragen beschreibend vergleichen und die gepaarten Differenzen berichten. Gemäss Festlegung vom 09.11.2026 entfällt H2 als formale Nichtunterlegenheitshypothese. Es gibt keine feste Verlustgrenze und keinen statistischen Nichtunterlegenheitsnachweis; aus kleinen oder nicht signifikanten Unterschieden wird keine Gleichwertigkeit abgeleitet.
+- **H3 (Akzeptanzbewertung zurückgestellt):** Zunächst Median und p95 von Retrieval und Gesamtablauf für V1 und V3 vergleichen und den zusätzlichen V3-Aufwand berichten. Gemäss Festlegung vom 09.11.2026 wird eine konkrete Akzeptanzgrenze erst gemeinsam mit der Messumgebung besprochen. Die vorgeschlagenen 5 Sekunden sind nicht übernommen; ohne begründete Grenze wird keine bestätigte interaktive Akzeptabilität behauptet.
 
 ## Versuchsgruppen
 
@@ -70,6 +70,17 @@ vollständigen Geschäftsszenarien getrennt:
 | Test | Halvorsen-Kundenvertrag | `FAM-CUS-HALV` | 14 |
 | Test | Büromietvertrag Zürich | `FAM-LSE-ZRH` | 32 |
 
+**Geplanter Ausbau, gemeinsam bestätigt am 09.11.2026 (E32):**
+`FAM-CUS-CORV` (Corvina Bank) kommt als viertes Szenario hinzu und ist für den
+Test vorgesehen. Es ergänzt zwei gleichzeitig gültige Order Forms für
+unterschiedliche Pools. Nimbusforge bleibt Entwicklung; nach dem geprüften
+Build sind damit drei Testszenarien vorgesehen. Die nötige Generatorerweiterung
+für mehrere gleichzeitige Gegenstände sowie Spezifikation, Build und
+Referenzprüfung stehen noch aus. Corvina-Dokument- und Fragenzahlen sind offen.
+Testreferenzen dürfen nicht zum Tuning der Retrieval-Pipeline dienen;
+Erstellungs-/Prüfkenntnis wird offengelegt. Der folgende Zahlenstand gilt für
+den bereits gebauten Stand 0.3.0; der Umfang wird vorerst auf vier Szenarien begrenzt.
+
 Damit stehen 33 Entwicklungs- und 46 Testfragen fest. Die Entwicklung darf
 Prompts, Prüfregeln und Graphparameter anhand der Entwicklungsfälle anpassen.
 Vor der Testausführung werden diese Einstellungen eingefroren. Die Pipeline
@@ -115,8 +126,16 @@ Die Vereinigung der ursprünglichen Relevanzreferenzen und F-/Z-Referenzen
 enthält 794 eindeutige IDs; alle wurden im lokalen bereinigten Export gefunden.
 Bekannte fachliche und zeitliche Störquellen bleiben dadurch im Suchraum.
 Für die übrigen Dokumente werden keine gezielt einfachen oder schwierigen
-Störer ausgewählt. Das konkrete Hashverfahren, die vollständige Dokumentliste,
-Eingaberevisionen und Dateihashes werden vor der Messung eingefroren.
+Störer ausgewählt. Das konkrete Hash-Auswahlverfahren wurde am 09.11.2026
+gemeinsam bestätigt (E31): SHA-256 über
+`UTF-8("wipro-e24-v1") + NUL + UTF-8(doc_id)`; aus den nicht gesetzten IDs werden
+die 49'206 kleinsten Hashwerte gewählt, mit lexikographischer ID als Gleichstandsregel.
+Die Ausgabe folgt der eingefrorenen Quellreihenfolge, EnterpriseRAG vor Redwood.
+Das [Auswahlskript](../scripts/prepare_search_corpus.py) prüft Eingabehashes,
+eindeutige IDs, exakten Umfang und Referenzabdeckung und überschreibt keinen
+vorhandenen Zielbestand. Das [archivierte Manifest](manifeste/search-corpus-e24.json)
+enthält Eingabe- und Ausgabehashes. Die vollständige ID-Liste liegt zusammen mit
+dem Export unter `data/search-corpus-e24/selection.json` und ist reproduzierbar.
 
 Der Bestand wird aus dem vorhandenen bereinigten EnterpriseRAG-Export und dem
 Redwood-Build gebildet; Originaltexte und Quellen-IDs bleiben unverändert.
@@ -124,7 +143,13 @@ Referenzlabels werden zur dokumentierten Korpusbildung und Bewertung verwendet,
 nicht als Eingaben der Extraktion oder Anfrageinterpretation.
 Die Dokumente werden nicht je Frage passend ausgewählt. Alle Varianten verwenden
 denselben Bestand und dieselben Chunks; die Redwood-Fragentrennung aus E23 bleibt
-bestehen. Der Zielbestand ist mit dieser Festlegung noch nicht erzeugt/importiert.
+bestehen. Der Zielbestand wurde am 09.11.2026 mit genau 50'075 Dokumenten erzeugt;
+alle 794 gesetzten EnterpriseRAG-IDs und alle Redwood-Referenzen sind enthalten.
+Ein Import und eine automatische Aufbereitung des Gesamtbestands stehen noch aus.
+Der Pipeline-Export übernimmt nur `source_type` und technische Provenienz
+(Datensatz, Revision/Version, synthetischer Ursprung, Generator).
+Redwood-Familie, interne Dokumentart, Schlüssel und Ausstellungsdatum bleiben
+im Originalarchiv und im Auswahlprozess; sie liefern keine Extraktionsantworten.
 
 V1 wird für den Hauptvergleich auf diesem Bestand erneut ausgeführt. Der
 archivierte Vollkorpuslauf bleibt separat; seine Recall-Werte werden nicht
@@ -137,6 +162,19 @@ Bei Fragen ohne Dokumentrelevanzlabels ist vor der Antwortbewertung gesondert
 zu klären, ob die Teilmenge die benötigte Informationsgrundlage abdeckt.
 Undefinierter Retrieval-Recall bleibt undefiniert; fehlende Teilmengenabdeckung
 wird nicht stillschweigend zu einem Fehler einer Retrieval-Variante umgedeutet.
+
+#### Geplante Aktualisierung durch Corvina (E32)
+
+Der erzeugte Bestand mit 50'075 Dokumenten und sein Manifest bleiben der
+nachgewiesene Stand vor Corvina. Nach Umsetzung und Prüfung des vierten
+Szenarios wird ein neuer gemeinsamer Suchbestand erzeugt: dieselben
+50'000 EnterpriseRAG-IDs plus sämtliche Dokumente des neuen Redwood-Builds.
+Die endgültige Gesamtzahl steht erst dann fest. Der Auswahlcode mit der
+bisherigen Prüfung auf genau 75 Redwood-Dokumente ist dafür an die neue,
+versionierte Build-Anzahl anzupassen. Neue Eingabe-/Ausgabehashes und
+Auswahllisten sichern; das bisherige Manifest nicht überschreiben.
+Alle Varianten einschliesslich V1 werden auf dem erweiterten gemeinsamen
+Bestand gemessen. Der alte Stand ist keine unmittelbar vergleichbare Baseline.
 
 ### CUAD als externer Extraktionstest (E25)
 
@@ -231,7 +269,9 @@ geprüft und vor der Hauptmessung endgültig eingefroren:
   unterstützt. Das reduziert Zufall, garantiert aber keine vollständige
   Deterministik. Verwendete Werte und Laufzeitverhalten werden dokumentiert.
 
-Das konkrete Antwort-SLM bleibt bis zur Prüfung der vorgesehenen Messumgebung
+Als Modellfamilie für Anfrageinterpretation und Antwortgenerierung ist
+Gemma 4 vorläufig vorgesehen (09.11.2026, E30). Die konkrete Variante, Revision,
+Quantisierung und Runtime bleiben bis zur gemeinsamen Prüfung der Messumgebung
 offen. Für V3 zählt die Anfrageinterpretation einschliesslich Prüfung,
 Entitätsauflösung, Graphsuche und Filterung vollständig zur Retrieval- und
 Gesamtlatenz. Einmalige Dokumentaufbereitung wird separat gemessen. Strukturierte
@@ -349,7 +389,9 @@ einmaliger Aufbereitungsaufwand separat gemessen.
 Abbrüche und Zeitüberschreitungen werden mit ihrer Häufigkeit und den
 vorhandenen Laufzeitdaten separat berichtet. Sie gelten nicht als fachlich
 unbeantwortbare Fragen und werden nicht stillschweigend aus dem Laufprotokoll
-entfernt. Die H3-Akzeptanzgrenze bleibt vor der Hauptmessung zu begründen.
+entfernt. Die Entscheidung über eine H3-Akzeptanzgrenze ist bis zur gemeinsamen
+Prüfung der Messumgebung zurückgestellt. Soll H3 anhand einer solchen Grenze
+bewertet werden, muss diese vor der Hauptmessung begründet und festgelegt sein.
 
 ### Pflegbarkeit
 
@@ -372,8 +414,52 @@ dargestellt. Das Experteninterview ergänzt diese Messungen, ersetzt sie aber ni
 7. Primär gepaarte Qualitätsdifferenzen V3 minus V1 über dieselben Fragen berichten; V2-Vergleiche und V3-Ablationen separat ergänzend ausweisen. Bei Redwood Werte je Geschäftsszenario berichten und die Abhängigkeit der Fragen derselben Zeitachse offenlegen. Zwei Testszenarien rechtfertigen keine breite statistische Verallgemeinerung. Ein geeignetes Unsicherheitsverfahren für weitergehende Aussagen wird vor der Hauptmessung festgelegt; Chunks werden nicht als unabhängige Versuchseinheiten behandelt.
 8. Fehlerfälle nach Ursache analysieren: Anfrageinterpretation, Entitätsauflösung, Extraktion, Gruppierung, Zeitnormalisierung, Retrieval, Graph oder Antwortgenerierung. Technische Ausfälle separat von fachlich unzureichenden Belegen ausweisen.
 
-H2-Nichtunterlegenheitsmarge und H3-Latenzgrenze sind Akzeptanzgrenzen und
-bleiben vor der Hauptmessung ausdrücklich zu begründen und festzulegen.
+Die Entscheidung über eine H3-Latenzgrenze wird gemeinsam mit der Messumgebung
+besprochen; bis dahin ist der Laufzeitvergleich beschreibend vorgesehen.
+Für die Kontrollgruppe einfacher Faktenfragen ist keine Akzeptanzgrenze vorgesehen.
+
+## Arbeitsstand Messumgebung und Akzeptanzgrenzen (09.11.2026)
+
+Der lokale Entwicklungsrechner hat einen Apple M1 Max mit 32 GiB gemeinsamem
+Arbeitsspeicher. Das ist kein Nachweis der Leistungsdaten der Ziel-VM.
+Der SSH-Alias `hslu-wipro` verweist auf einen internen HSLU-Host; dessen Name
+war bei der Prüfung nicht auflösbar. CPU/vCPU, RAM, GPU/VRAM, Speicherplatz,
+Betriebssystem und Modellruntime der VM bleiben zu erheben.
+
+Für die Modellwahl wurden die offiziellen Karten und Metadaten von
+[Qwen3-4B-Instruct-2507](https://huggingface.co/Qwen/Qwen3-4B-Instruct-2507)
+(Revision `cdbee75f17c01a7cc42f958dc650907174af0554`) und
+[Gemma 4 E4B IT](https://huggingface.co/google/gemma-4-E4B-it)
+(Revision `4ecc2ba63bcac23ba4a767fc87025b1450f84c9c`) gelesen.
+Qwen ist ein textbasiertes Modell mit rund 4,02 Milliarden Parametern und
+verwendet ausschliesslich den Modus ohne zusätzliche Denksequenz. Gemma E4B
+enthält trotz der Bezeichnung insgesamt rund 8 Milliarden Parameter;
+Aktivierungs- und Laufzeitspeicher kommen zu den Gewichten hinzu. Aus
+Parameterzahl oder lokal vorhandenem Cache wird keine VM-Laufzeitzusage
+abgeleitet. Gemäss vorläufiger Nutzerpräferenz vom 09.11.2026 ist Gemma 4 als Modellfamilie
+vorgesehen; Qwen bleibt lediglich ein zuvor geprüfter Kandidat. Die konkrete
+Gemma-4-Variante samt Revision, Quantisierung, Runtime und Tokenizer bleibt bis
+zur gemeinsamen VM-Prüfung offen. Ein Download grosser Gewichte erfolgte nicht.
+
+**Gemeinsame Festlegung vom 09.11.2026 (E28):** Einfache Faktenfragen dienen
+als Kontrollgruppe, um mögliche Nachteile der zusätzlichen V3-Verarbeitung
+sichtbar zu machen. Der bisherige Vorschlag von 5 Prozentpunkten wird verworfen.
+Recall@5 und die gepaarten Differenzen V3 minus V1 werden beschreibend berichtet.
+Ein formaler Nichtunterlegenheitsnachweis oder die Behauptung nachgewiesener
+Gleichwertigkeit ist damit nicht verbunden. Der abschliessende Abgleich mit
+der angeforderten Aufgabenstellung v1 bleibt offen; diese wurde nicht als
+Grundlage für eine verpflichtende formale H2-Prüfung verifiziert.
+
+**Gemeinsame Festlegung vom 09.11.2026 (E29):** Für H3 werden zunächst
+Median und p95 von Retrieval und Gesamtablauf zwischen V1 und V3 verglichen;
+die Antwortgenerierung und die Einzelstufen werden wie vorgesehen zusätzlich
+protokolliert. Anfrageinterpretation und alle weiteren V3-Suchstufen zählen
+vollständig zur Retrievalzeit. Die vorgeschlagenen 5 Sekunden sind nicht
+übernommen. Eine konkrete Akzeptanzgrenze wird später gemeinsam mit der
+Messumgebung besprochen. Bis dahin bleibt die Akzeptanzbewertung offen;
+Laufzeitwerte allein belegen keine interaktive Akzeptabilität. Falls eine
+formale Bewertung anhand einer Grenze vorgesehen wird, ist diese vor der
+Hauptmessung festzulegen und nicht nachträglich an Testresultate anzupassen.
 
 ## Abnahmekriterien und Grenzen
 
@@ -381,4 +467,4 @@ Vor einem gültigen Vergleich müssen Importkonsistenz, Tokenizerprüfung, einhe
 
 Ein Qualitätsgewinn ist erst nach Messung zu behaupten. Höhere Antwortqualität mit grösserem Kontextbudget ist kein fairer Hauptvergleich. Ein besserer allgemeiner Recall belegt noch keine korrekte zeitliche Versionsauswahl. V3 muss seine zusätzlichen Laufzeit- und Pflegekosten ausweisen.
 
-Zeitplanbezug: Experiment und Metriken in KW 43 (`Tabelle1!D10`), erste Messung in KW 45 (`D12`), Feature Freeze in KW 48 (`D15`), Hauptbenchmark in KW 49 (`D16`). Aufgabenstellung v1, endgültiger Evaluationsbestand, H2-/H3-Grenzwerte und Zielkompatibilität bleiben offene Voraussetzungen.
+Zeitplanbezug: Experiment und Metriken in KW 43 (`Tabelle1!D10`), erste Messung in KW 45 (`D12`), Feature Freeze in KW 48 (`D15`), Hauptbenchmark in KW 49 (`D16`). Aufgabenstellung v1, endgültiger Evaluationsbestand, die gemeinsame Klärung von H3 und Zielkompatibilität bleiben offene Voraussetzungen.

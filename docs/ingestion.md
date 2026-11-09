@@ -16,7 +16,11 @@ Falls Rohdateien zuerst OCR/Text-Extraktion benötigen, sind Rohdatei und Hash s
 
 SHA-256 wird über UTF-8 des gespeicherten Originaltexts berechnet. Der Import prüft den Hash selbst; das SQL-Schema prüft nur sein Format. PostgreSQL-Text kann unter anderem kein NUL-Zeichen speichern. Solche Fälle werden mit Fehlerbericht zurückgewiesen, nicht still verändert.
 
-`source_metadata` bewahrt unveränderte Quellmetadaten. Abgeleitete Attribute und prüfpflichtige Extraktionen gehören nach `attributes` beziehungsweise `extraction_candidates`; bestätigte Graphbeziehungen werden in Apache AGE gespeichert. Originale Rohdateien bleiben ausserhalb dieses Schemas erhalten.
+Das unveränderte Quellarchiv bewahrt die ursprünglichen Metadaten. Der gemeinsame
+E24-Pipeline-Export übernimmt aus `source_metadata` nur `source_type` und
+technische Provenienz (Datensatz, Revision/Version, synthetischer Ursprung und
+Generator). Redwood-Generatorangaben zu Familie, Dokumentart, Schlüssel und
+Ausstellungsdatum werden nicht als Pipeline-Eingaben übernommen. Abgeleitete Attribute und prüfpflichtige Extraktionen gehören nach `attributes` beziehungsweise `extraction_candidates`; bestätigte Graphbeziehungen werden in Apache AGE gespeichert. Originale Rohdateien bleiben ausserhalb dieses Schemas erhalten.
 
 ## 3. Deterministisches Chunking
 
@@ -393,3 +397,109 @@ importiert oder Ausschlüsse ausdrücklich erfasst sind. V1 verlangt derzeit
 einen vollständig erfolgreichen Import ohne stille Ausschlüsse.
 
 Prüfungen: eindeutige IDs, stabile Hashes, lückenlose Chunkabdeckung, exakte Textslices, Tokenlimits, konsistente Dimension/Modellkonfiguration, keine Nullvektoren, FK-Konsistenz, reproduzierbarer Wiederholungsimport. Mindestens Umlaute, Emoji, kombinierende Zeichen, leere Texte, kurze Texte und Fenstergrenzen testen. Leere Dokumente bleiben mit null Chunks und dokumentiertem Status erhalten.
+
+## Entwicklungsstand der automatischen Extraktion (09.11.2026)
+
+`scripts/extract_documents.py` führt die erste Kandidatenstufe mit einem
+vorhandenen lokalen GLiNER-Checkpoint aus. Die Modellarchitektur wird über
+`AutoExtractor` aus dessen Konfiguration geladen; das lokal vorhandene
+GLiNER-2.5-Modell verwendet die Boundary-Architektur. Der gemeinsame Prozessor
+`src/wipro/extraction.py` fordert die neun Kernfelder, Konfidenzen und globale
+Belegpositionen an und prüft jeden Textfund gegen den unveränderten Originaltext.
+Unpassende Positionen und nicht endliche Modellwerte werden zurückgewiesen;
+identische Funde aus überlappenden Fenstern werden zusammengeführt.
+
+Beim ersten Stand blieb auch ein technisch korrekter Fund `candidate`:
+Feldbedeutung, Bezugsgegenstand/Geltungsbereich, Normalisierung und Konsistenz
+waren ausstehend. Dieser Lauf bestätigte keine Attribute. Der nachfolgend
+beschriebene Ausbau ergänzt erste konservative Feldregeln. Fehlende Modellfunde
+belegen weiterhin keine Abwesenheit.
+
+Ein lokaler CPU-Funktionslauf auf den beiden Entwicklungsdokumenten
+`wipro_b054be8b1e535d408c22b41dfe66687a` und
+`wipro_926548b6d09f5689aef0764660979941` erzeugte 16 beziehungsweise 22 technisch
+belegte Kandidaten. Darunter befinden sich verschiedene Datumsrollen und
+Personennamen als vermeintliche Kunden: Die Ausgabe belegt gerade keine fachlich
+korrekte Extraktion und darf noch nicht als bestätigte Wissensbasis dienen.
+Die Ergebnisse und Runtime-Provenienz liegen unter
+`runs/extraction-20261109/`; Konfiguration: lokale Checkpoint-Revision
+`cf5593a5d45e3bbf204b9df621b13b1c0cf25ee3`, GLiNER2 2.1.0, CPU,
+Schwelle 0.5, Fenster 384 Wörter, Überlappung 64, Batchgrösse 1.
+Diese Einstellungen sind Entwicklungsparameter und keine eingefrorene TF1-Konfiguration.
+
+Beispiel mit bereits vorhandener lokaler Extraktionsumgebung:
+
+```sh
+HF_HUB_OFFLINE=1 TRANSFORMERS_OFFLINE=1 PYTHONPATH=src \
+  .venv-extraction/bin/python scripts/extract_documents.py \
+  data/search-corpus-e24/corpus.jsonl \
+  --checkpoint /absoluter/pfad/zum/lokalen/checkpoint-snapshot \
+  --doc-id wipro_b054be8b1e535d408c22b41dfe66687a \
+  --output runs/extraction-development/candidates.jsonl
+```
+
+### Integrierte Feldprüfungen (09.11.2026)
+
+`src/wipro/extraction_validation.py` ist direkt an die Belegprüfung in
+`extract_document` angeschlossen (`field-context-v1`, Ausgabeformat
+`extraction-candidates-v2`). Es ergänzt die bestehenden Festlegungen E18;
+die neun Extraktionslabels und das manuelle Annotationsschema bleiben erhalten.
+
+- **Eigenkennung/Version:** Nur eindeutige, ausdrücklich beschriftete
+  Eigenangaben im erkannten Dokumentkopf können bestätigt werden. Zum Beispiel
+  kann ein Nachtrag seine `Amendment no.` bestätigen; eine `Contract no.` im
+  Nachtrag wird nicht automatisch zur eigenen Kennung. Ausdrückliche
+  Fremdverweise und Softwareversionen werden als eigene Dokumentattribute
+  zurückgewiesen. Es werden keine fehlenden Kennungen oder Standardversionen ergänzt.
+- **Datumsrollen:** Unterschrift, Veröffentlichung, Wirksamkeit und Ablauf
+  anhand unmittelbar vorausgehender Formulierungen unterscheiden. Ein als
+  Wirksamkeitsdatum ausgegebener Unterschriftstermin wird zurückgewiesen.
+  Klauselbezogene Wirksamkeit bleibt ohne aufgelösten Gegenstand/Geltungsbereich
+  Kandidat. Bestätigung nur für ausdrücklich dokumentweite Headerangaben wie
+  `Document effective date:`; derzeit Normalisierung eindeutiger ISO-Angaben.
+  Jahres-/Monatspräzision bleibt erhalten, ungültige Kalenderdaten werden
+  zurückgewiesen. Keine Ergänzung fehlender Tage oder Grenzen.
+- **Vertragsrollen:** Explizite Hinweise wie `Customer:` beziehungsweise
+  `("Customer")` getrennt von Lieferanten- und Referenzkundenhinweisen prüfen.
+  Ein Personenname oder eine Unterschrift allein belegt keine Kundenrolle.
+  Auch die explizite Rollenangabe bleibt ohne aufgelösten Vertragsgegenstand
+  Kandidat; sie wird nicht als globale Eigenschaft der Organisation bestätigt.
+- **Konsistenz:** Konkurrierende explizite Angaben für dieselbe dokumentweite
+  Eigenschaft als `conflict` erhalten. Dafür wird auch der Dokumentkopf geprüft,
+  nicht nur die Liste der Modellfunde. Ein vom Modell übersehener Gegenbeleg
+  darf eine Bestätigung nicht ermöglichen. Teil-/Vertragsangaben werden nicht
+  unterschiedslos in diese dokumentweite Konfliktgruppe aufgenommen.
+
+Regelversion, Prüfgrund, Kontextbeleg mit Zeichenpositionen, Bezugsgegenstand,
+Geltungsbereich, Normalisierung und ausstehende Prüfungen werden im Ergebnis
+mitgeführt. Die Liste `confirmed_attributes` enthält nur nach diesen Regeln
+bestätigte Angaben; `confirmed_edges` bleibt leer. Das Entwicklungsmanifest
+protokolliert zusätzlich Codehashes der Prozessoren und die verwendeten
+Dokument-Text-Hashes. Die Ergebnisse werden weiterhin als Dateien ausgegeben;
+eine Speicherung oder zeitliche Projektion in die Datenbank findet noch nicht statt.
+
+Der erneute lokale Lauf auf denselben zwei Entwicklungsdokumenten liegt unter
+`runs/extraction-20261109/field-validated-final.jsonl` samt Manifest.
+Von 38 Modellfunden werden drei Eigenangaben bestätigt (zwei Dokumentkennungen,
+eine Dokumentversion), sechs falsche Feldzuordnungen zurückgewiesen und
+29 Funde als Kandidaten erhalten. Zurückweisungen betreffen die Fremdkennung
+des Grundvertrags und als Wirksamkeitsbeginn ausgegebene Unterschriftsdaten.
+Das sind Ergebnisse einer Entwicklungsprüfung, keine TF1-Qualitätskennzahlen.
+Die 30 gezielten Extraktions-/Schematests bestehen.
+
+**Grenzen:** Die konservativen Muster decken explizite Beschriftungen und
+unmittelbare Rollen-/Datumsformulierungen ab, kein beliebiges Textverständnis.
+Unbekannte Formulierungen bleiben ungeklärt. Die bloße Erkennung einer
+Datumsrolle bestätigt noch keine dokumentweite Wirksamkeit. Die Kernfeldsemantik
+der Goldannotation wird nicht geändert; klauselspezifische Daten werden nicht
+stillschweigend zu dokumentweiten `effective_date`-Werten umgedeutet.
+
+Gezielte Tests prüfen unter anderem Fremdkennungen, Produktversionen,
+Widersprüche trotz fehlendem Modellfund, bedingte Datumsangaben, Monatspräzision,
+Signaturen und parallele Vertragskontexte. Das ist eine Funktionsprüfung und
+kein Ergebnis der abschliessenden TF1-Testauswertung.
+
+Als Nächstes folgen die Auflösung von Vertragsgegenstand/Geltungsbereich,
+JSONB-Speicherung, Zielauflösung und bestätigte Kanten. GLiREL bleibt für die
+vorgesehene Relationsextraktion offen. Der Gesamtbestand wird erst nach diesen
+Entwicklungsprüfungen automatisch aufbereitet.

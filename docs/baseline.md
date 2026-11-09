@@ -154,7 +154,10 @@ Benchmark-Relevanzlabels werden dadurch nicht verändert.
 
 Festlegung vom 08.11.2026 (E17): V3 verarbeitet eine natürlichsprachliche Frage
 mit einem einzelnen lokalen SLM-Aufruf und festem, eigenem Interpretationsprompt.
-Verwendet wird dasselbe Modell wie bei der späteren Antwortgenerierung.
+Verwendet wird dasselbe generative lokale Sprachmodell wie bei der späteren
+Antwortgenerierung. Gemma 4 ist seit dem 09.11.2026 als Modellfamilie vorläufig
+vorgesehen; Variante, Revision, Quantisierung und Runtime werden später
+gemeinsam mit der Messumgebung festgelegt.
 GLiNER/GLiREL bleiben für die Dokumentaufbereitung vorgesehen. Die
 Anfrageinterpretation gewinnt Suchbedingungen, keine fachliche Antwort.
 
