@@ -61,14 +61,22 @@ ist in E25 beschrieben.
 F-/Z-Fälle bewerten vorhandene Benchmarkfragen zusätzlich. Sie werden nicht als
 unabhängige weitere Fragenmenge zum Originalbenchmark addiert.
 
-Redwood 0.3.0 enthält 75 Dokumente und 79 Fragen. Die Fragen werden nach
-vollständigen Geschäftsszenarien getrennt:
+Redwood 0.4.0 enthält 13 Geschäftsszenarien, 281 Dokumente und 296 Fragen
+(Festlegung vom 10.11.2026, E35; ersetzt die Begrenzung auf vier Szenarien aus E32).
+Die Fragen werden nach vollständigen Geschäftsszenarien getrennt; die Zuordnung
+steht in `specs/splits.json` des Dataset-Repos und im Feld `split` jedes Testfalls:
 
-| Verwendung | Geschäftsszenario | Kennung | Fragen |
-|---|---|---|---:|
-| Entwicklung | GPU-Vertrag mit Nimbusforge | `FAM-GPU-NFC` | 33 |
-| Test | Halvorsen-Kundenvertrag | `FAM-CUS-HALV` | 14 |
-| Test | Büromietvertrag Zürich | `FAM-LSE-ZRH` | 32 |
+| Verwendung | Geschäftsszenarien | Fragen |
+|---|---|---:|
+| Entwicklung | GPU-Verträge Nimbusforge (`FAM-GPU-NFC`) und Kaldera (`FAM-GPU-KLD`) | 51 |
+| Test | die übrigen 11, darunter Halvorsen, Zürich und Corvina | 245 |
+
+Kaldera ergänzt die Entwicklung um Fälle der Klasse F (Nimbusforge gegenüber
+Kaldera) und eine vorzeitige Kündigung. Die Prüfung vom 10.11.2026 im
+Dataset-Repo (`reviews/2026-11-10/`) gilt für diesen Build.
+
+Der frühere Stand 0.3.0 (75 Dokumente, 79 Fragen; Entwicklung Nimbusforge mit
+33 Fragen, Test Halvorsen und Zürich mit 46 Fragen) bleibt historisch erhalten.
 
 **Geplanter Ausbau, gemeinsam bestätigt am 09.11.2026 (E32):**
 `FAM-CUS-CORV` (Corvina Bank) kommt als viertes Szenario hinzu und ist für den
@@ -78,10 +86,10 @@ Build sind damit drei Testszenarien vorgesehen. Die nötige Generatorerweiterung
 für mehrere gleichzeitige Gegenstände sowie Spezifikation, Build und
 Referenzprüfung stehen noch aus. Corvina-Dokument- und Fragenzahlen sind offen.
 Testreferenzen dürfen nicht zum Tuning der Retrieval-Pipeline dienen;
-Erstellungs-/Prüfkenntnis wird offengelegt. Der folgende Zahlenstand gilt für
-den bereits gebauten Stand 0.3.0; der Umfang wird vorerst auf vier Szenarien begrenzt.
+Erstellungs-/Prüfkenntnis wird offengelegt. Corvina ist in 0.4.0 umgesetzt;
+die Begrenzung auf vier Szenarien ist durch E35 ersetzt.
 
-Damit stehen 33 Entwicklungs- und 46 Testfragen fest. Die Entwicklung darf
+Damit stehen 51 Entwicklungs- und 245 Testfragen fest. Die Entwicklung darf
 Prompts, Prüfregeln und Graphparameter anhand der Entwicklungsfälle anpassen.
 Vor der Testausführung werden diese Einstellungen eingefroren. Die Pipeline
 darf Testdokumente automatisch verarbeiten; Testreferenzen sind keine Eingaben
@@ -91,9 +99,9 @@ die Reservierung macht die Testfälle nicht rückwirkend unangesehen.
 
 Die Trennung betrifft die Verwendung der Fragen zur Entwicklung und Bewertung.
 Sie erzeugt keinen pro Frage zugeschnittenen Suchbestand. Innerhalb eines
-Vergleichs durchsuchen V1, V2 und V3 denselben festgelegten Korpus. Die 46
-Redwood-Testfragen verteilen sich auf nur zwei unabhängige Geschäftsszenarien;
-Fragen derselben Zeitachse sind keine unabhängigen Vertragswelten.
+Vergleichs durchsuchen V1, V2 und V3 denselben festgelegten Korpus. Die 245
+Redwood-Testfragen verteilen sich auf elf Geschäftsszenarien aus demselben
+Generator; Fragen derselben Zeitachse sind keine unabhängigen Vertragswelten.
 
 Der archivierte V1-Lauf hat bereits alle 500 EnterpriseRAG-Fragen ausgewertet.
 Er bleibt eine dokumentierte Ausgangsmessung; der Bestand wird nicht als
@@ -175,6 +183,14 @@ versionierte Build-Anzahl anzupassen. Neue Eingabe-/Ausgabehashes und
 Auswahllisten sichern; das bisherige Manifest nicht überschreiben.
 Alle Varianten einschliesslich V1 werden auf dem erweiterten gemeinsamen
 Bestand gemessen. Der alte Stand ist keine unmittelbar vergleichbare Baseline.
+
+Umsetzung vom 10.11.2026 (E35): `prepare_search_corpus.py` nimmt
+`--redwood-count 281 --format wipro-e24-v2` an; Auswahl-Domäne und Regeln
+bleiben unverändert. Ein lokaler Probebau ergab 50'281 Dokumente mit denselben
+EnterpriseRAG-Zahlen je Quelle wie das archivierte E24-Manifest und vollständiger
+Referenzabdeckung. Der verbindliche Bestand wird auf dem Server erzeugt und sein
+Manifest als `docs/manifeste/search-corpus-e24-v2.json` abgelegt
+(Anleitung: [Zusatzdatensatz](erweiterung.md)).
 
 ### CUAD als externer Extraktionstest (E25)
 
@@ -292,7 +308,11 @@ nicht als zusätzliche exklusive Fakten an das V3-Antwortmodell übergeben.
 
 Für TF1 erhalten GLiNER und SLM dieselben Dokumente, Zieldefinitionen und
 Beleganforderungen. Notwendige Unterschiede in Eingabeformaten werden
-dokumentiert; Nachverarbeitung und deren Aufwand gehören zur jeweiligen Methode.
+dokumentiert. Beide Verfahren laufen durch denselben Prozessor
+`extract_document` (gleiche Fenster, Belegprüfung und Feldregeln); das SLM wird
+dafür über dieselbe Extraktor-Schnittstelle angebunden. Modellspezifische
+Nachverarbeitung, etwa das Rückführen generierter Werte auf Textstellen, gehört
+zur jeweiligen Methode und wird mit ihrem Aufwand ausgewiesen (E36).
 
 - Gemäss E17 erhalten alle Varianten die ursprüngliche natürlichsprachliche
   Frage und dieselbe verfügbare Referenzdatumsinformation. Nur V3 interpretiert
@@ -389,6 +409,31 @@ Eigene Annotationen, Redwood und CUAD bleiben getrennte Ergebnisblöcke.
 Relationen werden nur dort quantitativ bewertet, wo passende geprüfte
 Referenzen vorhanden sind. Die konkreten Normalisierungs- und Zuordnungsregeln
 werden vor der Testausführung festgehalten.
+
+**Bewertete Stufen (E36, 10.11.2026).** Die Pipeline unterscheidet nach der
+Belegprüfung die Status `confirmed`, `candidate` und `rejected`. Beide Verfahren
+werden auf zwei Stufen mit denselben Gold-Referenzen bewertet:
+
+| Stufe | Bewertete Vorhersagen | Beantwortet |
+|---|---|---|
+| A: Modell (Hauptmass TF1) | alle Funde mit gültigem Textbeleg, vor den Feldregeln | Wie gut extrahiert das Modell selbst? |
+| B: Pipeline | Funde nach `field-context-v1` ohne `rejected` (also `confirmed` und `candidate`); zusätzlich Precision und Anzahl nur der `confirmed`-Werte | Was erreicht V3 als Kandidat bzw. als bestätigtes Attribut? |
+
+Stufe A ist das Hauptmass, weil TF1 die Verfahren vergleicht und die
+Feldregeln für beide gleich sind. Würde nur nach den Regeln bewertet, könnten
+die Regeln Unterschiede zwischen den Modellen verdecken; in der Vorstudie
+löste eine reine Regelkontrolle die Entwicklungsfälle bereits vollständig.
+Der Unterschied zwischen A und B zeigt den Beitrag der Feldregeln und wird je
+Verfahren berichtet. Funde ohne gültigen Textbeleg zählen auf beiden Stufen als
+falsch positiv; ihre Anzahl wird getrennt ausgewiesen.
+
+Regelversion, Fenster, Labels, Schwellen und SLM-Prompt werden nur auf
+Entwicklungsdokumenten angepasst (Redwood Nimbusforge/Kaldera, CUAD
+development) und vor dem Test eingefroren. Die Feldregeln erkennen unter
+anderem Dokumenttitel wie „Order Form“ oder „Renewal Order“, die im
+Redwood-Generator vorkommen; auf Redwood ist Stufe B deshalb tendenziell
+günstiger als auf echten Texten. CUAD und die eigenen EnterpriseRAG-Annotationen
+zeigen, wie weit die Regeln übertragbar sind.
 
 ### Latenz und technische Zuverlässigkeit
 
