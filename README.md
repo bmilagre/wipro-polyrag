@@ -19,6 +19,7 @@ Für V3 sind GLiNER v2.5 beziehungsweise GLiNER2 für Entitäten/Dokumentattribu
 - [Benchmark herunterladen und importieren](docs/benchmark.md)
 - [Architektur und Entscheidungen](docs/entscheidungen.md)
 - [Retrievalvarianten](docs/baseline.md) und [Evaluation](docs/evaluation.md)
+- [Zusatzdatensatz importieren und auswerten](docs/erweiterung.md)
 - [Projektkontext und Quellen](docs/projekt.md)
 
 ## Installation

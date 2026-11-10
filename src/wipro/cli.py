@@ -71,10 +71,14 @@ def main():
                         help="Maximum chunks per Ollama request across documents (default: 32)")
     ingest.add_argument("--document-batch-size", type=int, default=DEFAULT_DOCUMENT_BATCH_SIZE,
                         help="Maximum documents prepared together (default: 64; 1 uses per-document batching)")
+    ingest.add_argument("--extend", action="store_true",
+                        help="Add a further corpus file to a finished import (e.g. a test-set extension)")
     ingest.add_argument("--no-progress", action="store_true",
                         help="Disable terminal progress on stderr (JSON summary is unchanged)")
     bm25 = sub.add_parser("init-bm25", help="V2: build the BM25 index after a finished import")
     bm25.add_argument("--ddl", type=Path, default=Path("database/bm25.sql"))
+    bm25.add_argument("--repin", action="store_true",
+                      help="After `ingest --extend`: pin the existing index to the extended corpus")
     variant_help = "v1: exact vector (default); v2: vector + BM25 with RRF; bm25: lexical control only"
     search = sub.add_parser("search", help="Return five chunks, no filters or reranker")
     search.add_argument("query")
@@ -130,7 +134,7 @@ def main():
                 raise ValueError("Corpus contains no documents.")
             if file_hash(args.corpus, progress=progress.message) != corpus_hash:
                 raise ValueError("Corpus changed during validation.")
-            store.begin_corpus(manifest, corpus_hash)
+            store.begin_corpus(manifest, corpus_hash, extend=args.extend)
             counts = {"inserted": 0, "unchanged": 0}
             progress.start(document_count)
             stats = IngestStats()
@@ -153,15 +157,18 @@ def main():
                 raise ValueError("Corpus changed during import; retrieval remains disabled.")
             store.finish_corpus()
             progress.message("Import abgeschlossen. Retrieval ist freigegeben.")
-            emit({**counts, "corpus_sha256": corpus_hash, "ready": True,
+            emit({**counts, "corpus_sha256": corpus_hash, "extension": args.extend, "ready": True,
                   "embedding_batch_size": args.batch_size,
                   "document_batch_size": args.document_batch_size,
                   "ingestion_stats": timings,
                   "embedding_token_diagnostics": getattr(embedder, "token_diagnostics", {})})
         elif args.command == "init-bm25":
-            print("V2: BM25-Index wird aufgebaut; beim Vollkorpus kann das laenger dauern ...",
-                  file=sys.stderr)
-            emit({"initialized": True, **store.initialize_bm25(args.ddl, manifest)})
+            if args.repin:
+                emit({"repinned": True, **store.repin_bm25(manifest)})
+            else:
+                print("V2: BM25-Index wird aufgebaut; beim Vollkorpus kann das laenger dauern ...",
+                      file=sys.stderr)
+                emit({"initialized": True, **store.initialize_bm25(args.ddl, manifest)})
         elif args.command == "search":
             started = time.perf_counter()
             hits, extra = retrieve(args.variant, args.query, store, embedder, manifest)
@@ -169,7 +176,8 @@ def main():
                   "elapsed_seconds": time.perf_counter() - started,
                   "config_id": digest(manifest), **extra})
         elif args.command == "evaluate":
-            rows = [json.loads(line) for line in args.questions.read_text().splitlines() if line.strip()]
+            rows = [json.loads(line) for line in args.questions.read_text(encoding="utf-8").splitlines()
+                    if line.strip()]
             if not rows:
                 raise ValueError("No evaluation questions.")
             ids = set()

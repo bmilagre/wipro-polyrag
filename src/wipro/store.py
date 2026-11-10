@@ -71,6 +71,17 @@ def schema_sql(path: Path, dimension: int) -> str:
     return source
 
 
+def corpus_state(row: dict) -> str:
+    """Identity of the imported corpus: the base file hash, plus completed extensions if any.
+
+    Without extensions this equals the base hash, so existing BM25 manifests stay valid.
+    """
+    extensions = [e["sha256"] for e in (row.get("corpus_extensions") or []) if e.get("status") == "complete"]
+    if not extensions:
+        return row["corpus_sha256"]
+    return digest({"base": row["corpus_sha256"], "extensions": extensions})
+
+
 class Store:
     def __init__(self, dsn: str):
         self.conn = psycopg.connect(dsn, autocommit=True, row_factory=dict_row)
@@ -111,18 +122,45 @@ class Store:
             )
         return row
 
-    def begin_corpus(self, manifest: dict, corpus_hash: str):
+    def begin_corpus(self, manifest: dict, corpus_hash: str, *, extend: bool = False):
+        """Pin the base corpus, or with ``extend`` register an additional corpus file.
+
+        An extension adds documents to a finished import; stored documents stay unchanged.
+        Its file hash is recorded in ``corpus_extensions`` and becomes part of the corpus state.
+        """
         with self.conn.transaction():
             row = self.conn.execute("SELECT * FROM v1_manifest FOR UPDATE").fetchone()
             if row["config_id"] != digest(manifest):
                 raise ValueError("Configuration mismatch.")
-            if row["corpus_sha256"] not in (None, corpus_hash):
-                raise ValueError("This database is pinned to a different corpus snapshot.")
-            self.conn.execute(
-                "UPDATE v1_manifest SET corpus_sha256=%s, corpus_ready=false", (corpus_hash,))
+            if not extend:
+                if row["corpus_sha256"] not in (None, corpus_hash):
+                    raise ValueError("This database is pinned to a different corpus snapshot.")
+                self.conn.execute(
+                    "UPDATE v1_manifest SET corpus_sha256=%s, corpus_ready=false", (corpus_hash,))
+                return
+            if row["corpus_sha256"] is None or not row["corpus_ready"]:
+                raise ValueError("A corpus extension requires a finished base import.")
+            if corpus_hash == row["corpus_sha256"]:
+                raise ValueError("This file is the base corpus; import it without --extend.")
+            self.conn.execute("ALTER TABLE v1_manifest ADD COLUMN IF NOT EXISTS "
+                              "corpus_extensions jsonb NOT NULL DEFAULT '[]'::jsonb")
+            extensions = self.conn.execute(
+                "SELECT corpus_extensions FROM v1_manifest").fetchone()["corpus_extensions"]
+            if not any(e["sha256"] == corpus_hash for e in extensions):
+                extensions.append({"sha256": corpus_hash, "status": "importing"})
+            else:
+                extensions = [{**e, "status": "importing"} if e["sha256"] == corpus_hash else e
+                              for e in extensions]
+            self.conn.execute("UPDATE v1_manifest SET corpus_extensions=%s, corpus_ready=false",
+                              (Jsonb(extensions),))
 
     def finish_corpus(self):
-        self.conn.execute("UPDATE v1_manifest SET corpus_ready=true")
+        with self.conn.transaction():
+            row = self.conn.execute("SELECT * FROM v1_manifest FOR UPDATE").fetchone()
+            if row.get("corpus_extensions") is not None:
+                done = [{**e, "status": "complete"} for e in row["corpus_extensions"]]
+                self.conn.execute("UPDATE v1_manifest SET corpus_extensions=%s", (Jsonb(done),))
+            self.conn.execute("UPDATE v1_manifest SET corpus_ready=true")
 
     @staticmethod
     def _check_existing(doc, chunks, old, chunk_ids):
@@ -333,9 +371,32 @@ class Store:
             self.conn.execute(
                 "INSERT INTO v2_bm25_manifest(config_id,config,corpus_sha256,build_seconds) "
                 "VALUES (%s,%s,%s,%s)",
-                (digest(bm25), Jsonb(bm25), row["corpus_sha256"], build_seconds))
-        return {**bm25, "config_id": digest(bm25), "corpus_sha256": row["corpus_sha256"],
+                (digest(bm25), Jsonb(bm25), corpus_state(row), build_seconds))
+        return {**bm25, "config_id": digest(bm25), "corpus_sha256": corpus_state(row),
                 "build_seconds": build_seconds}
+
+    def repin_bm25(self, manifest: dict) -> dict:
+        """Re-pin the BM25 manifest after a corpus extension.
+
+        pg_search maintains the index on INSERT, so the extension's chunks are already
+        indexed. Only the pinned corpus state is updated; index definition and extension
+        version must be unchanged.
+        """
+        row = self._verify_ready(manifest)
+        with self.conn.transaction():
+            self.conn.execute("SELECT 1 FROM v1_manifest FOR UPDATE")
+            if not self.conn.execute("SELECT to_regclass('v2_bm25_manifest') AS t").fetchone()["t"]:
+                raise ValueError("BM25 index is not initialized. Run `wipro init-bm25` first.")
+            pinned = self.conn.execute("SELECT * FROM v2_bm25_manifest WHERE singleton FOR UPDATE").fetchone()
+            state = self._bm25_state()
+            config = pinned["config"]
+            if (not state["valid"] or state["extension_version"] != config["extension_version"]
+                    or state["index_definition"] != config["index_definition"]
+                    or pinned["config_id"] != digest(config)):
+                raise ValueError("BM25 index differs from its pinned configuration; rebuild it.")
+            self.conn.execute("UPDATE v2_bm25_manifest SET corpus_sha256=%s", (corpus_state(row),))
+        return {**config, "config_id": pinned["config_id"], "previous_corpus_sha256": pinned["corpus_sha256"],
+                "corpus_sha256": corpus_state(row)}
 
     def verify_bm25(self, manifest: dict) -> dict:
         row = self._verify_ready(manifest)
@@ -344,7 +405,9 @@ class Store:
         pinned = self.conn.execute("SELECT * FROM v2_bm25_manifest WHERE singleton").fetchone()
         state = self._bm25_state()
         config = pinned["config"]
-        if (pinned["corpus_sha256"] != row["corpus_sha256"] or not state["valid"]
+        if pinned["corpus_sha256"] != corpus_state(row) and state["valid"]:
+            raise ValueError("BM25 manifest predates a corpus extension. Run `wipro init-bm25 --repin`.")
+        if (pinned["corpus_sha256"] != corpus_state(row) or not state["valid"]
                 or state["extension_version"] != config["extension_version"]
                 or state["index_definition"] != config["index_definition"]
                 or pinned["config_id"] != digest(config)):

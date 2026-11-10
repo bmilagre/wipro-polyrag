@@ -1,0 +1,11 @@
+question_type,questions,eligible,recall_at_5,mrr_at_5,zero_recall
+basic,175,175,0.6571428571428571,0.5413333333333333,60
+completeness,20,20,0.2986111111111111,0.6,5
+conflicting_info,20,20,0.75,0.825,3
+constrained,30,30,0.7666666666666667,0.8216666666666667,2
+high_level,10,0,,,0
+info_not_found,20,0,,,0
+intra_document_reasoning,40,40,0.9,0.7279166666666667,4
+miscellaneous,20,20,0.9,0.8125,2
+project_related,40,40,0.3836805555555555,0.79125,3
+semantic,125,125,0.36,0.2576,80

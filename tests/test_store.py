@@ -421,3 +421,28 @@ def test_hybrid_rrf_combines_vector_and_lexical_rankings(bm25_store):
     hits,details = s.search_hybrid([1,0,0],"the of and",manifest)
     assert details["candidates"]["bm25"] == []
     assert [h["doc_id"] for h in hits] == ["vec","mid","lex"]
+
+
+@pytest.mark.integration
+def test_corpus_extension_adds_documents_and_keeps_base(store):
+    s, manifest = store
+    s.ingest(Document("base", "Original"), manifest, FakeEmbedder())
+    with pytest.raises(ValueError, match="finished base import"):
+        s.begin_corpus(manifest, "extension", extend=True)
+    s.finish_corpus()
+    with pytest.raises(ValueError, match="base corpus"):
+        s.begin_corpus(manifest, "test-corpus", extend=True)
+    s.begin_corpus(manifest, "extension", extend=True)
+    with pytest.raises(ValueError, match="incomplete"):
+        s.search([1, 0, 0], manifest)
+    assert s.ingest(Document("wipro_new", "Added"), manifest, FakeEmbedder()) == "inserted"
+    with pytest.raises(ValueError):
+        s.ingest(Document("base", "Changed"), manifest, FakeEmbedder())
+    s.finish_corpus()
+    row = s.conn.execute("SELECT * FROM v1_manifest").fetchone()
+    assert row["corpus_sha256"] == "test-corpus"
+    assert row["corpus_extensions"] == [{"sha256": "extension", "status": "complete"}]
+    assert {h["doc_id"] for h in s.search([1, 0, 0], manifest)} == {"base", "wipro_new"}
+    s.begin_corpus(manifest, "extension", extend=True)  # retry of the same extension is allowed
+    s.finish_corpus()
+    assert len(s.conn.execute("SELECT corpus_extensions FROM v1_manifest").fetchone()["corpus_extensions"]) == 1
