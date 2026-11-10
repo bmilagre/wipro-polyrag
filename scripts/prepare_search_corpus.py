@@ -62,7 +62,9 @@ def pipeline_document(row):
     return result
 
 
-def build(enterprise, redwood, annotations, output, count=50000):
+def build(enterprise, redwood, annotations, output, count=50000, redwood_count=75, corpus_format='wipro-e24-v1'):
+    """E24 corpus. E32: later versions keep the same enterprise selection (same SELECTION_DOMAIN and
+    count) and only exchange the Redwood build; `redwood_count` and `corpus_format` name that version."""
     if output.exists():
         raise ValueError(f'Output already exists; choose a new directory: {output}')
     inputs = {}
@@ -96,8 +98,8 @@ def build(enterprise, redwood, annotations, output, count=50000):
     redwood_ids = {d['doc_id'] for d in redwood_rows}
     if len(redwood_ids) != len(redwood_rows) or redwood_ids & ids:
         raise ValueError('Duplicate or overlapping Redwood IDs.')
-    if len(redwood_rows) != 75:
-        raise ValueError('E24 requires exactly 75 Redwood documents.')
+    if len(redwood_rows) != redwood_count:
+        raise ValueError(f'{corpus_format} expects {redwood_count} Redwood documents, found {len(redwood_rows)}.')
     redwood_refs = {i for q in rows(redwood / 'questions.jsonl') for i in q['relevant_doc_ids']}
     if not redwood_refs <= redwood_ids:
         raise ValueError('Missing Redwood references.')
@@ -122,7 +124,7 @@ def build(enterprise, redwood, annotations, output, count=50000):
         }
         write_json(stage / 'selection.json', selection)
         manifest = {
-            'format': 'wipro-e24-v1', 'selection': {
+            'format': corpus_format, 'selection': {
                 'method': 'mandatory-union-plus-lowest-sha256',
                 'hash_input': 'UTF-8(wipro-e24-v1) + NUL + UTF-8(doc_id)',
                 'tie_breaker': 'doc_id lexicographic', 'output_order': 'source order, enterprise then redwood',
@@ -152,8 +154,13 @@ def main():
     parser.add_argument('--redwood', type=Path, required=True)
     parser.add_argument('--annotations', type=Path, default=Path('annotations/testkatalog'))
     parser.add_argument('--output', type=Path, default=Path('data/search-corpus-e24'))
+    parser.add_argument('--redwood-count', type=int, default=75,
+                        help='expected number of Redwood documents (E24: 75; Redwood 0.4.0: 281)')
+    parser.add_argument('--format', dest='corpus_format', default='wipro-e24-v1',
+                        help='format name in the manifest (E24: wipro-e24-v1; with Redwood 0.4.0: wipro-e24-v2)')
     args = parser.parse_args()
-    manifest = build(args.enterprise, args.redwood, args.annotations, args.output)
+    manifest = build(args.enterprise, args.redwood, args.annotations, args.output,
+                     redwood_count=args.redwood_count, corpus_format=args.corpus_format)
     print(json.dumps({'output': str(args.output), 'counts': manifest['counts'], 'coverage': manifest['coverage'],
                       'output_sha256': manifest['output_sha256']}, indent=2))
 

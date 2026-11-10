@@ -53,7 +53,7 @@ def test_ingest_progress_keeps_stdout_json_and_never_claims_failed_import_ready(
         def close(self): calls.append("embedder closed")
     class Store:
         def __init__(self,dsn): pass
-        def begin_corpus(self,manifest,corpus_hash): calls.append("begin")
+        def begin_corpus(self,manifest,corpus_hash,extend=False): calls.append("begin")
         def ingest(self,doc,manifest,embedder,*,batch_size,progress):
             progress("Embedding Batch 1/1")
             if fail:
