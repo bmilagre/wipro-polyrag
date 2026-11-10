@@ -186,8 +186,9 @@ die eigenen neun Kernfeldannotationen noch den V1-/V3-Vergleich.
 
 Die offizielle [CUAD-Projektseite](https://www.atticusprojectai.org/cuad/)
 beschreibt 510 Verträge mit über 13'000 Annotationen in 41 Kategorien, erstellt
-unter juristischer Betreuung. Im Dataset-Repo liegen bisher nur Verweis und
-vorläufige Feldzuordnung; es wurde noch kein CUAD-Test ausgeführt.
+unter juristischer Betreuung. Das Dataset-Repo enthält das Umwandlungsskript
+`datasets/cuad/scripts/prepare.py` (Revision und SHA-256 fest, siehe dortige README);
+es wurde noch kein CUAD-Test ausgeführt.
 
 | Vorgesehene Kategorie | Bewertungsgegenstand und Abgrenzung |
 |---|---|
@@ -202,11 +203,22 @@ deren Zieldefinition und Referenzdarstellung mit der jeweiligen Extraktionsaufga
 vereinbar sind. Aus den CUAD-Ergebnissen werden keine Aussagen zur vollständigen
 Abdeckung aller neun Kernfelder oder zur Graphqualität abgeleitet.
 
-Noch festzulegen sind konkrete Vertrags-IDs und Auswahlregel, Datenrevision und
-Dateihashes, Entwicklungs-/Testverwendung sowie die geprüfte Feldzuordnung und
-Bewertungsregeln für Textspannen und normalisierte Angaben. Die CUAD-Referenzen
-dienen der Bewertung, nicht als Pipeline-Eingaben. Ergebnisse auf CUAD, eigenen
-EnterpriseRAG-Annotationen und synthetischem Redwood werden getrennt berichtet.
+Festgelegt am 10.11.2026 (E34):
+
+| Punkt | Festlegung |
+|---|---|
+| Auswahl | 60 Verträge mit den kleinsten SHA-256-Werten von `UTF-8("wipro-cuad-e25-v1") + NUL + UTF-8(Titel)`; die ersten 10 Entwicklung, die nächsten 50 Test. IDs im Manifest |
+| Felder | Parties → `organization_name`, Effective Date → `effective_date`, Expiration Date → `expiration_date`; Document Name und Agreement Date entfallen |
+| Bewertung | nur Textstellen, keine manuelle Normalisierung. Treffer: mindestens 50 % der Zeichen der Vorhersage liegen in einer Goldspanne desselben Feldes. Für `organization_name` zusätzlich Namensvergleich (NFKC, Leerzeichen, Kleinschreibung), Recall je verschiedenem Namen; reine Rollenwörter zählen nicht als verpasst |
+
+Auf CUAD wird damit die Lokalisierung in echten Vertragstexten gemessen, nicht
+die Normalisierung. Der in Abschnitt [Metriken](#metriken) beschriebene
+Wertvergleich gilt für Redwood und die eigenen Annotationen; für CUAD ist er
+nur bei `organization_name` möglich. Die Rollenwortliste wird auf den
+Entwicklungsverträgen festgelegt und vor dem Test eingefroren. Die
+CUAD-Referenzen dienen der Bewertung, nicht als Pipeline-Eingaben. Ergebnisse auf
+CUAD, eigenen EnterpriseRAG-Annotationen und synthetischem Redwood werden getrennt
+berichtet.
 
 ### Vorhandene Referenzen (Stand 08.11.2026)
 
