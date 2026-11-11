@@ -61,9 +61,16 @@ EnterpriseRAG-Dokumente sind in `wipro` mit derselben `config_id` bereits eingeb
 
 ```sh
 DATABASE_URL=...wipro_v3 uv run python scripts/reuse_embeddings.py \
-  data/search-corpus-e24-v2/corpus.jsonl --source-dsn postgresql://wipro:<passwort>@127.0.0.1:55432/wipro
+  data/search-corpus-e24-v2/corpus.jsonl --source-dsn postgresql://wipro:<passwort>@127.0.0.1:55432/wipro \
+  --allow-ollama-version
 DATABASE_URL=...wipro_v3 uv run wipro ingest data/search-corpus-e24-v2/corpus.jsonl
 ```
+
+`wipro` wurde mit Ollama 0.40.7 eingebettet, der Server läuft mit 0.40.13; alle übrigen
+Manifestfelder einschliesslich Modell-Digest sind gleich. Am 11.11.2026 hatten 2'443 Chunks, die
+auf dem Server neu eingebettet wurden, gegenüber denselben Chunks in `wipro` einen Kosinus von
+mindestens 0.999956 (Median 0.999993). Kopierte Chunks behalten ihre ursprüngliche
+`embedding_config_id`; der gemischte Bestand wird im Bericht offengelegt.
 
 Das Skript kopiert nur Dokumente mit gleichem Texthash und gleicher Embedding-Konfiguration; die
 Dokumentzeilen kommen aus der Korpusdatei. Der anschliessende reguläre Import prüft jedes kopierte

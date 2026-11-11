@@ -14,8 +14,11 @@ recomputed chunk IDs; see `_check_existing` in store.py), embeds only the missin
 (the Redwood documents) and marks the corpus as ready.
 
 Rules:
-- Both databases must have the same `config_id` in v1_manifest (same model, tokenizer,
-  prefixes and chunking); otherwise nothing is copied.
+- Both v1_manifests must be identical (same model digest, tokenizer, prefixes and chunking);
+  otherwise nothing is copied. With --allow-ollama-version a difference in `ollama_version`
+  alone is accepted. Copied chunks keep the source `embedding_config_id`. On 2026-11-11, 2'443
+  chunks embedded on the server with Ollama 0.40.13 had cosine >= 0.999956 to the same chunks
+  in `wipro` (Ollama 0.40.7).
 - Document rows are written from the corpus file, not from the source database, because the
   E24 export keeps only `source_type` and technical provenance in `source_metadata`.
 - A document is copied only if its text hash in the source equals the corpus text and all of
@@ -51,6 +54,9 @@ def main():
     parser.add_argument('corpus', type=Path)
     parser.add_argument('--source-dsn', required=True, help='finished database with the same configuration')
     parser.add_argument('--batch', type=int, default=500, help='documents per transaction')
+    parser.add_argument('--allow-ollama-version', action='store_true',
+                        help='accept manifests that differ only in ollama_version (same model digest); '
+                             'check the embeddings of an overlapping sample first')
     args = parser.parse_args()
     target_dsn = os.environ.get('DATABASE_URL')
     if not target_dsn:
@@ -59,15 +65,24 @@ def main():
     docs = list(read_jsonl(args.corpus))
     with psycopg.connect(args.source_dsn, row_factory=dict_row) as src, \
             psycopg.connect(target_dsn, row_factory=dict_row) as dst:
-        src_conf = src.execute('SELECT config_id FROM v1_manifest').fetchone()
-        dst_conf = dst.execute('SELECT config_id FROM v1_manifest').fetchone()
-        if not src_conf or not dst_conf or src_conf['config_id'] != dst_conf['config_id']:
-            raise SystemExit(f'config_id differs or is missing: source {src_conf}, target {dst_conf}')
-        config_id = dst_conf['config_id']
+        src_conf = src.execute('SELECT config_id, manifest FROM v1_manifest').fetchone()
+        dst_conf = dst.execute('SELECT config_id, manifest FROM v1_manifest').fetchone()
+        if not src_conf or not dst_conf:
+            raise SystemExit('v1_manifest missing in source or target')
+        differing = sorted(k for k in set(src_conf['manifest']) | set(dst_conf['manifest'])
+                           if src_conf['manifest'].get(k) != dst_conf['manifest'].get(k))
+        if differing and not (args.allow_ollama_version and differing == ['ollama_version']):
+            raise SystemExit(f'manifests differ in {differing}; source config_id {src_conf["config_id"]}, '
+                             f'target {dst_conf["config_id"]}' +
+                             (' (only ollama_version: see --allow-ollama-version)' if differing == ['ollama_version'] else ''))
+        # Copied chunks keep the source embedding_config_id, so their provenance stays visible.
+        config_id = src_conf['config_id']
         present = {r['doc_id'] for r in dst.execute('SELECT doc_id FROM documents').fetchall()}
         todo = [d for d in docs if d.doc_id not in present]
         print(json.dumps({'corpus_documents': len(docs), 'already_in_target': len(docs) - len(todo),
-                          'config_id': config_id}))
+                          'source_config_id': config_id, 'target_config_id': dst_conf['config_id'],
+                          'manifest_differences': {k: [src_conf['manifest'].get(k), dst_conf['manifest'].get(k)]
+                                                   for k in differing}}))
 
         copied = copied_chunks = 0
         not_in_source, text_differs, other_config = [], [], []
