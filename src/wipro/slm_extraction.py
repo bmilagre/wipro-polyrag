@@ -84,8 +84,9 @@ def user_prompt(excerpt: str, labels: dict[str, str], label_vocab: list[str]) ->
 class OllamaSlmExtractor:
     def __init__(self, url: str, model: str, *, label_vocab: list[str], seed: int = 0,
                  num_ctx: int = 4096, num_predict: int = 512, timeout: float = 600,
-                 client: httpx.Client | None = None):
+                 think: bool | None = None, client: httpx.Client | None = None):
         self.model = model
+        self.think = think                 # None: do not send; False disables a thinking mode
         self.label_vocab = sorted(set(label_vocab))
         self.options = {'temperature': 0, 'seed': seed, 'num_ctx': num_ctx, 'num_predict': num_predict}
         self.client = client or httpx.Client(base_url=url, timeout=timeout, trust_env=False)
@@ -100,6 +101,8 @@ class OllamaSlmExtractor:
                 'format': response_schema(list(labels), self.label_vocab),
                 'messages': [{'role': 'system', 'content': SYSTEM_PROMPT},
                              {'role': 'user', 'content': user_prompt(excerpt, labels, self.label_vocab)}]}
+        if self.think is not None:
+            body['think'] = self.think
         response = self.client.post('/api/chat', json=body)
         response.raise_for_status()
         data = response.json()

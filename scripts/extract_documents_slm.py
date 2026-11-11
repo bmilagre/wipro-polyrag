@@ -37,6 +37,7 @@ def main():
     parser.add_argument('--seed', type=int, default=0)
     parser.add_argument('--num-ctx', type=int, default=4096)
     parser.add_argument('--num-predict', type=int, default=512)
+    parser.add_argument('--no-think', action='store_true', help='disable a thinking mode (e.g. Gemma 4)')
     args = parser.parse_args()
     if args.output.exists():
         parser.error('Output exists; choose a new path.')
@@ -69,7 +70,8 @@ def main():
     if args.model not in tags:
         parser.error(f'Model {args.model} not available in Ollama; run: ollama pull {args.model}')
     extractor = OllamaSlmExtractor(args.ollama_url, args.model, label_vocab=vocab, seed=args.seed,
-                                   num_ctx=args.num_ctx, num_predict=args.num_predict, client=client)
+                                   num_ctx=args.num_ctx, num_predict=args.num_predict,
+                                   think=False if args.no_think else None, client=client)
     results, raw = [], []
     started_all = time.perf_counter()
     for i, document in enumerate(documents, 1):
@@ -92,7 +94,7 @@ def main():
     manifest = {
         'method': 'slm', 'model': args.model, 'model_digest': tags[args.model].get('digest'),
         'ollama_version': client.get('/api/version').json().get('version'),
-        'options': extractor.options, 'word_window': 384, 'word_overlap': 64,
+        'options': extractor.options, 'think': extractor.think, 'word_window': 384, 'word_overlap': 64,
         'system_prompt_sha256': sha256(SYSTEM_PROMPT.encode()).hexdigest(),
         'document_type_labels': extractor.label_vocab, 'validation_rules': RULE_VERSION,
         'processor_sha256': {n: sha256((root / n).read_bytes()).hexdigest()
