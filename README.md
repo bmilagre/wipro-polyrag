@@ -82,3 +82,8 @@ uv run python scripts/run_evaluation.py data/enterpriserag-full/questions.jsonl 
 
 [Durchführung, Resultate und Berichtseinordnung](docs/v1-baseline.md), einschliesslich
 Fragetyp-Auswertung, Datenabgleich und dokumentierten Einschränkungen.
+
+## Baselines auf dem gemeinsamen Suchkorpus
+
+[V1, V2 und BM25 auf E24-v2](docs/baseline-e24-v2.md) (11.11.2026): Originalbenchmark,
+Redwood 0.4.0 und Testkatalog pro Klasse, getrennt nach Entwicklung und Test.
