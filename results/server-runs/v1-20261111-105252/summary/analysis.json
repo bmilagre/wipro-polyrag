@@ -1,0 +1,27 @@
+{
+  "questions": 296,
+  "eligible_questions": 296,
+  "recall_at_5": 0.7014141641898994,
+  "mrr_at_5": 0.7185810810810811,
+  "latency_seconds": {
+    "median": 0.6615124351810664,
+    "p95_linear": 0.7292840535519645,
+    "mean": 0.659799316476376,
+    "min": 0.5294974450953305,
+    "max": 0.8118282780051231,
+    "sum": 195.30059767700732
+  },
+  "questions_with_duplicate_document_hits": 1,
+  "unique_documents_per_query": {
+    "4": 1,
+    "5": 295
+  },
+  "gold_sets_larger_than_five": 50,
+  "config_ids": [
+    "91d237702cfa7a57bf6a3e757ae90d453877f2e7aaae10776307a2623f7115ac"
+  ],
+  "input_sha256": {
+    "retrieval.jsonl": "710f8e36a1d9985d3e29dfdfb432eb69e472a8ad132fa59587dc3b22c6c240d5",
+    "questions.jsonl": "8c8431a737f1d4c918829d9445af736264e5f5a1a53be4fc6a456ea927120a3f"
+  }
+}

@@ -42,6 +42,8 @@ def extract_document(document, extractor, *, threshold=0.5):
             if key is not None:
                 seen.add(key)
             candidates.append({
+                # classification label (document_type), if the extractor provides one
+                **({'label': value['label']} if isinstance(value.get('label'), str) else {}),
                 'field': field, 'raw_value': text, 'normalized_value': None,
                 'evidence': {'text': text, 'start': start, 'end': end},
                 'score': score if valid_score else None,

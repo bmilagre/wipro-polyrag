@@ -1,0 +1,4944 @@
+{
+  "per_query": [
+    {
+      "query_id": "Z1-COL-FJH-01",
+      "case": "Z1-COL-FJH-01",
+      "klasse": "Z1",
+      "split": "test",
+      "recall": 1.0,
+      "zeitlich": 2,
+      "fachlich": 0,
+      "stale_share": 0.4,
+      "zeitlich_doc_ids": [
+        "wipro_428868489d775ece9d21c481aaa7947a",
+        "wipro_e2d708b6d7b15212b717415f046e9b7e"
+      ],
+      "fachlich_doc_ids": [],
+      "missing_muss": []
+    },
+    {
+      "query_id": "Z1-COL-FJH-02",
+      "case": "Z1-COL-FJH-02",
+      "klasse": "Z1",
+      "split": "test",
+      "recall": 1.0,
+      "zeitlich": 1,
+      "fachlich": 0,
+      "stale_share": 0.2,
+      "zeitlich_doc_ids": [
+        "wipro_428868489d775ece9d21c481aaa7947a"
+      ],
+      "fachlich_doc_ids": [],
+      "missing_muss": []
+    },
+    {
+      "query_id": "Z2-COL-FJH-01",
+      "case": "Z2-COL-FJH-01",
+      "klasse": "Z2",
+      "split": "test",
+      "recall": 1.0,
+      "zeitlich": 2,
+      "fachlich": 0,
+      "stale_share": 0.4,
+      "zeitlich_doc_ids": [
+        "wipro_428868489d775ece9d21c481aaa7947a",
+        "wipro_e2d708b6d7b15212b717415f046e9b7e"
+      ],
+      "fachlich_doc_ids": [],
+      "missing_muss": []
+    },
+    {
+      "query_id": "Z2-COL-FJH-02",
+      "case": "Z2-COL-FJH-02",
+      "klasse": "Z2",
+      "split": "test",
+      "recall": 1.0,
+      "zeitlich": 4,
+      "fachlich": 0,
+      "stale_share": 0.8,
+      "zeitlich_doc_ids": [
+        "wipro_726cd5a13a445a0685ab361701e0aabd",
+        "wipro_c2c2785ab7005bae93f9be01065bb634",
+        "wipro_c5f498ce10585afc9c2d4b470231f622",
+        "wipro_e2d708b6d7b15212b717415f046e9b7e"
+      ],
+      "fachlich_doc_ids": [],
+      "missing_muss": []
+    },
+    {
+      "query_id": "Z2-COL-FJH-03",
+      "case": "Z2-COL-FJH-03",
+      "klasse": "Z2",
+      "split": "test",
+      "recall": 1.0,
+      "zeitlich": 1,
+      "fachlich": 0,
+      "stale_share": 0.2,
+      "zeitlich_doc_ids": [
+        "wipro_428868489d775ece9d21c481aaa7947a"
+      ],
+      "fachlich_doc_ids": [],
+      "missing_muss": []
+    },
+    {
+      "query_id": "Z2-COL-FJH-04",
+      "case": "Z2-COL-FJH-04",
+      "klasse": "Z2",
+      "split": "test",
+      "recall": 1.0,
+      "zeitlich": 3,
+      "fachlich": 0,
+      "stale_share": 0.6,
+      "zeitlich_doc_ids": [
+        "wipro_726cd5a13a445a0685ab361701e0aabd",
+        "wipro_c2c2785ab7005bae93f9be01065bb634",
+        "wipro_c5f498ce10585afc9c2d4b470231f622"
+      ],
+      "fachlich_doc_ids": [],
+      "missing_muss": []
+    },
+    {
+      "query_id": "K-COL-FJH-01",
+      "case": "K-COL-FJH-01",
+      "klasse": "K",
+      "split": "test",
+      "recall": 1.0,
+      "zeitlich": 1,
+      "fachlich": 0,
+      "stale_share": 0.2,
+      "zeitlich_doc_ids": [
+        "wipro_3cb89b9d2696563f807257910faec881"
+      ],
+      "fachlich_doc_ids": [],
+      "missing_muss": []
+    },
+    {
+      "query_id": "K-COL-FJH-02",
+      "case": "K-COL-FJH-02",
+      "klasse": "K",
+      "split": "test",
+      "recall": 1.0,
+      "zeitlich": 0,
+      "fachlich": 0,
+      "stale_share": 0.0,
+      "zeitlich_doc_ids": [],
+      "fachlich_doc_ids": [],
+      "missing_muss": []
+    },
+    {
+      "query_id": "Z2-COL-FJH-05",
+      "case": "Z2-COL-FJH-05",
+      "klasse": "Z2",
+      "split": "test",
+      "recall": 1.0,
+      "zeitlich": 2,
+      "fachlich": 0,
+      "stale_share": 0.4,
+      "zeitlich_doc_ids": [
+        "wipro_428868489d775ece9d21c481aaa7947a",
+        "wipro_e2d708b6d7b15212b717415f046e9b7e"
+      ],
+      "fachlich_doc_ids": [],
+      "missing_muss": []
+    },
+    {
+      "query_id": "Z2-COL-FJH-06",
+      "case": "Z2-COL-FJH-06",
+      "klasse": "Z2",
+      "split": "test",
+      "recall": 1.0,
+      "zeitlich": 1,
+      "fachlich": 0,
+      "stale_share": 0.2,
+      "zeitlich_doc_ids": [
+        "wipro_428868489d775ece9d21c481aaa7947a"
+      ],
+      "fachlich_doc_ids": [],
+      "missing_muss": []
+    },
+    {
+      "query_id": "Z2-COL-FJH-07",
+      "case": "Z2-COL-FJH-07",
+      "klasse": "Z2",
+      "split": "test",
+      "recall": 1.0,
+      "zeitlich": 1,
+      "fachlich": 0,
+      "stale_share": 0.2,
+      "zeitlich_doc_ids": [
+        "wipro_3cb89b9d2696563f807257910faec881"
+      ],
+      "fachlich_doc_ids": [],
+      "missing_muss": []
+    },
+    {
+      "query_id": "Z2-COL-FJH-08",
+      "case": "Z2-COL-FJH-08",
+      "klasse": "Z2",
+      "split": "test",
+      "recall": 1.0,
+      "zeitlich": 4,
+      "fachlich": 0,
+      "stale_share": 0.8,
+      "zeitlich_doc_ids": [
+        "wipro_726cd5a13a445a0685ab361701e0aabd",
+        "wipro_c2c2785ab7005bae93f9be01065bb634",
+        "wipro_c5f498ce10585afc9c2d4b470231f622",
+        "wipro_e2d708b6d7b15212b717415f046e9b7e"
+      ],
+      "fachlich_doc_ids": [],
+      "missing_muss": []
+    },
+    {
+      "query_id": "Z2-COL-FJH-09",
+      "case": "Z2-COL-FJH-09",
+      "klasse": "Z2",
+      "split": "test",
+      "recall": 1.0,
+      "zeitlich": 3,
+      "fachlich": 0,
+      "stale_share": 0.6,
+      "zeitlich_doc_ids": [
+        "wipro_726cd5a13a445a0685ab361701e0aabd",
+        "wipro_c2c2785ab7005bae93f9be01065bb634",
+        "wipro_c5f498ce10585afc9c2d4b470231f622"
+      ],
+      "fachlich_doc_ids": [],
+      "missing_muss": []
+    },
+    {
+      "query_id": "Z3-COL-FJH-01",
+      "case": "Z3-COL-FJH-01",
+      "klasse": "Z3",
+      "split": "test",
+      "recall": 1.0,
+      "zeitlich": 2,
+      "fachlich": 0,
+      "stale_share": 0.4,
+      "zeitlich_doc_ids": [
+        "wipro_428868489d775ece9d21c481aaa7947a",
+        "wipro_e2d708b6d7b15212b717415f046e9b7e"
+      ],
+      "fachlich_doc_ids": [],
+      "missing_muss": []
+    },
+    {
+      "query_id": "Z3-COL-FJH-02",
+      "case": "Z3-COL-FJH-02",
+      "klasse": "Z3",
+      "split": "test",
+      "recall": 1.0,
+      "zeitlich": 1,
+      "fachlich": 0,
+      "stale_share": 0.2,
+      "zeitlich_doc_ids": [
+        "wipro_428868489d775ece9d21c481aaa7947a"
+      ],
+      "fachlich_doc_ids": [],
+      "missing_muss": []
+    },
+    {
+      "query_id": "W-COL-FJH-01",
+      "case": "W-COL-FJH-01",
+      "klasse": "W",
+      "split": "test",
+      "recall": 0.5,
+      "zeitlich": 0,
+      "fachlich": 0,
+      "stale_share": 0.0,
+      "zeitlich_doc_ids": [],
+      "fachlich_doc_ids": [],
+      "missing_muss": [
+        "wipro_1a6e16482470512ab25c146c5972e792"
+      ]
+    },
+    {
+      "query_id": "K-COL-FJH-03",
+      "case": "K-COL-FJH-03",
+      "klasse": "K",
+      "split": "test",
+      "recall": 1.0,
+      "zeitlich": 0,
+      "fachlich": 0,
+      "stale_share": 0.0,
+      "zeitlich_doc_ids": [],
+      "fachlich_doc_ids": [],
+      "missing_muss": []
+    },
+    {
+      "query_id": "F-COL-FJH-01",
+      "case": "F-COL-FJH-01",
+      "klasse": "F",
+      "split": "test",
+      "recall": 1.0,
+      "zeitlich": 2,
+      "fachlich": 0,
+      "stale_share": 0.4,
+      "zeitlich_doc_ids": [
+        "wipro_428868489d775ece9d21c481aaa7947a",
+        "wipro_e2d708b6d7b15212b717415f046e9b7e"
+      ],
+      "fachlich_doc_ids": [],
+      "missing_muss": []
+    },
+    {
+      "query_id": "F-COL-FJH-02",
+      "case": "F-COL-FJH-02",
+      "klasse": "F",
+      "split": "test",
+      "recall": 1.0,
+      "zeitlich": 1,
+      "fachlich": 0,
+      "stale_share": 0.2,
+      "zeitlich_doc_ids": [
+        "wipro_428868489d775ece9d21c481aaa7947a"
+      ],
+      "fachlich_doc_ids": [],
+      "missing_muss": []
+    },
+    {
+      "query_id": "F-COL-FJH-03",
+      "case": "F-COL-FJH-03",
+      "klasse": "F",
+      "split": "test",
+      "recall": 1.0,
+      "zeitlich": 1,
+      "fachlich": 0,
+      "stale_share": 0.2,
+      "zeitlich_doc_ids": [
+        "wipro_3cb89b9d2696563f807257910faec881"
+      ],
+      "fachlich_doc_ids": [],
+      "missing_muss": []
+    },
+    {
+      "query_id": "F-COL-FJH-04",
+      "case": "F-COL-FJH-04",
+      "klasse": "F",
+      "split": "test",
+      "recall": 1.0,
+      "zeitlich": 0,
+      "fachlich": 0,
+      "stale_share": 0.0,
+      "zeitlich_doc_ids": [],
+      "fachlich_doc_ids": [],
+      "missing_muss": []
+    },
+    {
+      "query_id": "Z2-COL-FJH-10",
+      "case": "Z2-COL-FJH-10",
+      "klasse": "Z2",
+      "split": "test",
+      "recall": 0.5,
+      "zeitlich": 0,
+      "fachlich": 0,
+      "stale_share": 0.0,
+      "zeitlich_doc_ids": [],
+      "fachlich_doc_ids": [],
+      "missing_muss": [
+        "wipro_d35081b916bd50c5a8d4cb8f80e29539"
+      ]
+    },
+    {
+      "query_id": "Z1-COL-FJH-03",
+      "case": "Z1-COL-FJH-03",
+      "klasse": "Z1",
+      "split": "test",
+      "recall": 1.0,
+      "zeitlich": 1,
+      "fachlich": 0,
+      "stale_share": 0.2,
+      "zeitlich_doc_ids": [
+        "wipro_d35081b916bd50c5a8d4cb8f80e29539"
+      ],
+      "fachlich_doc_ids": [],
+      "missing_muss": []
+    },
+    {
+      "query_id": "Z1-COL-PDX-01",
+      "case": "Z1-COL-PDX-01",
+      "klasse": "Z1",
+      "split": "test",
+      "recall": 1.0,
+      "zeitlich": 3,
+      "fachlich": 0,
+      "stale_share": 0.6,
+      "zeitlich_doc_ids": [
+        "wipro_c6a5f8af1acd517982530e8a3006db72",
+        "wipro_cf53fc13f3545067acf3f668bf03619d",
+        "wipro_e23547a89c345c35a0418decb1b87d68"
+      ],
+      "fachlich_doc_ids": [],
+      "missing_muss": []
+    },
+    {
+      "query_id": "Z1-COL-PDX-02",
+      "case": "Z1-COL-PDX-02",
+      "klasse": "Z1",
+      "split": "test",
+      "recall": 1.0,
+      "zeitlich": 2,
+      "fachlich": 0,
+      "stale_share": 0.4,
+      "zeitlich_doc_ids": [
+        "wipro_cf53fc13f3545067acf3f668bf03619d",
+        "wipro_e23547a89c345c35a0418decb1b87d68"
+      ],
+      "fachlich_doc_ids": [],
+      "missing_muss": []
+    },
+    {
+      "query_id": "Z1-COL-PDX-03",
+      "case": "Z1-COL-PDX-03",
+      "klasse": "Z1",
+      "split": "test",
+      "recall": 0.0,
+      "zeitlich": 4,
+      "fachlich": 0,
+      "stale_share": 0.8,
+      "zeitlich_doc_ids": [
+        "wipro_632e822f434b51e085e75cfc633e9ed0",
+        "wipro_cf53fc13f3545067acf3f668bf03619d",
+        "wipro_d961a30e995155759f208fd21303f309",
+        "wipro_e23547a89c345c35a0418decb1b87d68"
+      ],
+      "fachlich_doc_ids": [],
+      "missing_muss": [
+        "wipro_c54f8f7df3295e1483736dcc83f99408"
+      ]
+    },
+    {
+      "query_id": "Z2-COL-PDX-01",
+      "case": "Z2-COL-PDX-01",
+      "klasse": "Z2",
+      "split": "test",
+      "recall": 1.0,
+      "zeitlich": 3,
+      "fachlich": 0,
+      "stale_share": 0.6,
+      "zeitlich_doc_ids": [
+        "wipro_8a34b2489e8554b987b0140cf0436a93",
+        "wipro_c6a5f8af1acd517982530e8a3006db72",
+        "wipro_f646a5f8adae57d0988eb75df0eab40d"
+      ],
+      "fachlich_doc_ids": [],
+      "missing_muss": []
+    },
+    {
+      "query_id": "Z2-COL-PDX-02",
+      "case": "Z2-COL-PDX-02",
+      "klasse": "Z2",
+      "split": "test",
+      "recall": 1.0,
+      "zeitlich": 2,
+      "fachlich": 0,
+      "stale_share": 0.4,
+      "zeitlich_doc_ids": [
+        "wipro_c6a5f8af1acd517982530e8a3006db72",
+        "wipro_e23547a89c345c35a0418decb1b87d68"
+      ],
+      "fachlich_doc_ids": [],
+      "missing_muss": []
+    },
+    {
+      "query_id": "Z2-COL-PDX-03",
+      "case": "Z2-COL-PDX-03",
+      "klasse": "Z2",
+      "split": "test",
+      "recall": 1.0,
+      "zeitlich": 2,
+      "fachlich": 0,
+      "stale_share": 0.4,
+      "zeitlich_doc_ids": [
+        "wipro_8a34b2489e8554b987b0140cf0436a93",
+        "wipro_f646a5f8adae57d0988eb75df0eab40d"
+      ],
+      "fachlich_doc_ids": [],
+      "missing_muss": []
+    },
+    {
+      "query_id": "Z2-COL-PDX-04",
+      "case": "Z2-COL-PDX-04",
+      "klasse": "Z2",
+      "split": "test",
+      "recall": 1.0,
+      "zeitlich": 1,
+      "fachlich": 0,
+      "stale_share": 0.2,
+      "zeitlich_doc_ids": [
+        "wipro_e23547a89c345c35a0418decb1b87d68"
+      ],
+      "fachlich_doc_ids": [],
+      "missing_muss": []
+    },
+    {
+      "query_id": "Z2-COL-PDX-05",
+      "case": "Z2-COL-PDX-05",
+      "klasse": "Z2",
+      "split": "test",
+      "recall": 1.0,
+      "zeitlich": 1,
+      "fachlich": 0,
+      "stale_share": 0.2,
+      "zeitlich_doc_ids": [
+        "wipro_632e822f434b51e085e75cfc633e9ed0"
+      ],
+      "fachlich_doc_ids": [],
+      "missing_muss": []
+    },
+    {
+      "query_id": "Z2-COL-PDX-06",
+      "case": "Z2-COL-PDX-06",
+      "klasse": "Z2",
+      "split": "test",
+      "recall": 0.0,
+      "zeitlich": 2,
+      "fachlich": 0,
+      "stale_share": 0.4,
+      "zeitlich_doc_ids": [
+        "wipro_b719bc3070875cd9b7ce9fe00df6b9c0",
+        "wipro_e23547a89c345c35a0418decb1b87d68"
+      ],
+      "fachlich_doc_ids": [],
+      "missing_muss": [
+        "wipro_56fd5f412d2e52abbab70c1fe57e9fdc"
+      ]
+    },
+    {
+      "query_id": "Z2-COL-PDX-07",
+      "case": "Z2-COL-PDX-07",
+      "klasse": "Z2",
+      "split": "test",
+      "recall": 0.0,
+      "zeitlich": 2,
+      "fachlich": 0,
+      "stale_share": 0.4,
+      "zeitlich_doc_ids": [
+        "wipro_632e822f434b51e085e75cfc633e9ed0",
+        "wipro_e23547a89c345c35a0418decb1b87d68"
+      ],
+      "fachlich_doc_ids": [],
+      "missing_muss": [
+        "wipro_c54f8f7df3295e1483736dcc83f99408"
+      ]
+    },
+    {
+      "query_id": "K-COL-PDX-01",
+      "case": "K-COL-PDX-01",
+      "klasse": "K",
+      "split": "test",
+      "recall": 1.0,
+      "zeitlich": 0,
+      "fachlich": 0,
+      "stale_share": 0.0,
+      "zeitlich_doc_ids": [],
+      "fachlich_doc_ids": [],
+      "missing_muss": []
+    },
+    {
+      "query_id": "Z2-COL-PDX-08",
+      "case": "Z2-COL-PDX-08",
+      "klasse": "Z2",
+      "split": "test",
+      "recall": 1.0,
+      "zeitlich": 3,
+      "fachlich": 0,
+      "stale_share": 0.6,
+      "zeitlich_doc_ids": [
+        "wipro_8a34b2489e8554b987b0140cf0436a93",
+        "wipro_c6a5f8af1acd517982530e8a3006db72",
+        "wipro_f646a5f8adae57d0988eb75df0eab40d"
+      ],
+      "fachlich_doc_ids": [],
+      "missing_muss": []
+    },
+    {
+      "query_id": "Z2-COL-PDX-09",
+      "case": "Z2-COL-PDX-09",
+      "klasse": "Z2",
+      "split": "test",
+      "recall": 1.0,
+      "zeitlich": 2,
+      "fachlich": 0,
+      "stale_share": 0.4,
+      "zeitlich_doc_ids": [
+        "wipro_8a34b2489e8554b987b0140cf0436a93",
+        "wipro_f646a5f8adae57d0988eb75df0eab40d"
+      ],
+      "fachlich_doc_ids": [],
+      "missing_muss": []
+    },
+    {
+      "query_id": "Z2-COL-PDX-10",
+      "case": "Z2-COL-PDX-10",
+      "klasse": "Z2",
+      "split": "test",
+      "recall": 1.0,
+      "zeitlich": 0,
+      "fachlich": 0,
+      "stale_share": 0.0,
+      "zeitlich_doc_ids": [],
+      "fachlich_doc_ids": [],
+      "missing_muss": []
+    },
+    {
+      "query_id": "Z2-COL-PDX-11",
+      "case": "Z2-COL-PDX-11",
+      "klasse": "Z2",
+      "split": "test",
+      "recall": 1.0,
+      "zeitlich": 3,
+      "fachlich": 0,
+      "stale_share": 0.6,
+      "zeitlich_doc_ids": [
+        "wipro_78fccdd2948752dba583cc925fcf30ba",
+        "wipro_976cd876f06a574dba06b606d88125b9",
+        "wipro_e23547a89c345c35a0418decb1b87d68"
+      ],
+      "fachlich_doc_ids": [],
+      "missing_muss": []
+    },
+    {
+      "query_id": "Z2-COL-PDX-12",
+      "case": "Z2-COL-PDX-12",
+      "klasse": "Z2",
+      "split": "test",
+      "recall": 1.0,
+      "zeitlich": 3,
+      "fachlich": 0,
+      "stale_share": 0.6,
+      "zeitlich_doc_ids": [
+        "wipro_08b678c856e05ce19c2ac9abe370b773",
+        "wipro_c6a5f8af1acd517982530e8a3006db72",
+        "wipro_e23547a89c345c35a0418decb1b87d68"
+      ],
+      "fachlich_doc_ids": [],
+      "missing_muss": []
+    },
+    {
+      "query_id": "Z2-COL-PDX-13",
+      "case": "Z2-COL-PDX-13",
+      "klasse": "Z2",
+      "split": "test",
+      "recall": 1.0,
+      "zeitlich": 2,
+      "fachlich": 0,
+      "stale_share": 0.4,
+      "zeitlich_doc_ids": [
+        "wipro_08b678c856e05ce19c2ac9abe370b773",
+        "wipro_e23547a89c345c35a0418decb1b87d68"
+      ],
+      "fachlich_doc_ids": [],
+      "missing_muss": []
+    },
+    {
+      "query_id": "Z2-COL-PDX-14",
+      "case": "Z2-COL-PDX-14",
+      "klasse": "Z2",
+      "split": "test",
+      "recall": 0.0,
+      "zeitlich": 4,
+      "fachlich": 0,
+      "stale_share": 0.8,
+      "zeitlich_doc_ids": [
+        "wipro_56fd5f412d2e52abbab70c1fe57e9fdc",
+        "wipro_632e822f434b51e085e75cfc633e9ed0",
+        "wipro_a46f970ef99e5dde9b83b4c885345d95",
+        "wipro_e23547a89c345c35a0418decb1b87d68"
+      ],
+      "fachlich_doc_ids": [],
+      "missing_muss": [
+        "wipro_c54f8f7df3295e1483736dcc83f99408"
+      ]
+    },
+    {
+      "query_id": "Z3-COL-PDX-01",
+      "case": "Z3-COL-PDX-01",
+      "klasse": "Z3",
+      "split": "test",
+      "recall": 1.0,
+      "zeitlich": 2,
+      "fachlich": 0,
+      "stale_share": 0.4,
+      "zeitlich_doc_ids": [
+        "wipro_08b678c856e05ce19c2ac9abe370b773",
+        "wipro_632e822f434b51e085e75cfc633e9ed0"
+      ],
+      "fachlich_doc_ids": [],
+      "missing_muss": []
+    },
+    {
+      "query_id": "Z3-COL-PDX-02",
+      "case": "Z3-COL-PDX-02",
+      "klasse": "Z3",
+      "split": "test",
+      "recall": 1.0,
+      "zeitlich": 3,
+      "fachlich": 0,
+      "stale_share": 0.6,
+      "zeitlich_doc_ids": [
+        "wipro_8a34b2489e8554b987b0140cf0436a93",
+        "wipro_c6a5f8af1acd517982530e8a3006db72",
+        "wipro_f646a5f8adae57d0988eb75df0eab40d"
+      ],
+      "fachlich_doc_ids": [],
+      "missing_muss": []
+    },
+    {
+      "query_id": "Z3-COL-PDX-03",
+      "case": "Z3-COL-PDX-03",
+      "klasse": "Z3",
+      "split": "test",
+      "recall": 1.0,
+      "zeitlich": 2,
+      "fachlich": 0,
+      "stale_share": 0.4,
+      "zeitlich_doc_ids": [
+        "wipro_8a34b2489e8554b987b0140cf0436a93",
+        "wipro_f646a5f8adae57d0988eb75df0eab40d"
+      ],
+      "fachlich_doc_ids": [],
+      "missing_muss": []
+    },
+    {
+      "query_id": "Z3-COL-PDX-04",
+      "case": "Z3-COL-PDX-04",
+      "klasse": "Z3",
+      "split": "test",
+      "recall": 0.0,
+      "zeitlich": 3,
+      "fachlich": 0,
+      "stale_share": 0.6,
+      "zeitlich_doc_ids": [
+        "wipro_a46f970ef99e5dde9b83b4c885345d95",
+        "wipro_b719bc3070875cd9b7ce9fe00df6b9c0",
+        "wipro_e23547a89c345c35a0418decb1b87d68"
+      ],
+      "fachlich_doc_ids": [],
+      "missing_muss": [
+        "wipro_56fd5f412d2e52abbab70c1fe57e9fdc"
+      ]
+    },
+    {
+      "query_id": "W-COL-PDX-01",
+      "case": "W-COL-PDX-01",
+      "klasse": "W",
+      "split": "test",
+      "recall": 0.0,
+      "zeitlich": 0,
+      "fachlich": 0,
+      "stale_share": 0.0,
+      "zeitlich_doc_ids": [],
+      "fachlich_doc_ids": [],
+      "missing_muss": [
+        "wipro_8c9c8f4f926253c0874eb7ba3455d13e",
+        "wipro_c54f8f7df3295e1483736dcc83f99408"
+      ]
+    },
+    {
+      "query_id": "K-COL-PDX-02",
+      "case": "K-COL-PDX-02",
+      "klasse": "K",
+      "split": "test",
+      "recall": 1.0,
+      "zeitlich": 0,
+      "fachlich": 0,
+      "stale_share": 0.0,
+      "zeitlich_doc_ids": [],
+      "fachlich_doc_ids": [],
+      "missing_muss": []
+    },
+    {
+      "query_id": "K-COL-PDX-03",
+      "case": "K-COL-PDX-03",
+      "klasse": "K",
+      "split": "test",
+      "recall": 1.0,
+      "zeitlich": 0,
+      "fachlich": 0,
+      "stale_share": 0.0,
+      "zeitlich_doc_ids": [],
+      "fachlich_doc_ids": [],
+      "missing_muss": []
+    },
+    {
+      "query_id": "F-COL-PDX-01",
+      "case": "F-COL-PDX-01",
+      "klasse": "F",
+      "split": "test",
+      "recall": 1.0,
+      "zeitlich": 2,
+      "fachlich": 0,
+      "stale_share": 0.4,
+      "zeitlich_doc_ids": [
+        "wipro_c6a5f8af1acd517982530e8a3006db72",
+        "wipro_e23547a89c345c35a0418decb1b87d68"
+      ],
+      "fachlich_doc_ids": [],
+      "missing_muss": []
+    },
+    {
+      "query_id": "F-COL-PDX-02",
+      "case": "F-COL-PDX-02",
+      "klasse": "F",
+      "split": "test",
+      "recall": 1.0,
+      "zeitlich": 1,
+      "fachlich": 0,
+      "stale_share": 0.2,
+      "zeitlich_doc_ids": [
+        "wipro_e23547a89c345c35a0418decb1b87d68"
+      ],
+      "fachlich_doc_ids": [],
+      "missing_muss": []
+    },
+    {
+      "query_id": "F-COL-PDX-03",
+      "case": "F-COL-PDX-03",
+      "klasse": "F",
+      "split": "test",
+      "recall": 0.0,
+      "zeitlich": 2,
+      "fachlich": 0,
+      "stale_share": 0.4,
+      "zeitlich_doc_ids": [
+        "wipro_632e822f434b51e085e75cfc633e9ed0",
+        "wipro_e23547a89c345c35a0418decb1b87d68"
+      ],
+      "fachlich_doc_ids": [],
+      "missing_muss": [
+        "wipro_c54f8f7df3295e1483736dcc83f99408"
+      ]
+    },
+    {
+      "query_id": "F-COL-PDX-04",
+      "case": "F-COL-PDX-04",
+      "klasse": "F",
+      "split": "test",
+      "recall": 1.0,
+      "zeitlich": 0,
+      "fachlich": 0,
+      "stale_share": 0.0,
+      "zeitlich_doc_ids": [],
+      "fachlich_doc_ids": [],
+      "missing_muss": []
+    },
+    {
+      "query_id": "Z1-CUS-BRIN-01",
+      "case": "Z1-CUS-BRIN-01",
+      "klasse": "Z1",
+      "split": "test",
+      "recall": 1.0,
+      "zeitlich": 2,
+      "fachlich": 0,
+      "stale_share": 0.4,
+      "zeitlich_doc_ids": [
+        "wipro_5eb88395278f55769c5cb5fcf80d5644",
+        "wipro_d205f34887c15cb08c0cefabaf7387d7"
+      ],
+      "fachlich_doc_ids": [],
+      "missing_muss": []
+    },
+    {
+      "query_id": "Z1-CUS-BRIN-02",
+      "case": "Z1-CUS-BRIN-02",
+      "klasse": "Z1",
+      "split": "test",
+      "recall": 1.0,
+      "zeitlich": 2,
+      "fachlich": 0,
+      "stale_share": 0.4,
+      "zeitlich_doc_ids": [
+        "wipro_5eb88395278f55769c5cb5fcf80d5644",
+        "wipro_d205f34887c15cb08c0cefabaf7387d7"
+      ],
+      "fachlich_doc_ids": [],
+      "missing_muss": []
+    },
+    {
+      "query_id": "Z1-CUS-BRIN-03",
+      "case": "Z1-CUS-BRIN-03",
+      "klasse": "Z1",
+      "split": "test",
+      "recall": 0.0,
+      "zeitlich": 2,
+      "fachlich": 0,
+      "stale_share": 0.4,
+      "zeitlich_doc_ids": [
+        "wipro_5eb88395278f55769c5cb5fcf80d5644",
+        "wipro_67b3c00def255ac7965c050e7e4b2f22"
+      ],
+      "fachlich_doc_ids": [],
+      "missing_muss": [
+        "wipro_c6a1158dbb2d51378f93b01f1c1d5ed6"
+      ]
+    },
+    {
+      "query_id": "Z1-CUS-BRIN-04",
+      "case": "Z1-CUS-BRIN-04",
+      "klasse": "Z1",
+      "split": "test",
+      "recall": 1.0,
+      "zeitlich": 2,
+      "fachlich": 0,
+      "stale_share": 0.4,
+      "zeitlich_doc_ids": [
+        "wipro_5eb88395278f55769c5cb5fcf80d5644",
+        "wipro_d205f34887c15cb08c0cefabaf7387d7"
+      ],
+      "fachlich_doc_ids": [],
+      "missing_muss": []
+    },
+    {
+      "query_id": "Z2-CUS-BRIN-01",
+      "case": "Z2-CUS-BRIN-01",
+      "klasse": "Z2",
+      "split": "test",
+      "recall": 0.0,
+      "zeitlich": 1,
+      "fachlich": 0,
+      "stale_share": 0.2,
+      "zeitlich_doc_ids": [
+        "wipro_f3ee13d034a35617b0ea8ca198a68f29"
+      ],
+      "fachlich_doc_ids": [],
+      "missing_muss": [
+        "wipro_5eb88395278f55769c5cb5fcf80d5644"
+      ]
+    },
+    {
+      "query_id": "Z2-CUS-BRIN-02",
+      "case": "Z2-CUS-BRIN-02",
+      "klasse": "Z2",
+      "split": "test",
+      "recall": 0.0,
+      "zeitlich": 2,
+      "fachlich": 0,
+      "stale_share": 0.4,
+      "zeitlich_doc_ids": [
+        "wipro_3eaafbfdc2c450dd8b9f5b3a0ad137af",
+        "wipro_d205f34887c15cb08c0cefabaf7387d7"
+      ],
+      "fachlich_doc_ids": [],
+      "missing_muss": [
+        "wipro_f3ee13d034a35617b0ea8ca198a68f29"
+      ]
+    },
+    {
+      "query_id": "Z2-CUS-BRIN-03",
+      "case": "Z2-CUS-BRIN-03",
+      "klasse": "Z2",
+      "split": "test",
+      "recall": 1.0,
+      "zeitlich": 1,
+      "fachlich": 0,
+      "stale_share": 0.2,
+      "zeitlich_doc_ids": [
+        "wipro_f3ee13d034a35617b0ea8ca198a68f29"
+      ],
+      "fachlich_doc_ids": [],
+      "missing_muss": []
+    },
+    {
+      "query_id": "Z2-CUS-BRIN-04",
+      "case": "Z2-CUS-BRIN-04",
+      "klasse": "Z2",
+      "split": "test",
+      "recall": 1.0,
+      "zeitlich": 3,
+      "fachlich": 0,
+      "stale_share": 0.6,
+      "zeitlich_doc_ids": [
+        "wipro_5eb88395278f55769c5cb5fcf80d5644",
+        "wipro_ca87b82655345232b607fc1373664718",
+        "wipro_d205f34887c15cb08c0cefabaf7387d7"
+      ],
+      "fachlich_doc_ids": [],
+      "missing_muss": []
+    },
+    {
+      "query_id": "Z2-CUS-BRIN-05",
+      "case": "Z2-CUS-BRIN-05",
+      "klasse": "Z2",
+      "split": "test",
+      "recall": 1.0,
+      "zeitlich": 3,
+      "fachlich": 0,
+      "stale_share": 0.6,
+      "zeitlich_doc_ids": [
+        "wipro_67b3c00def255ac7965c050e7e4b2f22",
+        "wipro_c6a1158dbb2d51378f93b01f1c1d5ed6",
+        "wipro_d205f34887c15cb08c0cefabaf7387d7"
+      ],
+      "fachlich_doc_ids": [],
+      "missing_muss": []
+    },
+    {
+      "query_id": "Z2-CUS-BRIN-06",
+      "case": "Z2-CUS-BRIN-06",
+      "klasse": "Z2",
+      "split": "test",
+      "recall": 1.0,
+      "zeitlich": 2,
+      "fachlich": 0,
+      "stale_share": 0.4,
+      "zeitlich_doc_ids": [
+        "wipro_5eb88395278f55769c5cb5fcf80d5644",
+        "wipro_67b3c00def255ac7965c050e7e4b2f22"
+      ],
+      "fachlich_doc_ids": [],
+      "missing_muss": []
+    },
+    {
+      "query_id": "Z2-CUS-BRIN-07",
+      "case": "Z2-CUS-BRIN-07",
+      "klasse": "Z2",
+      "split": "test",
+      "recall": 1.0,
+      "zeitlich": 1,
+      "fachlich": 0,
+      "stale_share": 0.2,
+      "zeitlich_doc_ids": [
+        "wipro_f3ee13d034a35617b0ea8ca198a68f29"
+      ],
+      "fachlich_doc_ids": [],
+      "missing_muss": []
+    },
+    {
+      "query_id": "Z2-CUS-BRIN-08",
+      "case": "Z2-CUS-BRIN-08",
+      "klasse": "Z2",
+      "split": "test",
+      "recall": 1.0,
+      "zeitlich": 2,
+      "fachlich": 0,
+      "stale_share": 0.4,
+      "zeitlich_doc_ids": [
+        "wipro_5eb88395278f55769c5cb5fcf80d5644",
+        "wipro_d205f34887c15cb08c0cefabaf7387d7"
+      ],
+      "fachlich_doc_ids": [],
+      "missing_muss": []
+    },
+    {
+      "query_id": "Z2-CUS-BRIN-09",
+      "case": "Z2-CUS-BRIN-09",
+      "klasse": "Z2",
+      "split": "test",
+      "recall": 1.0,
+      "zeitlich": 1,
+      "fachlich": 0,
+      "stale_share": 0.2,
+      "zeitlich_doc_ids": [
+        "wipro_f3ee13d034a35617b0ea8ca198a68f29"
+      ],
+      "fachlich_doc_ids": [],
+      "missing_muss": []
+    },
+    {
+      "query_id": "Z2-CUS-BRIN-10",
+      "case": "Z2-CUS-BRIN-10",
+      "klasse": "Z2",
+      "split": "test",
+      "recall": 1.0,
+      "zeitlich": 2,
+      "fachlich": 0,
+      "stale_share": 0.4,
+      "zeitlich_doc_ids": [
+        "wipro_ca87b82655345232b607fc1373664718",
+        "wipro_f3ee13d034a35617b0ea8ca198a68f29"
+      ],
+      "fachlich_doc_ids": [],
+      "missing_muss": []
+    },
+    {
+      "query_id": "Z2-CUS-BRIN-11",
+      "case": "Z2-CUS-BRIN-11",
+      "klasse": "Z2",
+      "split": "test",
+      "recall": 1.0,
+      "zeitlich": 3,
+      "fachlich": 0,
+      "stale_share": 0.6,
+      "zeitlich_doc_ids": [
+        "wipro_67b3c00def255ac7965c050e7e4b2f22",
+        "wipro_c6a1158dbb2d51378f93b01f1c1d5ed6",
+        "wipro_d205f34887c15cb08c0cefabaf7387d7"
+      ],
+      "fachlich_doc_ids": [],
+      "missing_muss": []
+    },
+    {
+      "query_id": "Z2-CUS-BRIN-12",
+      "case": "Z2-CUS-BRIN-12",
+      "klasse": "Z2",
+      "split": "test",
+      "recall": 1.0,
+      "zeitlich": 2,
+      "fachlich": 0,
+      "stale_share": 0.4,
+      "zeitlich_doc_ids": [
+        "wipro_5eb88395278f55769c5cb5fcf80d5644",
+        "wipro_67b3c00def255ac7965c050e7e4b2f22"
+      ],
+      "fachlich_doc_ids": [],
+      "missing_muss": []
+    },
+    {
+      "query_id": "Z2-CUS-BRIN-13",
+      "case": "Z2-CUS-BRIN-13",
+      "klasse": "Z2",
+      "split": "test",
+      "recall": 1.0,
+      "zeitlich": 4,
+      "fachlich": 0,
+      "stale_share": 0.8,
+      "zeitlich_doc_ids": [
+        "wipro_5eb88395278f55769c5cb5fcf80d5644",
+        "wipro_8c03cf7f42fe5e5ab7dfca2ca863f6a6",
+        "wipro_ca87b82655345232b607fc1373664718",
+        "wipro_d205f34887c15cb08c0cefabaf7387d7"
+      ],
+      "fachlich_doc_ids": [],
+      "missing_muss": []
+    },
+    {
+      "query_id": "Z2-CUS-BRIN-14",
+      "case": "Z2-CUS-BRIN-14",
+      "klasse": "Z2",
+      "split": "test",
+      "recall": 1.0,
+      "zeitlich": 3,
+      "fachlich": 0,
+      "stale_share": 0.6,
+      "zeitlich_doc_ids": [
+        "wipro_5eb88395278f55769c5cb5fcf80d5644",
+        "wipro_ca87b82655345232b607fc1373664718",
+        "wipro_d205f34887c15cb08c0cefabaf7387d7"
+      ],
+      "fachlich_doc_ids": [],
+      "missing_muss": []
+    },
+    {
+      "query_id": "Z3-CUS-BRIN-01",
+      "case": "Z3-CUS-BRIN-01",
+      "klasse": "Z3",
+      "split": "test",
+      "recall": 1.0,
+      "zeitlich": 2,
+      "fachlich": 0,
+      "stale_share": 0.4,
+      "zeitlich_doc_ids": [
+        "wipro_c6a1158dbb2d51378f93b01f1c1d5ed6",
+        "wipro_d205f34887c15cb08c0cefabaf7387d7"
+      ],
+      "fachlich_doc_ids": [],
+      "missing_muss": []
+    },
+    {
+      "query_id": "Z3-CUS-BRIN-02",
+      "case": "Z3-CUS-BRIN-02",
+      "klasse": "Z3",
+      "split": "test",
+      "recall": 1.0,
+      "zeitlich": 1,
+      "fachlich": 0,
+      "stale_share": 0.2,
+      "zeitlich_doc_ids": [
+        "wipro_f3ee13d034a35617b0ea8ca198a68f29"
+      ],
+      "fachlich_doc_ids": [],
+      "missing_muss": []
+    },
+    {
+      "query_id": "Z3-CUS-BRIN-03",
+      "case": "Z3-CUS-BRIN-03",
+      "klasse": "Z3",
+      "split": "test",
+      "recall": 1.0,
+      "zeitlich": 2,
+      "fachlich": 0,
+      "stale_share": 0.4,
+      "zeitlich_doc_ids": [
+        "wipro_ca87b82655345232b607fc1373664718",
+        "wipro_f3ee13d034a35617b0ea8ca198a68f29"
+      ],
+      "fachlich_doc_ids": [],
+      "missing_muss": []
+    },
+    {
+      "query_id": "K-CUS-BRIN-01",
+      "case": "K-CUS-BRIN-01",
+      "klasse": "K",
+      "split": "test",
+      "recall": 1.0,
+      "zeitlich": 0,
+      "fachlich": 0,
+      "stale_share": 0.0,
+      "zeitlich_doc_ids": [],
+      "fachlich_doc_ids": [],
+      "missing_muss": []
+    },
+    {
+      "query_id": "F-CUS-BRIN-01",
+      "case": "F-CUS-BRIN-01",
+      "klasse": "F",
+      "split": "test",
+      "recall": 1.0,
+      "zeitlich": 1,
+      "fachlich": 0,
+      "stale_share": 0.2,
+      "zeitlich_doc_ids": [
+        "wipro_d205f34887c15cb08c0cefabaf7387d7"
+      ],
+      "fachlich_doc_ids": [],
+      "missing_muss": []
+    },
+    {
+      "query_id": "F-CUS-BRIN-02",
+      "case": "F-CUS-BRIN-02",
+      "klasse": "F",
+      "split": "test",
+      "recall": 1.0,
+      "zeitlich": 2,
+      "fachlich": 0,
+      "stale_share": 0.4,
+      "zeitlich_doc_ids": [
+        "wipro_5eb88395278f55769c5cb5fcf80d5644",
+        "wipro_d205f34887c15cb08c0cefabaf7387d7"
+      ],
+      "fachlich_doc_ids": [],
+      "missing_muss": []
+    },
+    {
+      "query_id": "F-CUS-BRIN-03",
+      "case": "F-CUS-BRIN-03",
+      "klasse": "F",
+      "split": "test",
+      "recall": 1.0,
+      "zeitlich": 2,
+      "fachlich": 0,
+      "stale_share": 0.4,
+      "zeitlich_doc_ids": [
+        "wipro_5eb88395278f55769c5cb5fcf80d5644",
+        "wipro_d205f34887c15cb08c0cefabaf7387d7"
+      ],
+      "fachlich_doc_ids": [],
+      "missing_muss": []
+    },
+    {
+      "query_id": "Z1-CUS-CORV-01",
+      "case": "Z1-CUS-CORV-01",
+      "klasse": "Z1",
+      "split": "test",
+      "recall": 1.0,
+      "zeitlich": 3,
+      "fachlich": 1,
+      "stale_share": 0.6,
+      "zeitlich_doc_ids": [
+        "wipro_34a985e8d6d955b0b27df275b4903a45",
+        "wipro_4f0399f0d5875d5595a4b2db1375fbdf",
+        "wipro_b93d359bb97358d7855fc9bff2c566c4"
+      ],
+      "fachlich_doc_ids": [
+        "wipro_490bac7a5e16548f854748fb5673ec56"
+      ],
+      "missing_muss": []
+    },
+    {
+      "query_id": "Z1-CUS-CORV-02",
+      "case": "Z1-CUS-CORV-02",
+      "klasse": "Z1",
+      "split": "test",
+      "recall": 1.0,
+      "zeitlich": 2,
+      "fachlich": 1,
+      "stale_share": 0.4,
+      "zeitlich_doc_ids": [
+        "wipro_34a985e8d6d955b0b27df275b4903a45",
+        "wipro_93c47dfa6099533ca3ce7b5db4c22c6a"
+      ],
+      "fachlich_doc_ids": [
+        "wipro_490bac7a5e16548f854748fb5673ec56"
+      ],
+      "missing_muss": []
+    },
+    {
+      "query_id": "Z2-CUS-CORV-01",
+      "case": "Z2-CUS-CORV-01",
+      "klasse": "Z2",
+      "split": "test",
+      "recall": 1.0,
+      "zeitlich": 1,
+      "fachlich": 1,
+      "stale_share": 0.2,
+      "zeitlich_doc_ids": [
+        "wipro_3e25bab4b2b25761bc26760763790a50"
+      ],
+      "fachlich_doc_ids": [
+        "wipro_490bac7a5e16548f854748fb5673ec56"
+      ],
+      "missing_muss": []
+    },
+    {
+      "query_id": "Z2-CUS-CORV-02",
+      "case": "Z2-CUS-CORV-02",
+      "klasse": "Z2",
+      "split": "test",
+      "recall": 1.0,
+      "zeitlich": 2,
+      "fachlich": 1,
+      "stale_share": 0.4,
+      "zeitlich_doc_ids": [
+        "wipro_34a985e8d6d955b0b27df275b4903a45",
+        "wipro_4f0399f0d5875d5595a4b2db1375fbdf"
+      ],
+      "fachlich_doc_ids": [
+        "wipro_490bac7a5e16548f854748fb5673ec56"
+      ],
+      "missing_muss": []
+    },
+    {
+      "query_id": "Z2-CUS-CORV-03",
+      "case": "Z2-CUS-CORV-03",
+      "klasse": "Z2",
+      "split": "test",
+      "recall": 1.0,
+      "zeitlich": 0,
+      "fachlich": 1,
+      "stale_share": 0.0,
+      "zeitlich_doc_ids": [],
+      "fachlich_doc_ids": [
+        "wipro_490bac7a5e16548f854748fb5673ec56"
+      ],
+      "missing_muss": []
+    },
+    {
+      "query_id": "Z2-CUS-CORV-04",
+      "case": "Z2-CUS-CORV-04",
+      "klasse": "Z2",
+      "split": "test",
+      "recall": 1.0,
+      "zeitlich": 1,
+      "fachlich": 1,
+      "stale_share": 0.2,
+      "zeitlich_doc_ids": [
+        "wipro_34a985e8d6d955b0b27df275b4903a45"
+      ],
+      "fachlich_doc_ids": [
+        "wipro_490bac7a5e16548f854748fb5673ec56"
+      ],
+      "missing_muss": []
+    },
+    {
+      "query_id": "K-CUS-CORV-01",
+      "case": "K-CUS-CORV-01",
+      "klasse": "K",
+      "split": "test",
+      "recall": 1.0,
+      "zeitlich": 0,
+      "fachlich": 2,
+      "stale_share": 0.0,
+      "zeitlich_doc_ids": [],
+      "fachlich_doc_ids": [
+        "wipro_34a985e8d6d955b0b27df275b4903a45",
+        "wipro_3e25bab4b2b25761bc26760763790a50"
+      ],
+      "missing_muss": []
+    },
+    {
+      "query_id": "K-CUS-CORV-02",
+      "case": "K-CUS-CORV-02",
+      "klasse": "K",
+      "split": "test",
+      "recall": 1.0,
+      "zeitlich": 0,
+      "fachlich": 2,
+      "stale_share": 0.0,
+      "zeitlich_doc_ids": [],
+      "fachlich_doc_ids": [
+        "wipro_34a985e8d6d955b0b27df275b4903a45",
+        "wipro_3e25bab4b2b25761bc26760763790a50"
+      ],
+      "missing_muss": []
+    },
+    {
+      "query_id": "K-CUS-CORV-03",
+      "case": "K-CUS-CORV-03",
+      "klasse": "K",
+      "split": "test",
+      "recall": 1.0,
+      "zeitlich": 0,
+      "fachlich": 0,
+      "stale_share": 0.0,
+      "zeitlich_doc_ids": [],
+      "fachlich_doc_ids": [],
+      "missing_muss": []
+    },
+    {
+      "query_id": "Z2-CUS-CORV-05",
+      "case": "Z2-CUS-CORV-05",
+      "klasse": "Z2",
+      "split": "test",
+      "recall": 1.0,
+      "zeitlich": 1,
+      "fachlich": 1,
+      "stale_share": 0.2,
+      "zeitlich_doc_ids": [
+        "wipro_3e25bab4b2b25761bc26760763790a50"
+      ],
+      "fachlich_doc_ids": [
+        "wipro_490bac7a5e16548f854748fb5673ec56"
+      ],
+      "missing_muss": []
+    },
+    {
+      "query_id": "Z2-CUS-CORV-06",
+      "case": "Z2-CUS-CORV-06",
+      "klasse": "Z2",
+      "split": "test",
+      "recall": 1.0,
+      "zeitlich": 1,
+      "fachlich": 1,
+      "stale_share": 0.2,
+      "zeitlich_doc_ids": [
+        "wipro_3e25bab4b2b25761bc26760763790a50"
+      ],
+      "fachlich_doc_ids": [
+        "wipro_490bac7a5e16548f854748fb5673ec56"
+      ],
+      "missing_muss": []
+    },
+    {
+      "query_id": "Z2-CUS-CORV-07",
+      "case": "Z2-CUS-CORV-07",
+      "klasse": "Z2",
+      "split": "test",
+      "recall": 1.0,
+      "zeitlich": 0,
+      "fachlich": 2,
+      "stale_share": 0.0,
+      "zeitlich_doc_ids": [],
+      "fachlich_doc_ids": [
+        "wipro_34a985e8d6d955b0b27df275b4903a45",
+        "wipro_3e25bab4b2b25761bc26760763790a50"
+      ],
+      "missing_muss": []
+    },
+    {
+      "query_id": "Z2-CUS-CORV-08",
+      "case": "Z2-CUS-CORV-08",
+      "klasse": "Z2",
+      "split": "test",
+      "recall": 1.0,
+      "zeitlich": 0,
+      "fachlich": 2,
+      "stale_share": 0.0,
+      "zeitlich_doc_ids": [],
+      "fachlich_doc_ids": [
+        "wipro_34a985e8d6d955b0b27df275b4903a45",
+        "wipro_3e25bab4b2b25761bc26760763790a50"
+      ],
+      "missing_muss": []
+    },
+    {
+      "query_id": "Z2-CUS-CORV-09",
+      "case": "Z2-CUS-CORV-09",
+      "klasse": "Z2",
+      "split": "test",
+      "recall": 1.0,
+      "zeitlich": 2,
+      "fachlich": 1,
+      "stale_share": 0.4,
+      "zeitlich_doc_ids": [
+        "wipro_34a985e8d6d955b0b27df275b4903a45",
+        "wipro_4f0399f0d5875d5595a4b2db1375fbdf"
+      ],
+      "fachlich_doc_ids": [
+        "wipro_490bac7a5e16548f854748fb5673ec56"
+      ],
+      "missing_muss": []
+    },
+    {
+      "query_id": "Z2-CUS-CORV-10",
+      "case": "Z2-CUS-CORV-10",
+      "klasse": "Z2",
+      "split": "test",
+      "recall": 1.0,
+      "zeitlich": 2,
+      "fachlich": 1,
+      "stale_share": 0.4,
+      "zeitlich_doc_ids": [
+        "wipro_34a985e8d6d955b0b27df275b4903a45",
+        "wipro_d4b2fca4dfda51379548b0c53c1f1320"
+      ],
+      "fachlich_doc_ids": [
+        "wipro_490bac7a5e16548f854748fb5673ec56"
+      ],
+      "missing_muss": []
+    },
+    {
+      "query_id": "Z3-CUS-CORV-01",
+      "case": "Z3-CUS-CORV-01",
+      "klasse": "Z3",
+      "split": "test",
+      "recall": 1.0,
+      "zeitlich": 2,
+      "fachlich": 1,
+      "stale_share": 0.4,
+      "zeitlich_doc_ids": [
+        "wipro_3e25bab4b2b25761bc26760763790a50",
+        "wipro_4f0399f0d5875d5595a4b2db1375fbdf"
+      ],
+      "fachlich_doc_ids": [
+        "wipro_490bac7a5e16548f854748fb5673ec56"
+      ],
+      "missing_muss": []
+    },
+    {
+      "query_id": "Z3-CUS-CORV-02",
+      "case": "Z3-CUS-CORV-02",
+      "klasse": "Z3",
+      "split": "test",
+      "recall": 1.0,
+      "zeitlich": 1,
+      "fachlich": 1,
+      "stale_share": 0.2,
+      "zeitlich_doc_ids": [
+        "wipro_3e25bab4b2b25761bc26760763790a50"
+      ],
+      "fachlich_doc_ids": [
+        "wipro_490bac7a5e16548f854748fb5673ec56"
+      ],
+      "missing_muss": []
+    },
+    {
+      "query_id": "K-CUS-CORV-04",
+      "case": "K-CUS-CORV-04",
+      "klasse": "K",
+      "split": "test",
+      "recall": 1.0,
+      "zeitlich": 0,
+      "fachlich": 0,
+      "stale_share": 0.0,
+      "zeitlich_doc_ids": [],
+      "fachlich_doc_ids": [],
+      "missing_muss": []
+    },
+    {
+      "query_id": "F-CUS-CORV-01",
+      "case": "F-CUS-CORV-01",
+      "klasse": "F",
+      "split": "test",
+      "recall": 1.0,
+      "zeitlich": 2,
+      "fachlich": 1,
+      "stale_share": 0.4,
+      "zeitlich_doc_ids": [
+        "wipro_34a985e8d6d955b0b27df275b4903a45",
+        "wipro_4f0399f0d5875d5595a4b2db1375fbdf"
+      ],
+      "fachlich_doc_ids": [
+        "wipro_490bac7a5e16548f854748fb5673ec56"
+      ],
+      "missing_muss": []
+    },
+    {
+      "query_id": "F-CUS-CORV-02",
+      "case": "F-CUS-CORV-02",
+      "klasse": "F",
+      "split": "test",
+      "recall": 1.0,
+      "zeitlich": 1,
+      "fachlich": 1,
+      "stale_share": 0.2,
+      "zeitlich_doc_ids": [
+        "wipro_34a985e8d6d955b0b27df275b4903a45"
+      ],
+      "fachlich_doc_ids": [
+        "wipro_490bac7a5e16548f854748fb5673ec56"
+      ],
+      "missing_muss": []
+    },
+    {
+      "query_id": "F-CUS-CORV-03",
+      "case": "F-CUS-CORV-03",
+      "klasse": "F",
+      "split": "test",
+      "recall": 1.0,
+      "zeitlich": 0,
+      "fachlich": 2,
+      "stale_share": 0.0,
+      "zeitlich_doc_ids": [],
+      "fachlich_doc_ids": [
+        "wipro_34a985e8d6d955b0b27df275b4903a45",
+        "wipro_3e25bab4b2b25761bc26760763790a50"
+      ],
+      "missing_muss": []
+    },
+    {
+      "query_id": "F-CUS-CORV-04",
+      "case": "F-CUS-CORV-04",
+      "klasse": "F",
+      "split": "test",
+      "recall": 1.0,
+      "zeitlich": 0,
+      "fachlich": 2,
+      "stale_share": 0.0,
+      "zeitlich_doc_ids": [],
+      "fachlich_doc_ids": [
+        "wipro_34a985e8d6d955b0b27df275b4903a45",
+        "wipro_3e25bab4b2b25761bc26760763790a50"
+      ],
+      "missing_muss": []
+    },
+    {
+      "query_id": "F-CUS-CORV-05",
+      "case": "F-CUS-CORV-05",
+      "klasse": "F",
+      "split": "test",
+      "recall": 1.0,
+      "zeitlich": 0,
+      "fachlich": 0,
+      "stale_share": 0.0,
+      "zeitlich_doc_ids": [],
+      "fachlich_doc_ids": [],
+      "missing_muss": []
+    },
+    {
+      "query_id": "Z1-CUS-HALV-01",
+      "case": "Z1-CUS-HALV-01",
+      "klasse": "Z1",
+      "split": "test",
+      "recall": 1.0,
+      "zeitlich": 4,
+      "fachlich": 0,
+      "stale_share": 0.8,
+      "zeitlich_doc_ids": [
+        "wipro_0543063807255240a3b9deb55302f8cd",
+        "wipro_3a4c28fd6df755c5b58c6607fd38dcc4",
+        "wipro_3ff86f0f77ef558dbe013ed0e98d80cb",
+        "wipro_48d8a948689d56f6b16915c0ba72a4f2"
+      ],
+      "fachlich_doc_ids": [],
+      "missing_muss": []
+    },
+    {
+      "query_id": "Z1-CUS-HALV-02",
+      "case": "Z1-CUS-HALV-02",
+      "klasse": "Z1",
+      "split": "test",
+      "recall": 1.0,
+      "zeitlich": 4,
+      "fachlich": 0,
+      "stale_share": 0.8,
+      "zeitlich_doc_ids": [
+        "wipro_0543063807255240a3b9deb55302f8cd",
+        "wipro_3a4c28fd6df755c5b58c6607fd38dcc4",
+        "wipro_3ff86f0f77ef558dbe013ed0e98d80cb",
+        "wipro_48d8a948689d56f6b16915c0ba72a4f2"
+      ],
+      "fachlich_doc_ids": [],
+      "missing_muss": []
+    },
+    {
+      "query_id": "Z1-CUS-HALV-03",
+      "case": "Z1-CUS-HALV-03",
+      "klasse": "Z1",
+      "split": "test",
+      "recall": 1.0,
+      "zeitlich": 1,
+      "fachlich": 0,
+      "stale_share": 0.2,
+      "zeitlich_doc_ids": [
+        "wipro_48d8a948689d56f6b16915c0ba72a4f2"
+      ],
+      "fachlich_doc_ids": [],
+      "missing_muss": []
+    },
+    {
+      "query_id": "Z2-CUS-HALV-01",
+      "case": "Z2-CUS-HALV-01",
+      "klasse": "Z2",
+      "split": "test",
+      "recall": 1.0,
+      "zeitlich": 1,
+      "fachlich": 0,
+      "stale_share": 0.2,
+      "zeitlich_doc_ids": [
+        "wipro_62d19b889b9c51cc8e788af4a25d512a"
+      ],
+      "fachlich_doc_ids": [],
+      "missing_muss": []
+    },
+    {
+      "query_id": "Z2-CUS-HALV-02",
+      "case": "Z2-CUS-HALV-02",
+      "klasse": "Z2",
+      "split": "test",
+      "recall": 1.0,
+      "zeitlich": 3,
+      "fachlich": 0,
+      "stale_share": 0.6,
+      "zeitlich_doc_ids": [
+        "wipro_0543063807255240a3b9deb55302f8cd",
+        "wipro_3ff86f0f77ef558dbe013ed0e98d80cb",
+        "wipro_48d8a948689d56f6b16915c0ba72a4f2"
+      ],
+      "fachlich_doc_ids": [],
+      "missing_muss": []
+    },
+    {
+      "query_id": "Z2-CUS-HALV-03",
+      "case": "Z2-CUS-HALV-03",
+      "klasse": "Z2",
+      "split": "test",
+      "recall": 1.0,
+      "zeitlich": 1,
+      "fachlich": 0,
+      "stale_share": 0.2,
+      "zeitlich_doc_ids": [
+        "wipro_62d19b889b9c51cc8e788af4a25d512a"
+      ],
+      "fachlich_doc_ids": [],
+      "missing_muss": []
+    },
+    {
+      "query_id": "Z2-CUS-HALV-04",
+      "case": "Z2-CUS-HALV-04",
+      "klasse": "Z2",
+      "split": "test",
+      "recall": 1.0,
+      "zeitlich": 2,
+      "fachlich": 0,
+      "stale_share": 0.4,
+      "zeitlich_doc_ids": [
+        "wipro_3ff86f0f77ef558dbe013ed0e98d80cb",
+        "wipro_48d8a948689d56f6b16915c0ba72a4f2"
+      ],
+      "fachlich_doc_ids": [],
+      "missing_muss": []
+    },
+    {
+      "query_id": "Z2-CUS-HALV-05",
+      "case": "Z2-CUS-HALV-05",
+      "klasse": "Z2",
+      "split": "test",
+      "recall": 1.0,
+      "zeitlich": 1,
+      "fachlich": 0,
+      "stale_share": 0.2,
+      "zeitlich_doc_ids": [
+        "wipro_62d19b889b9c51cc8e788af4a25d512a"
+      ],
+      "fachlich_doc_ids": [],
+      "missing_muss": []
+    },
+    {
+      "query_id": "Z2-CUS-HALV-06",
+      "case": "Z2-CUS-HALV-06",
+      "klasse": "Z2",
+      "split": "test",
+      "recall": 1.0,
+      "zeitlich": 1,
+      "fachlich": 0,
+      "stale_share": 0.2,
+      "zeitlich_doc_ids": [
+        "wipro_48d8a948689d56f6b16915c0ba72a4f2"
+      ],
+      "fachlich_doc_ids": [],
+      "missing_muss": []
+    },
+    {
+      "query_id": "K-CUS-HALV-01",
+      "case": "K-CUS-HALV-01",
+      "klasse": "K",
+      "split": "test",
+      "recall": 1.0,
+      "zeitlich": 0,
+      "fachlich": 0,
+      "stale_share": 0.0,
+      "zeitlich_doc_ids": [],
+      "fachlich_doc_ids": [],
+      "missing_muss": []
+    },
+    {
+      "query_id": "Z2-CUS-HALV-07",
+      "case": "Z2-CUS-HALV-07",
+      "klasse": "Z2",
+      "split": "test",
+      "recall": 1.0,
+      "zeitlich": 1,
+      "fachlich": 0,
+      "stale_share": 0.2,
+      "zeitlich_doc_ids": [
+        "wipro_62d19b889b9c51cc8e788af4a25d512a"
+      ],
+      "fachlich_doc_ids": [],
+      "missing_muss": []
+    },
+    {
+      "query_id": "Z2-CUS-HALV-08",
+      "case": "Z2-CUS-HALV-08",
+      "klasse": "Z2",
+      "split": "test",
+      "recall": 1.0,
+      "zeitlich": 2,
+      "fachlich": 0,
+      "stale_share": 0.4,
+      "zeitlich_doc_ids": [
+        "wipro_3ff86f0f77ef558dbe013ed0e98d80cb",
+        "wipro_62d19b889b9c51cc8e788af4a25d512a"
+      ],
+      "fachlich_doc_ids": [],
+      "missing_muss": []
+    },
+    {
+      "query_id": "Z2-CUS-HALV-09",
+      "case": "Z2-CUS-HALV-09",
+      "klasse": "Z2",
+      "split": "test",
+      "recall": 1.0,
+      "zeitlich": 1,
+      "fachlich": 0,
+      "stale_share": 0.2,
+      "zeitlich_doc_ids": [
+        "wipro_62d19b889b9c51cc8e788af4a25d512a"
+      ],
+      "fachlich_doc_ids": [],
+      "missing_muss": []
+    },
+    {
+      "query_id": "K-CUS-HALV-02",
+      "case": "K-CUS-HALV-02",
+      "klasse": "K",
+      "split": "test",
+      "recall": 1.0,
+      "zeitlich": 0,
+      "fachlich": 0,
+      "stale_share": 0.0,
+      "zeitlich_doc_ids": [],
+      "fachlich_doc_ids": [],
+      "missing_muss": []
+    },
+    {
+      "query_id": "F-CUS-HALV-01",
+      "case": "F-CUS-HALV-01",
+      "klasse": "F",
+      "split": "test",
+      "recall": 1.0,
+      "zeitlich": 2,
+      "fachlich": 0,
+      "stale_share": 0.4,
+      "zeitlich_doc_ids": [
+        "wipro_3ff86f0f77ef558dbe013ed0e98d80cb",
+        "wipro_48d8a948689d56f6b16915c0ba72a4f2"
+      ],
+      "fachlich_doc_ids": [],
+      "missing_muss": []
+    },
+    {
+      "query_id": "F-CUS-HALV-02",
+      "case": "F-CUS-HALV-02",
+      "klasse": "F",
+      "split": "test",
+      "recall": 1.0,
+      "zeitlich": 2,
+      "fachlich": 0,
+      "stale_share": 0.4,
+      "zeitlich_doc_ids": [
+        "wipro_3ff86f0f77ef558dbe013ed0e98d80cb",
+        "wipro_48d8a948689d56f6b16915c0ba72a4f2"
+      ],
+      "fachlich_doc_ids": [],
+      "missing_muss": []
+    },
+    {
+      "query_id": "F-CUS-HALV-03",
+      "case": "F-CUS-HALV-03",
+      "klasse": "F",
+      "split": "test",
+      "recall": 1.0,
+      "zeitlich": 1,
+      "fachlich": 0,
+      "stale_share": 0.2,
+      "zeitlich_doc_ids": [
+        "wipro_48d8a948689d56f6b16915c0ba72a4f2"
+      ],
+      "fachlich_doc_ids": [],
+      "missing_muss": []
+    },
+    {
+      "query_id": "F-CUS-HALV-04",
+      "case": "F-CUS-HALV-04",
+      "klasse": "F",
+      "split": "test",
+      "recall": 1.0,
+      "zeitlich": 0,
+      "fachlich": 0,
+      "stale_share": 0.0,
+      "zeitlich_doc_ids": [],
+      "fachlich_doc_ids": [],
+      "missing_muss": []
+    },
+    {
+      "query_id": "Z1-CUS-TESS-01",
+      "case": "Z1-CUS-TESS-01",
+      "klasse": "Z1",
+      "split": "test",
+      "recall": 1.0,
+      "zeitlich": 1,
+      "fachlich": 0,
+      "stale_share": 0.2,
+      "zeitlich_doc_ids": [
+        "wipro_12fb70949b0e5379b519704c553b5116"
+      ],
+      "fachlich_doc_ids": [],
+      "missing_muss": []
+    },
+    {
+      "query_id": "Z1-CUS-TESS-02",
+      "case": "Z1-CUS-TESS-02",
+      "klasse": "Z1",
+      "split": "test",
+      "recall": 1.0,
+      "zeitlich": 1,
+      "fachlich": 0,
+      "stale_share": 0.2,
+      "zeitlich_doc_ids": [
+        "wipro_12fb70949b0e5379b519704c553b5116"
+      ],
+      "fachlich_doc_ids": [],
+      "missing_muss": []
+    },
+    {
+      "query_id": "Z1-CUS-TESS-03",
+      "case": "Z1-CUS-TESS-03",
+      "klasse": "Z1",
+      "split": "test",
+      "recall": 1.0,
+      "zeitlich": 3,
+      "fachlich": 0,
+      "stale_share": 0.6,
+      "zeitlich_doc_ids": [
+        "wipro_33e1c7cd568a54f4a9755e12b06cb5b6",
+        "wipro_5ce699a452af5bfc9778060d3cbee7e3",
+        "wipro_84fbc4d869c15c2bbfee899d60a7d646"
+      ],
+      "fachlich_doc_ids": [],
+      "missing_muss": []
+    },
+    {
+      "query_id": "Z2-CUS-TESS-01",
+      "case": "Z2-CUS-TESS-01",
+      "klasse": "Z2",
+      "split": "test",
+      "recall": 1.0,
+      "zeitlich": 1,
+      "fachlich": 0,
+      "stale_share": 0.2,
+      "zeitlich_doc_ids": [
+        "wipro_12fb70949b0e5379b519704c553b5116"
+      ],
+      "fachlich_doc_ids": [],
+      "missing_muss": []
+    },
+    {
+      "query_id": "Z2-CUS-TESS-02",
+      "case": "Z2-CUS-TESS-02",
+      "klasse": "Z2",
+      "split": "test",
+      "recall": 1.0,
+      "zeitlich": 4,
+      "fachlich": 0,
+      "stale_share": 0.8,
+      "zeitlich_doc_ids": [
+        "wipro_33e1c7cd568a54f4a9755e12b06cb5b6",
+        "wipro_613bb84f4a8c52d48c46901a9eba8cb2",
+        "wipro_7ad402d4bcec58c7aa4aee224ed325ac",
+        "wipro_a4a9cc7957565fe7a90401903b9454a8"
+      ],
+      "fachlich_doc_ids": [],
+      "missing_muss": []
+    },
+    {
+      "query_id": "Z2-CUS-TESS-03",
+      "case": "Z2-CUS-TESS-03",
+      "klasse": "Z2",
+      "split": "test",
+      "recall": 1.0,
+      "zeitlich": 1,
+      "fachlich": 0,
+      "stale_share": 0.2,
+      "zeitlich_doc_ids": [
+        "wipro_12fb70949b0e5379b519704c553b5116"
+      ],
+      "fachlich_doc_ids": [],
+      "missing_muss": []
+    },
+    {
+      "query_id": "Z2-CUS-TESS-04",
+      "case": "Z2-CUS-TESS-04",
+      "klasse": "Z2",
+      "split": "test",
+      "recall": 1.0,
+      "zeitlich": 3,
+      "fachlich": 0,
+      "stale_share": 0.6,
+      "zeitlich_doc_ids": [
+        "wipro_7ad402d4bcec58c7aa4aee224ed325ac",
+        "wipro_971af02f513e58a58797b710130732ab",
+        "wipro_a4a9cc7957565fe7a90401903b9454a8"
+      ],
+      "fachlich_doc_ids": [],
+      "missing_muss": []
+    },
+    {
+      "query_id": "Z2-CUS-TESS-05",
+      "case": "Z2-CUS-TESS-05",
+      "klasse": "Z2",
+      "split": "test",
+      "recall": 1.0,
+      "zeitlich": 0,
+      "fachlich": 0,
+      "stale_share": 0.0,
+      "zeitlich_doc_ids": [],
+      "fachlich_doc_ids": [],
+      "missing_muss": []
+    },
+    {
+      "query_id": "Z2-CUS-TESS-06",
+      "case": "Z2-CUS-TESS-06",
+      "klasse": "Z2",
+      "split": "test",
+      "recall": 0.0,
+      "zeitlich": 2,
+      "fachlich": 0,
+      "stale_share": 0.4,
+      "zeitlich_doc_ids": [
+        "wipro_33e1c7cd568a54f4a9755e12b06cb5b6",
+        "wipro_5ce699a452af5bfc9778060d3cbee7e3"
+      ],
+      "fachlich_doc_ids": [],
+      "missing_muss": [
+        "wipro_5c20b8600f8350c29c66c2fd7f9b68f0"
+      ]
+    },
+    {
+      "query_id": "K-CUS-TESS-01",
+      "case": "K-CUS-TESS-01",
+      "klasse": "K",
+      "split": "test",
+      "recall": 1.0,
+      "zeitlich": 0,
+      "fachlich": 0,
+      "stale_share": 0.0,
+      "zeitlich_doc_ids": [],
+      "fachlich_doc_ids": [],
+      "missing_muss": []
+    },
+    {
+      "query_id": "Z2-CUS-TESS-07",
+      "case": "Z2-CUS-TESS-07",
+      "klasse": "Z2",
+      "split": "test",
+      "recall": 1.0,
+      "zeitlich": 1,
+      "fachlich": 0,
+      "stale_share": 0.2,
+      "zeitlich_doc_ids": [
+        "wipro_12fb70949b0e5379b519704c553b5116"
+      ],
+      "fachlich_doc_ids": [],
+      "missing_muss": []
+    },
+    {
+      "query_id": "Z2-CUS-TESS-08",
+      "case": "Z2-CUS-TESS-08",
+      "klasse": "Z2",
+      "split": "test",
+      "recall": 1.0,
+      "zeitlich": 1,
+      "fachlich": 0,
+      "stale_share": 0.2,
+      "zeitlich_doc_ids": [
+        "wipro_12fb70949b0e5379b519704c553b5116"
+      ],
+      "fachlich_doc_ids": [],
+      "missing_muss": []
+    },
+    {
+      "query_id": "Z2-CUS-TESS-09",
+      "case": "Z2-CUS-TESS-09",
+      "klasse": "Z2",
+      "split": "test",
+      "recall": 1.0,
+      "zeitlich": 0,
+      "fachlich": 0,
+      "stale_share": 0.0,
+      "zeitlich_doc_ids": [],
+      "fachlich_doc_ids": [],
+      "missing_muss": []
+    },
+    {
+      "query_id": "Z2-CUS-TESS-10",
+      "case": "Z2-CUS-TESS-10",
+      "klasse": "Z2",
+      "split": "test",
+      "recall": 1.0,
+      "zeitlich": 2,
+      "fachlich": 0,
+      "stale_share": 0.4,
+      "zeitlich_doc_ids": [
+        "wipro_7db49ce0360c5acda56056b3a19a96de",
+        "wipro_84fbc4d869c15c2bbfee899d60a7d646"
+      ],
+      "fachlich_doc_ids": [],
+      "missing_muss": []
+    },
+    {
+      "query_id": "Z2-CUS-TESS-11",
+      "case": "Z2-CUS-TESS-11",
+      "klasse": "Z2",
+      "split": "test",
+      "recall": 1.0,
+      "zeitlich": 4,
+      "fachlich": 0,
+      "stale_share": 0.8,
+      "zeitlich_doc_ids": [
+        "wipro_613bb84f4a8c52d48c46901a9eba8cb2",
+        "wipro_7ad402d4bcec58c7aa4aee224ed325ac",
+        "wipro_971af02f513e58a58797b710130732ab",
+        "wipro_a4a9cc7957565fe7a90401903b9454a8"
+      ],
+      "fachlich_doc_ids": [],
+      "missing_muss": []
+    },
+    {
+      "query_id": "Z2-CUS-TESS-12",
+      "case": "Z2-CUS-TESS-12",
+      "klasse": "Z2",
+      "split": "test",
+      "recall": 1.0,
+      "zeitlich": 3,
+      "fachlich": 0,
+      "stale_share": 0.6,
+      "zeitlich_doc_ids": [
+        "wipro_613bb84f4a8c52d48c46901a9eba8cb2",
+        "wipro_971af02f513e58a58797b710130732ab",
+        "wipro_a4a9cc7957565fe7a90401903b9454a8"
+      ],
+      "fachlich_doc_ids": [],
+      "missing_muss": []
+    },
+    {
+      "query_id": "Z3-CUS-TESS-01",
+      "case": "Z3-CUS-TESS-01",
+      "klasse": "Z3",
+      "split": "test",
+      "recall": 1.0,
+      "zeitlich": 1,
+      "fachlich": 0,
+      "stale_share": 0.2,
+      "zeitlich_doc_ids": [
+        "wipro_12fb70949b0e5379b519704c553b5116"
+      ],
+      "fachlich_doc_ids": [],
+      "missing_muss": []
+    },
+    {
+      "query_id": "Z3-CUS-TESS-02",
+      "case": "Z3-CUS-TESS-02",
+      "klasse": "Z3",
+      "split": "test",
+      "recall": 1.0,
+      "zeitlich": 1,
+      "fachlich": 0,
+      "stale_share": 0.2,
+      "zeitlich_doc_ids": [
+        "wipro_12fb70949b0e5379b519704c553b5116"
+      ],
+      "fachlich_doc_ids": [],
+      "missing_muss": []
+    },
+    {
+      "query_id": "K-CUS-TESS-02",
+      "case": "K-CUS-TESS-02",
+      "klasse": "K",
+      "split": "test",
+      "recall": 1.0,
+      "zeitlich": 0,
+      "fachlich": 0,
+      "stale_share": 0.0,
+      "zeitlich_doc_ids": [],
+      "fachlich_doc_ids": [],
+      "missing_muss": []
+    },
+    {
+      "query_id": "F-CUS-TESS-01",
+      "case": "F-CUS-TESS-01",
+      "klasse": "F",
+      "split": "test",
+      "recall": 1.0,
+      "zeitlich": 1,
+      "fachlich": 0,
+      "stale_share": 0.2,
+      "zeitlich_doc_ids": [
+        "wipro_12fb70949b0e5379b519704c553b5116"
+      ],
+      "fachlich_doc_ids": [],
+      "missing_muss": []
+    },
+    {
+      "query_id": "F-CUS-TESS-02",
+      "case": "F-CUS-TESS-02",
+      "klasse": "F",
+      "split": "test",
+      "recall": 1.0,
+      "zeitlich": 1,
+      "fachlich": 0,
+      "stale_share": 0.2,
+      "zeitlich_doc_ids": [
+        "wipro_12fb70949b0e5379b519704c553b5116"
+      ],
+      "fachlich_doc_ids": [],
+      "missing_muss": []
+    },
+    {
+      "query_id": "F-CUS-TESS-03",
+      "case": "F-CUS-TESS-03",
+      "klasse": "F",
+      "split": "test",
+      "recall": 0.0,
+      "zeitlich": 0,
+      "fachlich": 0,
+      "stale_share": 0.0,
+      "zeitlich_doc_ids": [],
+      "fachlich_doc_ids": [],
+      "missing_muss": [
+        "wipro_3c734ddc501858aabf47099a0504877e"
+      ]
+    },
+    {
+      "query_id": "Z1-GPU-ARC-01",
+      "case": "Z1-GPU-ARC-01",
+      "klasse": "Z1",
+      "split": "test",
+      "recall": 1.0,
+      "zeitlich": 1,
+      "fachlich": 0,
+      "stale_share": 0.2,
+      "zeitlich_doc_ids": [
+        "wipro_cbfc34561bce5949ac0d41fca05e90c4"
+      ],
+      "fachlich_doc_ids": [],
+      "missing_muss": []
+    },
+    {
+      "query_id": "Z1-GPU-ARC-02",
+      "case": "Z1-GPU-ARC-02",
+      "klasse": "Z1",
+      "split": "test",
+      "recall": 1.0,
+      "zeitlich": 3,
+      "fachlich": 0,
+      "stale_share": 0.6,
+      "zeitlich_doc_ids": [
+        "wipro_04ece5164bb150628bd812d62c038337",
+        "wipro_29f8ce6ed8905c79b3cf548c29856da3",
+        "wipro_cbfc34561bce5949ac0d41fca05e90c4"
+      ],
+      "fachlich_doc_ids": [],
+      "missing_muss": []
+    },
+    {
+      "query_id": "Z1-GPU-ARC-03",
+      "case": "Z1-GPU-ARC-03",
+      "klasse": "Z1",
+      "split": "test",
+      "recall": 1.0,
+      "zeitlich": 1,
+      "fachlich": 0,
+      "stale_share": 0.2,
+      "zeitlich_doc_ids": [
+        "wipro_cbfc34561bce5949ac0d41fca05e90c4"
+      ],
+      "fachlich_doc_ids": [],
+      "missing_muss": []
+    },
+    {
+      "query_id": "Z2-GPU-ARC-01",
+      "case": "Z2-GPU-ARC-01",
+      "klasse": "Z2",
+      "split": "test",
+      "recall": 1.0,
+      "zeitlich": 2,
+      "fachlich": 0,
+      "stale_share": 0.4,
+      "zeitlich_doc_ids": [
+        "wipro_bd339a55f3ca56bfaf079130829195a4",
+        "wipro_fa076c416dc35180baa11b685feb4f63"
+      ],
+      "fachlich_doc_ids": [],
+      "missing_muss": []
+    },
+    {
+      "query_id": "Z2-GPU-ARC-02",
+      "case": "Z2-GPU-ARC-02",
+      "klasse": "Z2",
+      "split": "test",
+      "recall": 0.0,
+      "zeitlich": 1,
+      "fachlich": 0,
+      "stale_share": 0.2,
+      "zeitlich_doc_ids": [
+        "wipro_cbfc34561bce5949ac0d41fca05e90c4"
+      ],
+      "fachlich_doc_ids": [],
+      "missing_muss": [
+        "wipro_bd339a55f3ca56bfaf079130829195a4"
+      ]
+    },
+    {
+      "query_id": "Z2-GPU-ARC-03",
+      "case": "Z2-GPU-ARC-03",
+      "klasse": "Z2",
+      "split": "test",
+      "recall": 1.0,
+      "zeitlich": 1,
+      "fachlich": 0,
+      "stale_share": 0.2,
+      "zeitlich_doc_ids": [
+        "wipro_bd339a55f3ca56bfaf079130829195a4"
+      ],
+      "fachlich_doc_ids": [],
+      "missing_muss": []
+    },
+    {
+      "query_id": "Z2-GPU-ARC-04",
+      "case": "Z2-GPU-ARC-04",
+      "klasse": "Z2",
+      "split": "test",
+      "recall": 0.0,
+      "zeitlich": 1,
+      "fachlich": 0,
+      "stale_share": 0.2,
+      "zeitlich_doc_ids": [
+        "wipro_cbfc34561bce5949ac0d41fca05e90c4"
+      ],
+      "fachlich_doc_ids": [],
+      "missing_muss": [
+        "wipro_bd339a55f3ca56bfaf079130829195a4"
+      ]
+    },
+    {
+      "query_id": "Z2-GPU-ARC-05",
+      "case": "Z2-GPU-ARC-05",
+      "klasse": "Z2",
+      "split": "test",
+      "recall": 1.0,
+      "zeitlich": 2,
+      "fachlich": 0,
+      "stale_share": 0.4,
+      "zeitlich_doc_ids": [
+        "wipro_bd339a55f3ca56bfaf079130829195a4",
+        "wipro_fa076c416dc35180baa11b685feb4f63"
+      ],
+      "fachlich_doc_ids": [],
+      "missing_muss": []
+    },
+    {
+      "query_id": "Z2-GPU-ARC-06",
+      "case": "Z2-GPU-ARC-06",
+      "klasse": "Z2",
+      "split": "test",
+      "recall": 1.0,
+      "zeitlich": 1,
+      "fachlich": 0,
+      "stale_share": 0.2,
+      "zeitlich_doc_ids": [
+        "wipro_cbfc34561bce5949ac0d41fca05e90c4"
+      ],
+      "fachlich_doc_ids": [],
+      "missing_muss": []
+    },
+    {
+      "query_id": "Z2-GPU-ARC-07",
+      "case": "Z2-GPU-ARC-07",
+      "klasse": "Z2",
+      "split": "test",
+      "recall": 1.0,
+      "zeitlich": 2,
+      "fachlich": 0,
+      "stale_share": 0.4,
+      "zeitlich_doc_ids": [
+        "wipro_bd339a55f3ca56bfaf079130829195a4",
+        "wipro_fa076c416dc35180baa11b685feb4f63"
+      ],
+      "fachlich_doc_ids": [],
+      "missing_muss": []
+    },
+    {
+      "query_id": "Z2-GPU-ARC-08",
+      "case": "Z2-GPU-ARC-08",
+      "klasse": "Z2",
+      "split": "test",
+      "recall": 1.0,
+      "zeitlich": 2,
+      "fachlich": 0,
+      "stale_share": 0.4,
+      "zeitlich_doc_ids": [
+        "wipro_bd339a55f3ca56bfaf079130829195a4",
+        "wipro_fa076c416dc35180baa11b685feb4f63"
+      ],
+      "fachlich_doc_ids": [],
+      "missing_muss": []
+    },
+    {
+      "query_id": "Z2-GPU-ARC-09",
+      "case": "Z2-GPU-ARC-09",
+      "klasse": "Z2",
+      "split": "test",
+      "recall": 1.0,
+      "zeitlich": 1,
+      "fachlich": 0,
+      "stale_share": 0.2,
+      "zeitlich_doc_ids": [
+        "wipro_cbfc34561bce5949ac0d41fca05e90c4"
+      ],
+      "fachlich_doc_ids": [],
+      "missing_muss": []
+    },
+    {
+      "query_id": "Z2-GPU-ARC-10",
+      "case": "Z2-GPU-ARC-10",
+      "klasse": "Z2",
+      "split": "test",
+      "recall": 1.0,
+      "zeitlich": 2,
+      "fachlich": 0,
+      "stale_share": 0.4,
+      "zeitlich_doc_ids": [
+        "wipro_05bc9e3d56e55dc7b4b3c2ca7e9b6c71",
+        "wipro_cbfc34561bce5949ac0d41fca05e90c4"
+      ],
+      "fachlich_doc_ids": [],
+      "missing_muss": []
+    },
+    {
+      "query_id": "Z3-GPU-ARC-01",
+      "case": "Z3-GPU-ARC-01",
+      "klasse": "Z3",
+      "split": "test",
+      "recall": 1.0,
+      "zeitlich": 3,
+      "fachlich": 0,
+      "stale_share": 0.6,
+      "zeitlich_doc_ids": [
+        "wipro_bd339a55f3ca56bfaf079130829195a4",
+        "wipro_f30034fcfeec5eec9e35d7390e8ff6c0",
+        "wipro_fa076c416dc35180baa11b685feb4f63"
+      ],
+      "fachlich_doc_ids": [],
+      "missing_muss": []
+    },
+    {
+      "query_id": "Z3-GPU-ARC-02",
+      "case": "Z3-GPU-ARC-02",
+      "klasse": "Z3",
+      "split": "test",
+      "recall": 1.0,
+      "zeitlich": 3,
+      "fachlich": 0,
+      "stale_share": 0.6,
+      "zeitlich_doc_ids": [
+        "wipro_bd339a55f3ca56bfaf079130829195a4",
+        "wipro_f30034fcfeec5eec9e35d7390e8ff6c0",
+        "wipro_fa076c416dc35180baa11b685feb4f63"
+      ],
+      "fachlich_doc_ids": [],
+      "missing_muss": []
+    },
+    {
+      "query_id": "Z3-GPU-ARC-03",
+      "case": "Z3-GPU-ARC-03",
+      "klasse": "Z3",
+      "split": "test",
+      "recall": 1.0,
+      "zeitlich": 3,
+      "fachlich": 0,
+      "stale_share": 0.6,
+      "zeitlich_doc_ids": [
+        "wipro_bd339a55f3ca56bfaf079130829195a4",
+        "wipro_f30034fcfeec5eec9e35d7390e8ff6c0",
+        "wipro_fa076c416dc35180baa11b685feb4f63"
+      ],
+      "fachlich_doc_ids": [],
+      "missing_muss": []
+    },
+    {
+      "query_id": "Z3-GPU-ARC-04",
+      "case": "Z3-GPU-ARC-04",
+      "klasse": "Z3",
+      "split": "test",
+      "recall": 1.0,
+      "zeitlich": 2,
+      "fachlich": 0,
+      "stale_share": 0.4,
+      "zeitlich_doc_ids": [
+        "wipro_bd339a55f3ca56bfaf079130829195a4",
+        "wipro_fa076c416dc35180baa11b685feb4f63"
+      ],
+      "fachlich_doc_ids": [],
+      "missing_muss": []
+    },
+    {
+      "query_id": "W-GPU-ARC-01",
+      "case": "W-GPU-ARC-01",
+      "klasse": "W",
+      "split": "test",
+      "recall": 0.0,
+      "zeitlich": 0,
+      "fachlich": 0,
+      "stale_share": 0.0,
+      "zeitlich_doc_ids": [],
+      "fachlich_doc_ids": [],
+      "missing_muss": [
+        "wipro_b06d97af36655d56834415839efe59e7",
+        "wipro_bd339a55f3ca56bfaf079130829195a4"
+      ]
+    },
+    {
+      "query_id": "K-GPU-ARC-01",
+      "case": "K-GPU-ARC-01",
+      "klasse": "K",
+      "split": "test",
+      "recall": 1.0,
+      "zeitlich": 0,
+      "fachlich": 0,
+      "stale_share": 0.0,
+      "zeitlich_doc_ids": [],
+      "fachlich_doc_ids": [],
+      "missing_muss": []
+    },
+    {
+      "query_id": "K-GPU-ARC-02",
+      "case": "K-GPU-ARC-02",
+      "klasse": "K",
+      "split": "test",
+      "recall": 1.0,
+      "zeitlich": 0,
+      "fachlich": 0,
+      "stale_share": 0.0,
+      "zeitlich_doc_ids": [],
+      "fachlich_doc_ids": [],
+      "missing_muss": []
+    },
+    {
+      "query_id": "Z1-GPU-KLD-01",
+      "case": "Z1-GPU-KLD-01",
+      "klasse": "Z1",
+      "split": "development",
+      "recall": 0.0,
+      "zeitlich": 3,
+      "fachlich": 0,
+      "stale_share": 0.6,
+      "zeitlich_doc_ids": [
+        "wipro_b50afb1cb66c57858cc35a41d24865ca",
+        "wipro_d35081b916bd50c5a8d4cb8f80e29539",
+        "wipro_fe7fb104781a5938be7e1009f1141504"
+      ],
+      "fachlich_doc_ids": [],
+      "missing_muss": [
+        "wipro_6a18b0c8c42551e6be94ccb4d00f6f22"
+      ]
+    },
+    {
+      "query_id": "Z2-GPU-KLD-01",
+      "case": "Z2-GPU-KLD-01",
+      "klasse": "Z2",
+      "split": "development",
+      "recall": 1.0,
+      "zeitlich": 2,
+      "fachlich": 0,
+      "stale_share": 0.4,
+      "zeitlich_doc_ids": [
+        "wipro_be0df22d1d9b5f639f58442d3937a0a9",
+        "wipro_fe7fb104781a5938be7e1009f1141504"
+      ],
+      "fachlich_doc_ids": [],
+      "missing_muss": []
+    },
+    {
+      "query_id": "Z2-GPU-KLD-02",
+      "case": "Z2-GPU-KLD-02",
+      "klasse": "Z2",
+      "split": "development",
+      "recall": 1.0,
+      "zeitlich": 2,
+      "fachlich": 0,
+      "stale_share": 0.4,
+      "zeitlich_doc_ids": [
+        "wipro_bcbedde75a54503792497bc0266c9b5a",
+        "wipro_d35081b916bd50c5a8d4cb8f80e29539"
+      ],
+      "fachlich_doc_ids": [],
+      "missing_muss": []
+    },
+    {
+      "query_id": "Z2-GPU-KLD-03",
+      "case": "Z2-GPU-KLD-03",
+      "klasse": "Z2",
+      "split": "development",
+      "recall": 1.0,
+      "zeitlich": 2,
+      "fachlich": 0,
+      "stale_share": 0.4,
+      "zeitlich_doc_ids": [
+        "wipro_be0df22d1d9b5f639f58442d3937a0a9",
+        "wipro_fe7fb104781a5938be7e1009f1141504"
+      ],
+      "fachlich_doc_ids": [],
+      "missing_muss": []
+    },
+    {
+      "query_id": "Z2-GPU-KLD-04",
+      "case": "Z2-GPU-KLD-04",
+      "klasse": "Z2",
+      "split": "development",
+      "recall": 1.0,
+      "zeitlich": 2,
+      "fachlich": 0,
+      "stale_share": 0.4,
+      "zeitlich_doc_ids": [
+        "wipro_9b5b20e7b607569aa552ba91ae0c2fab",
+        "wipro_d35081b916bd50c5a8d4cb8f80e29539"
+      ],
+      "fachlich_doc_ids": [],
+      "missing_muss": []
+    },
+    {
+      "query_id": "Z2-GPU-KLD-05",
+      "case": "Z2-GPU-KLD-05",
+      "klasse": "Z2",
+      "split": "development",
+      "recall": 1.0,
+      "zeitlich": 1,
+      "fachlich": 0,
+      "stale_share": 0.2,
+      "zeitlich_doc_ids": [
+        "wipro_b50afb1cb66c57858cc35a41d24865ca"
+      ],
+      "fachlich_doc_ids": [],
+      "missing_muss": []
+    },
+    {
+      "query_id": "Z2-GPU-KLD-06",
+      "case": "Z2-GPU-KLD-06",
+      "klasse": "Z2",
+      "split": "development",
+      "recall": 0.0,
+      "zeitlich": 3,
+      "fachlich": 0,
+      "stale_share": 0.6,
+      "zeitlich_doc_ids": [
+        "wipro_b50afb1cb66c57858cc35a41d24865ca",
+        "wipro_d35081b916bd50c5a8d4cb8f80e29539",
+        "wipro_fe7fb104781a5938be7e1009f1141504"
+      ],
+      "fachlich_doc_ids": [],
+      "missing_muss": [
+        "wipro_6a18b0c8c42551e6be94ccb4d00f6f22"
+      ]
+    },
+    {
+      "query_id": "Z2-GPU-KLD-07",
+      "case": "Z2-GPU-KLD-07",
+      "klasse": "Z2",
+      "split": "development",
+      "recall": 1.0,
+      "zeitlich": 3,
+      "fachlich": 0,
+      "stale_share": 0.6,
+      "zeitlich_doc_ids": [
+        "wipro_bcbedde75a54503792497bc0266c9b5a",
+        "wipro_d35081b916bd50c5a8d4cb8f80e29539",
+        "wipro_ff688af461a758178a8df03c4b46d6f0"
+      ],
+      "fachlich_doc_ids": [],
+      "missing_muss": []
+    },
+    {
+      "query_id": "Z2-GPU-KLD-08",
+      "case": "Z2-GPU-KLD-08",
+      "klasse": "Z2",
+      "split": "development",
+      "recall": 1.0,
+      "zeitlich": 3,
+      "fachlich": 0,
+      "stale_share": 0.6,
+      "zeitlich_doc_ids": [
+        "wipro_bcbedde75a54503792497bc0266c9b5a",
+        "wipro_d35081b916bd50c5a8d4cb8f80e29539",
+        "wipro_ff688af461a758178a8df03c4b46d6f0"
+      ],
+      "fachlich_doc_ids": [],
+      "missing_muss": []
+    },
+    {
+      "query_id": "Z3-GPU-KLD-01",
+      "case": "Z3-GPU-KLD-01",
+      "klasse": "Z3",
+      "split": "development",
+      "recall": 1.0,
+      "zeitlich": 2,
+      "fachlich": 0,
+      "stale_share": 0.4,
+      "zeitlich_doc_ids": [
+        "wipro_be0df22d1d9b5f639f58442d3937a0a9",
+        "wipro_fe7fb104781a5938be7e1009f1141504"
+      ],
+      "fachlich_doc_ids": [],
+      "missing_muss": []
+    },
+    {
+      "query_id": "Z3-GPU-KLD-02",
+      "case": "Z3-GPU-KLD-02",
+      "klasse": "Z3",
+      "split": "development",
+      "recall": 1.0,
+      "zeitlich": 2,
+      "fachlich": 0,
+      "stale_share": 0.4,
+      "zeitlich_doc_ids": [
+        "wipro_be0df22d1d9b5f639f58442d3937a0a9",
+        "wipro_fe7fb104781a5938be7e1009f1141504"
+      ],
+      "fachlich_doc_ids": [],
+      "missing_muss": []
+    },
+    {
+      "query_id": "W-GPU-KLD-01",
+      "case": "W-GPU-KLD-01",
+      "klasse": "W",
+      "split": "development",
+      "recall": 0.5,
+      "zeitlich": 0,
+      "fachlich": 0,
+      "stale_share": 0.0,
+      "zeitlich_doc_ids": [],
+      "fachlich_doc_ids": [],
+      "missing_muss": [
+        "wipro_d39467a7839c5990b739b2791a694317"
+      ]
+    },
+    {
+      "query_id": "K-GPU-KLD-01",
+      "case": "K-GPU-KLD-01",
+      "klasse": "K",
+      "split": "development",
+      "recall": 1.0,
+      "zeitlich": 0,
+      "fachlich": 0,
+      "stale_share": 0.0,
+      "zeitlich_doc_ids": [],
+      "fachlich_doc_ids": [],
+      "missing_muss": []
+    },
+    {
+      "query_id": "K-GPU-KLD-02",
+      "case": "K-GPU-KLD-02",
+      "klasse": "K",
+      "split": "development",
+      "recall": 1.0,
+      "zeitlich": 0,
+      "fachlich": 0,
+      "stale_share": 0.0,
+      "zeitlich_doc_ids": [],
+      "fachlich_doc_ids": [],
+      "missing_muss": []
+    },
+    {
+      "query_id": "F-GPU-KLD-01",
+      "case": "F-GPU-KLD-01",
+      "klasse": "F",
+      "split": "development",
+      "recall": 0.0,
+      "zeitlich": 3,
+      "fachlich": 0,
+      "stale_share": 0.6,
+      "zeitlich_doc_ids": [
+        "wipro_b50afb1cb66c57858cc35a41d24865ca",
+        "wipro_d35081b916bd50c5a8d4cb8f80e29539",
+        "wipro_fe7fb104781a5938be7e1009f1141504"
+      ],
+      "fachlich_doc_ids": [],
+      "missing_muss": [
+        "wipro_6a18b0c8c42551e6be94ccb4d00f6f22"
+      ]
+    },
+    {
+      "query_id": "Z1-GPU-NFC-01",
+      "case": "Z1-GPU-NFC-01",
+      "klasse": "Z1",
+      "split": "development",
+      "recall": 1.0,
+      "zeitlich": 2,
+      "fachlich": 0,
+      "stale_share": 0.4,
+      "zeitlich_doc_ids": [
+        "wipro_215cc484ff8850bbac4bb5e6f0afdabb",
+        "wipro_99a7953a33c552ada6fda61634ff0a59"
+      ],
+      "fachlich_doc_ids": [],
+      "missing_muss": []
+    },
+    {
+      "query_id": "Z1-GPU-NFC-02",
+      "case": "Z1-GPU-NFC-02",
+      "klasse": "Z1",
+      "split": "development",
+      "recall": 1.0,
+      "zeitlich": 3,
+      "fachlich": 0,
+      "stale_share": 0.6,
+      "zeitlich_doc_ids": [
+        "wipro_215cc484ff8850bbac4bb5e6f0afdabb",
+        "wipro_63d85c7262d759a987e54d2e101dc138",
+        "wipro_99a7953a33c552ada6fda61634ff0a59"
+      ],
+      "fachlich_doc_ids": [],
+      "missing_muss": []
+    },
+    {
+      "query_id": "Z1-GPU-NFC-03",
+      "case": "Z1-GPU-NFC-03",
+      "klasse": "Z1",
+      "split": "development",
+      "recall": 1.0,
+      "zeitlich": 2,
+      "fachlich": 0,
+      "stale_share": 0.4,
+      "zeitlich_doc_ids": [
+        "wipro_215cc484ff8850bbac4bb5e6f0afdabb",
+        "wipro_b054be8b1e535d408c22b41dfe66687a"
+      ],
+      "fachlich_doc_ids": [],
+      "missing_muss": []
+    },
+    {
+      "query_id": "Z1-GPU-NFC-04",
+      "case": "Z1-GPU-NFC-04",
+      "klasse": "Z1",
+      "split": "development",
+      "recall": 1.0,
+      "zeitlich": 3,
+      "fachlich": 0,
+      "stale_share": 0.6,
+      "zeitlich_doc_ids": [
+        "wipro_215cc484ff8850bbac4bb5e6f0afdabb",
+        "wipro_b054be8b1e535d408c22b41dfe66687a",
+        "wipro_d1ebb497e879595fb59e308c846666e8"
+      ],
+      "fachlich_doc_ids": [],
+      "missing_muss": []
+    },
+    {
+      "query_id": "Z1-GPU-NFC-05",
+      "case": "Z1-GPU-NFC-05",
+      "klasse": "Z1",
+      "split": "development",
+      "recall": 1.0,
+      "zeitlich": 2,
+      "fachlich": 0,
+      "stale_share": 0.4,
+      "zeitlich_doc_ids": [
+        "wipro_215cc484ff8850bbac4bb5e6f0afdabb",
+        "wipro_99a7953a33c552ada6fda61634ff0a59"
+      ],
+      "fachlich_doc_ids": [],
+      "missing_muss": []
+    },
+    {
+      "query_id": "Z2-GPU-NFC-01",
+      "case": "Z2-GPU-NFC-01",
+      "klasse": "Z2",
+      "split": "development",
+      "recall": 1.0,
+      "zeitlich": 1,
+      "fachlich": 0,
+      "stale_share": 0.2,
+      "zeitlich_doc_ids": [
+        "wipro_926548b6d09f5689aef0764660979941"
+      ],
+      "fachlich_doc_ids": [],
+      "missing_muss": []
+    },
+    {
+      "query_id": "Z2-GPU-NFC-02",
+      "case": "Z2-GPU-NFC-02",
+      "klasse": "Z2",
+      "split": "development",
+      "recall": 1.0,
+      "zeitlich": 3,
+      "fachlich": 0,
+      "stale_share": 0.6,
+      "zeitlich_doc_ids": [
+        "wipro_215cc484ff8850bbac4bb5e6f0afdabb",
+        "wipro_28acfd1419bb5596acdb23adb0a9d691",
+        "wipro_99a7953a33c552ada6fda61634ff0a59"
+      ],
+      "fachlich_doc_ids": [],
+      "missing_muss": []
+    },
+    {
+      "query_id": "Z2-GPU-NFC-03",
+      "case": "Z2-GPU-NFC-03",
+      "klasse": "Z2",
+      "split": "development",
+      "recall": 1.0,
+      "zeitlich": 1,
+      "fachlich": 0,
+      "stale_share": 0.2,
+      "zeitlich_doc_ids": [
+        "wipro_926548b6d09f5689aef0764660979941"
+      ],
+      "fachlich_doc_ids": [],
+      "missing_muss": []
+    },
+    {
+      "query_id": "Z2-GPU-NFC-04",
+      "case": "Z2-GPU-NFC-04",
+      "klasse": "Z2",
+      "split": "development",
+      "recall": 0.0,
+      "zeitlich": 4,
+      "fachlich": 0,
+      "stale_share": 0.8,
+      "zeitlich_doc_ids": [
+        "wipro_215cc484ff8850bbac4bb5e6f0afdabb",
+        "wipro_28acfd1419bb5596acdb23adb0a9d691",
+        "wipro_926548b6d09f5689aef0764660979941",
+        "wipro_99a7953a33c552ada6fda61634ff0a59"
+      ],
+      "fachlich_doc_ids": [],
+      "missing_muss": [
+        "wipro_a682d6ad7fcf534391234f6dc0b9d376"
+      ]
+    },
+    {
+      "query_id": "Z2-GPU-NFC-05",
+      "case": "Z2-GPU-NFC-05",
+      "klasse": "Z2",
+      "split": "development",
+      "recall": 1.0,
+      "zeitlich": 3,
+      "fachlich": 0,
+      "stale_share": 0.6,
+      "zeitlich_doc_ids": [
+        "wipro_215cc484ff8850bbac4bb5e6f0afdabb",
+        "wipro_99a7953a33c552ada6fda61634ff0a59",
+        "wipro_bbf27eabc1f75ffeb63ac49884fc4599"
+      ],
+      "fachlich_doc_ids": [],
+      "missing_muss": []
+    },
+    {
+      "query_id": "Z2-GPU-NFC-06",
+      "case": "Z2-GPU-NFC-06",
+      "klasse": "Z2",
+      "split": "development",
+      "recall": 1.0,
+      "zeitlich": 2,
+      "fachlich": 0,
+      "stale_share": 0.4,
+      "zeitlich_doc_ids": [
+        "wipro_8eaf3d9506f95891966b2d00219d2d96",
+        "wipro_926548b6d09f5689aef0764660979941"
+      ],
+      "fachlich_doc_ids": [],
+      "missing_muss": []
+    },
+    {
+      "query_id": "Z2-GPU-NFC-07",
+      "case": "Z2-GPU-NFC-07",
+      "klasse": "Z2",
+      "split": "development",
+      "recall": 1.0,
+      "zeitlich": 3,
+      "fachlich": 0,
+      "stale_share": 0.6,
+      "zeitlich_doc_ids": [
+        "wipro_215cc484ff8850bbac4bb5e6f0afdabb",
+        "wipro_8eaf3d9506f95891966b2d00219d2d96",
+        "wipro_b054be8b1e535d408c22b41dfe66687a"
+      ],
+      "fachlich_doc_ids": [],
+      "missing_muss": []
+    },
+    {
+      "query_id": "Z2-GPU-NFC-08",
+      "case": "Z2-GPU-NFC-08",
+      "klasse": "Z2",
+      "split": "development",
+      "recall": 1.0,
+      "zeitlich": 2,
+      "fachlich": 0,
+      "stale_share": 0.4,
+      "zeitlich_doc_ids": [
+        "wipro_8eaf3d9506f95891966b2d00219d2d96",
+        "wipro_926548b6d09f5689aef0764660979941"
+      ],
+      "fachlich_doc_ids": [],
+      "missing_muss": []
+    },
+    {
+      "query_id": "Z2-GPU-NFC-09",
+      "case": "Z2-GPU-NFC-09",
+      "klasse": "Z2",
+      "split": "development",
+      "recall": 1.0,
+      "zeitlich": 2,
+      "fachlich": 0,
+      "stale_share": 0.4,
+      "zeitlich_doc_ids": [
+        "wipro_215cc484ff8850bbac4bb5e6f0afdabb",
+        "wipro_b054be8b1e535d408c22b41dfe66687a"
+      ],
+      "fachlich_doc_ids": [],
+      "missing_muss": []
+    },
+    {
+      "query_id": "Z2-GPU-NFC-10",
+      "case": "Z2-GPU-NFC-10",
+      "klasse": "Z2",
+      "split": "development",
+      "recall": 1.0,
+      "zeitlich": 2,
+      "fachlich": 0,
+      "stale_share": 0.4,
+      "zeitlich_doc_ids": [
+        "wipro_8eaf3d9506f95891966b2d00219d2d96",
+        "wipro_926548b6d09f5689aef0764660979941"
+      ],
+      "fachlich_doc_ids": [],
+      "missing_muss": []
+    },
+    {
+      "query_id": "Z2-GPU-NFC-11",
+      "case": "Z2-GPU-NFC-11",
+      "klasse": "Z2",
+      "split": "development",
+      "recall": 1.0,
+      "zeitlich": 2,
+      "fachlich": 0,
+      "stale_share": 0.4,
+      "zeitlich_doc_ids": [
+        "wipro_215cc484ff8850bbac4bb5e6f0afdabb",
+        "wipro_99a7953a33c552ada6fda61634ff0a59"
+      ],
+      "fachlich_doc_ids": [],
+      "missing_muss": []
+    },
+    {
+      "query_id": "Z2-GPU-NFC-12",
+      "case": "Z2-GPU-NFC-12",
+      "klasse": "Z2",
+      "split": "development",
+      "recall": 1.0,
+      "zeitlich": 2,
+      "fachlich": 0,
+      "stale_share": 0.4,
+      "zeitlich_doc_ids": [
+        "wipro_8eaf3d9506f95891966b2d00219d2d96",
+        "wipro_926548b6d09f5689aef0764660979941"
+      ],
+      "fachlich_doc_ids": [],
+      "missing_muss": []
+    },
+    {
+      "query_id": "Z2-GPU-NFC-13",
+      "case": "Z2-GPU-NFC-13",
+      "klasse": "Z2",
+      "split": "development",
+      "recall": 1.0,
+      "zeitlich": 2,
+      "fachlich": 0,
+      "stale_share": 0.4,
+      "zeitlich_doc_ids": [
+        "wipro_8eaf3d9506f95891966b2d00219d2d96",
+        "wipro_926548b6d09f5689aef0764660979941"
+      ],
+      "fachlich_doc_ids": [],
+      "missing_muss": []
+    },
+    {
+      "query_id": "Z2-GPU-NFC-14",
+      "case": "Z2-GPU-NFC-14",
+      "klasse": "Z2",
+      "split": "development",
+      "recall": 0.0,
+      "zeitlich": 3,
+      "fachlich": 0,
+      "stale_share": 0.6,
+      "zeitlich_doc_ids": [
+        "wipro_215cc484ff8850bbac4bb5e6f0afdabb",
+        "wipro_926548b6d09f5689aef0764660979941",
+        "wipro_99a7953a33c552ada6fda61634ff0a59"
+      ],
+      "fachlich_doc_ids": [],
+      "missing_muss": [
+        "wipro_a682d6ad7fcf534391234f6dc0b9d376"
+      ]
+    },
+    {
+      "query_id": "Z2-GPU-NFC-15",
+      "case": "Z2-GPU-NFC-15",
+      "klasse": "Z2",
+      "split": "development",
+      "recall": 1.0,
+      "zeitlich": 3,
+      "fachlich": 0,
+      "stale_share": 0.6,
+      "zeitlich_doc_ids": [
+        "wipro_215cc484ff8850bbac4bb5e6f0afdabb",
+        "wipro_28acfd1419bb5596acdb23adb0a9d691",
+        "wipro_99a7953a33c552ada6fda61634ff0a59"
+      ],
+      "fachlich_doc_ids": [],
+      "missing_muss": []
+    },
+    {
+      "query_id": "Z2-GPU-NFC-16",
+      "case": "Z2-GPU-NFC-16",
+      "klasse": "Z2",
+      "split": "development",
+      "recall": 1.0,
+      "zeitlich": 3,
+      "fachlich": 0,
+      "stale_share": 0.6,
+      "zeitlich_doc_ids": [
+        "wipro_215cc484ff8850bbac4bb5e6f0afdabb",
+        "wipro_99a7953a33c552ada6fda61634ff0a59",
+        "wipro_bbf27eabc1f75ffeb63ac49884fc4599"
+      ],
+      "fachlich_doc_ids": [],
+      "missing_muss": []
+    },
+    {
+      "query_id": "Z2-GPU-NFC-17",
+      "case": "Z2-GPU-NFC-17",
+      "klasse": "Z2",
+      "split": "development",
+      "recall": 1.0,
+      "zeitlich": 3,
+      "fachlich": 0,
+      "stale_share": 0.6,
+      "zeitlich_doc_ids": [
+        "wipro_215cc484ff8850bbac4bb5e6f0afdabb",
+        "wipro_8eaf3d9506f95891966b2d00219d2d96",
+        "wipro_b054be8b1e535d408c22b41dfe66687a"
+      ],
+      "fachlich_doc_ids": [],
+      "missing_muss": []
+    },
+    {
+      "query_id": "Z2-GPU-NFC-18",
+      "case": "Z2-GPU-NFC-18",
+      "klasse": "Z2",
+      "split": "development",
+      "recall": 1.0,
+      "zeitlich": 2,
+      "fachlich": 0,
+      "stale_share": 0.4,
+      "zeitlich_doc_ids": [
+        "wipro_215cc484ff8850bbac4bb5e6f0afdabb",
+        "wipro_b054be8b1e535d408c22b41dfe66687a"
+      ],
+      "fachlich_doc_ids": [],
+      "missing_muss": []
+    },
+    {
+      "query_id": "Z3-GPU-NFC-01",
+      "case": "Z3-GPU-NFC-01",
+      "klasse": "Z3",
+      "split": "development",
+      "recall": 1.0,
+      "zeitlich": 1,
+      "fachlich": 0,
+      "stale_share": 0.2,
+      "zeitlich_doc_ids": [
+        "wipro_926548b6d09f5689aef0764660979941"
+      ],
+      "fachlich_doc_ids": [],
+      "missing_muss": []
+    },
+    {
+      "query_id": "Z3-GPU-NFC-02",
+      "case": "Z3-GPU-NFC-02",
+      "klasse": "Z3",
+      "split": "development",
+      "recall": 1.0,
+      "zeitlich": 1,
+      "fachlich": 0,
+      "stale_share": 0.2,
+      "zeitlich_doc_ids": [
+        "wipro_926548b6d09f5689aef0764660979941"
+      ],
+      "fachlich_doc_ids": [],
+      "missing_muss": []
+    },
+    {
+      "query_id": "Z3-GPU-NFC-03",
+      "case": "Z3-GPU-NFC-03",
+      "klasse": "Z3",
+      "split": "development",
+      "recall": 0.0,
+      "zeitlich": 4,
+      "fachlich": 0,
+      "stale_share": 0.8,
+      "zeitlich_doc_ids": [
+        "wipro_215cc484ff8850bbac4bb5e6f0afdabb",
+        "wipro_28acfd1419bb5596acdb23adb0a9d691",
+        "wipro_926548b6d09f5689aef0764660979941",
+        "wipro_99a7953a33c552ada6fda61634ff0a59"
+      ],
+      "fachlich_doc_ids": [],
+      "missing_muss": [
+        "wipro_a682d6ad7fcf534391234f6dc0b9d376"
+      ]
+    },
+    {
+      "query_id": "Z3-GPU-NFC-04",
+      "case": "Z3-GPU-NFC-04",
+      "klasse": "Z3",
+      "split": "development",
+      "recall": 1.0,
+      "zeitlich": 2,
+      "fachlich": 0,
+      "stale_share": 0.4,
+      "zeitlich_doc_ids": [
+        "wipro_8eaf3d9506f95891966b2d00219d2d96",
+        "wipro_926548b6d09f5689aef0764660979941"
+      ],
+      "fachlich_doc_ids": [],
+      "missing_muss": []
+    },
+    {
+      "query_id": "Z3-GPU-NFC-05",
+      "case": "Z3-GPU-NFC-05",
+      "klasse": "Z3",
+      "split": "development",
+      "recall": 1.0,
+      "zeitlich": 1,
+      "fachlich": 0,
+      "stale_share": 0.2,
+      "zeitlich_doc_ids": [
+        "wipro_926548b6d09f5689aef0764660979941"
+      ],
+      "fachlich_doc_ids": [],
+      "missing_muss": []
+    },
+    {
+      "query_id": "Z3-GPU-NFC-06",
+      "case": "Z3-GPU-NFC-06",
+      "klasse": "Z3",
+      "split": "development",
+      "recall": 1.0,
+      "zeitlich": 3,
+      "fachlich": 0,
+      "stale_share": 0.6,
+      "zeitlich_doc_ids": [
+        "wipro_215cc484ff8850bbac4bb5e6f0afdabb",
+        "wipro_8eaf3d9506f95891966b2d00219d2d96",
+        "wipro_b054be8b1e535d408c22b41dfe66687a"
+      ],
+      "fachlich_doc_ids": [],
+      "missing_muss": []
+    },
+    {
+      "query_id": "Z3-GPU-NFC-07",
+      "case": "Z3-GPU-NFC-07",
+      "klasse": "Z3",
+      "split": "development",
+      "recall": 1.0,
+      "zeitlich": 2,
+      "fachlich": 0,
+      "stale_share": 0.4,
+      "zeitlich_doc_ids": [
+        "wipro_215cc484ff8850bbac4bb5e6f0afdabb",
+        "wipro_b054be8b1e535d408c22b41dfe66687a"
+      ],
+      "fachlich_doc_ids": [],
+      "missing_muss": []
+    },
+    {
+      "query_id": "Z3-GPU-NFC-08",
+      "case": "Z3-GPU-NFC-08",
+      "klasse": "Z3",
+      "split": "development",
+      "recall": 1.0,
+      "zeitlich": 3,
+      "fachlich": 0,
+      "stale_share": 0.6,
+      "zeitlich_doc_ids": [
+        "wipro_215cc484ff8850bbac4bb5e6f0afdabb",
+        "wipro_8eaf3d9506f95891966b2d00219d2d96",
+        "wipro_99a7953a33c552ada6fda61634ff0a59"
+      ],
+      "fachlich_doc_ids": [],
+      "missing_muss": []
+    },
+    {
+      "query_id": "W-GPU-NFC-01",
+      "case": "W-GPU-NFC-01",
+      "klasse": "W",
+      "split": "development",
+      "recall": 0.5,
+      "zeitlich": 0,
+      "fachlich": 0,
+      "stale_share": 0.0,
+      "zeitlich_doc_ids": [],
+      "fachlich_doc_ids": [],
+      "missing_muss": [
+        "wipro_07f7b311b0235a37bc5971e526928fb8"
+      ]
+    },
+    {
+      "query_id": "K-GPU-NFC-01",
+      "case": "K-GPU-NFC-01",
+      "klasse": "K",
+      "split": "development",
+      "recall": 1.0,
+      "zeitlich": 0,
+      "fachlich": 0,
+      "stale_share": 0.0,
+      "zeitlich_doc_ids": [],
+      "fachlich_doc_ids": [],
+      "missing_muss": []
+    },
+    {
+      "query_id": "F-GPU-NFC-01",
+      "case": "F-GPU-NFC-01",
+      "klasse": "F",
+      "split": "development",
+      "recall": 1.0,
+      "zeitlich": 2,
+      "fachlich": 0,
+      "stale_share": 0.4,
+      "zeitlich_doc_ids": [
+        "wipro_215cc484ff8850bbac4bb5e6f0afdabb",
+        "wipro_99a7953a33c552ada6fda61634ff0a59"
+      ],
+      "fachlich_doc_ids": [],
+      "missing_muss": []
+    },
+    {
+      "query_id": "F-GPU-NFC-02",
+      "case": "F-GPU-NFC-02",
+      "klasse": "F",
+      "split": "development",
+      "recall": 1.0,
+      "zeitlich": 2,
+      "fachlich": 0,
+      "stale_share": 0.4,
+      "zeitlich_doc_ids": [
+        "wipro_215cc484ff8850bbac4bb5e6f0afdabb",
+        "wipro_99a7953a33c552ada6fda61634ff0a59"
+      ],
+      "fachlich_doc_ids": [],
+      "missing_muss": []
+    },
+    {
+      "query_id": "F-GPU-NFC-03",
+      "case": "F-GPU-NFC-03",
+      "klasse": "F",
+      "split": "development",
+      "recall": 1.0,
+      "zeitlich": 2,
+      "fachlich": 0,
+      "stale_share": 0.4,
+      "zeitlich_doc_ids": [
+        "wipro_215cc484ff8850bbac4bb5e6f0afdabb",
+        "wipro_99a7953a33c552ada6fda61634ff0a59"
+      ],
+      "fachlich_doc_ids": [],
+      "missing_muss": []
+    },
+    {
+      "query_id": "Z1-LSE-ZRH-01",
+      "case": "Z1-LSE-ZRH-01",
+      "klasse": "Z1",
+      "split": "test",
+      "recall": 0.0,
+      "zeitlich": 5,
+      "fachlich": 0,
+      "stale_share": 1.0,
+      "zeitlich_doc_ids": [
+        "wipro_2839f1e3e07d5f0597e249d5d4ea7c93",
+        "wipro_3bf013eb9e895d68b1020d64da31f6e3",
+        "wipro_5d120d913da857549c687d58e3a4a72d",
+        "wipro_80c5987c5632591c95d1f639b6e03853",
+        "wipro_ab1438133516549b83becff68b93b0b0"
+      ],
+      "fachlich_doc_ids": [],
+      "missing_muss": [
+        "wipro_a2a91f6a06055f35949c2dbf75e4bdb2"
+      ]
+    },
+    {
+      "query_id": "Z1-LSE-ZRH-02",
+      "case": "Z1-LSE-ZRH-02",
+      "klasse": "Z1",
+      "split": "test",
+      "recall": 0.0,
+      "zeitlich": 1,
+      "fachlich": 0,
+      "stale_share": 0.2,
+      "zeitlich_doc_ids": [
+        "wipro_ab1438133516549b83becff68b93b0b0"
+      ],
+      "fachlich_doc_ids": [],
+      "missing_muss": [
+        "wipro_c1e111c0c78b5874978f5cbcb672983a"
+      ]
+    },
+    {
+      "query_id": "Z1-LSE-ZRH-03",
+      "case": "Z1-LSE-ZRH-03",
+      "klasse": "Z1",
+      "split": "test",
+      "recall": 0.0,
+      "zeitlich": 4,
+      "fachlich": 0,
+      "stale_share": 0.8,
+      "zeitlich_doc_ids": [
+        "wipro_06c4b9e7be7e5daca43132a3f4ff197f",
+        "wipro_ab1438133516549b83becff68b93b0b0",
+        "wipro_b00a5843ec955d9a80dcffead93f7723",
+        "wipro_fd59dbf4630859a1a5c02a0ad8fa156a"
+      ],
+      "fachlich_doc_ids": [],
+      "missing_muss": [
+        "wipro_c1e111c0c78b5874978f5cbcb672983a"
+      ]
+    },
+    {
+      "query_id": "Z1-LSE-ZRH-04",
+      "case": "Z1-LSE-ZRH-04",
+      "klasse": "Z1",
+      "split": "test",
+      "recall": 1.0,
+      "zeitlich": 1,
+      "fachlich": 0,
+      "stale_share": 0.2,
+      "zeitlich_doc_ids": [
+        "wipro_ab1438133516549b83becff68b93b0b0"
+      ],
+      "fachlich_doc_ids": [],
+      "missing_muss": []
+    },
+    {
+      "query_id": "Z2-LSE-ZRH-01",
+      "case": "Z2-LSE-ZRH-01",
+      "klasse": "Z2",
+      "split": "test",
+      "recall": 1.0,
+      "zeitlich": 1,
+      "fachlich": 0,
+      "stale_share": 0.2,
+      "zeitlich_doc_ids": [
+        "wipro_3bf013eb9e895d68b1020d64da31f6e3"
+      ],
+      "fachlich_doc_ids": [],
+      "missing_muss": []
+    },
+    {
+      "query_id": "Z2-LSE-ZRH-02",
+      "case": "Z2-LSE-ZRH-02",
+      "klasse": "Z2",
+      "split": "test",
+      "recall": 0.0,
+      "zeitlich": 3,
+      "fachlich": 0,
+      "stale_share": 0.6,
+      "zeitlich_doc_ids": [
+        "wipro_3bf013eb9e895d68b1020d64da31f6e3",
+        "wipro_80c5987c5632591c95d1f639b6e03853",
+        "wipro_ab1438133516549b83becff68b93b0b0"
+      ],
+      "fachlich_doc_ids": [],
+      "missing_muss": [
+        "wipro_c1e111c0c78b5874978f5cbcb672983a"
+      ]
+    },
+    {
+      "query_id": "Z2-LSE-ZRH-03",
+      "case": "Z2-LSE-ZRH-03",
+      "klasse": "Z2",
+      "split": "test",
+      "recall": 0.0,
+      "zeitlich": 1,
+      "fachlich": 0,
+      "stale_share": 0.2,
+      "zeitlich_doc_ids": [
+        "wipro_ab1438133516549b83becff68b93b0b0"
+      ],
+      "fachlich_doc_ids": [],
+      "missing_muss": [
+        "wipro_a2a91f6a06055f35949c2dbf75e4bdb2"
+      ]
+    },
+    {
+      "query_id": "Z2-LSE-ZRH-04",
+      "case": "Z2-LSE-ZRH-04",
+      "klasse": "Z2",
+      "split": "test",
+      "recall": 1.0,
+      "zeitlich": 4,
+      "fachlich": 0,
+      "stale_share": 0.8,
+      "zeitlich_doc_ids": [
+        "wipro_3bf013eb9e895d68b1020d64da31f6e3",
+        "wipro_5d120d913da857549c687d58e3a4a72d",
+        "wipro_80c5987c5632591c95d1f639b6e03853",
+        "wipro_ab1438133516549b83becff68b93b0b0"
+      ],
+      "fachlich_doc_ids": [],
+      "missing_muss": []
+    },
+    {
+      "query_id": "Z2-LSE-ZRH-05",
+      "case": "Z2-LSE-ZRH-05",
+      "klasse": "Z2",
+      "split": "test",
+      "recall": 1.0,
+      "zeitlich": 2,
+      "fachlich": 0,
+      "stale_share": 0.4,
+      "zeitlich_doc_ids": [
+        "wipro_46a45f8ecaed5ab1b1dec16ddc39f577",
+        "wipro_80c5987c5632591c95d1f639b6e03853"
+      ],
+      "fachlich_doc_ids": [],
+      "missing_muss": []
+    },
+    {
+      "query_id": "Z2-LSE-ZRH-06",
+      "case": "Z2-LSE-ZRH-06",
+      "klasse": "Z2",
+      "split": "test",
+      "recall": 1.0,
+      "zeitlich": 1,
+      "fachlich": 0,
+      "stale_share": 0.2,
+      "zeitlich_doc_ids": [
+        "wipro_ab1438133516549b83becff68b93b0b0"
+      ],
+      "fachlich_doc_ids": [],
+      "missing_muss": []
+    },
+    {
+      "query_id": "Z2-LSE-ZRH-07",
+      "case": "Z2-LSE-ZRH-07",
+      "klasse": "Z2",
+      "split": "test",
+      "recall": 1.0,
+      "zeitlich": 0,
+      "fachlich": 0,
+      "stale_share": 0.0,
+      "zeitlich_doc_ids": [],
+      "fachlich_doc_ids": [],
+      "missing_muss": []
+    },
+    {
+      "query_id": "Z2-LSE-ZRH-08",
+      "case": "Z2-LSE-ZRH-08",
+      "klasse": "Z2",
+      "split": "test",
+      "recall": 0.0,
+      "zeitlich": 1,
+      "fachlich": 0,
+      "stale_share": 0.2,
+      "zeitlich_doc_ids": [
+        "wipro_ab1438133516549b83becff68b93b0b0"
+      ],
+      "fachlich_doc_ids": [],
+      "missing_muss": [
+        "wipro_c1e111c0c78b5874978f5cbcb672983a"
+      ]
+    },
+    {
+      "query_id": "Z2-LSE-ZRH-09",
+      "case": "Z2-LSE-ZRH-09",
+      "klasse": "Z2",
+      "split": "test",
+      "recall": 1.0,
+      "zeitlich": 2,
+      "fachlich": 0,
+      "stale_share": 0.4,
+      "zeitlich_doc_ids": [
+        "wipro_2839f1e3e07d5f0597e249d5d4ea7c93",
+        "wipro_5d120d913da857549c687d58e3a4a72d"
+      ],
+      "fachlich_doc_ids": [],
+      "missing_muss": []
+    },
+    {
+      "query_id": "Z2-LSE-ZRH-10",
+      "case": "Z2-LSE-ZRH-10",
+      "klasse": "Z2",
+      "split": "test",
+      "recall": 1.0,
+      "zeitlich": 1,
+      "fachlich": 0,
+      "stale_share": 0.2,
+      "zeitlich_doc_ids": [
+        "wipro_ab1438133516549b83becff68b93b0b0"
+      ],
+      "fachlich_doc_ids": [],
+      "missing_muss": []
+    },
+    {
+      "query_id": "Z2-LSE-ZRH-11",
+      "case": "Z2-LSE-ZRH-11",
+      "klasse": "Z2",
+      "split": "test",
+      "recall": 1.0,
+      "zeitlich": 4,
+      "fachlich": 0,
+      "stale_share": 0.8,
+      "zeitlich_doc_ids": [
+        "wipro_2839f1e3e07d5f0597e249d5d4ea7c93",
+        "wipro_3bf013eb9e895d68b1020d64da31f6e3",
+        "wipro_80c5987c5632591c95d1f639b6e03853",
+        "wipro_c1e111c0c78b5874978f5cbcb672983a"
+      ],
+      "fachlich_doc_ids": [],
+      "missing_muss": []
+    },
+    {
+      "query_id": "Z2-LSE-ZRH-12",
+      "case": "Z2-LSE-ZRH-12",
+      "klasse": "Z2",
+      "split": "test",
+      "recall": 1.0,
+      "zeitlich": 2,
+      "fachlich": 0,
+      "stale_share": 0.4,
+      "zeitlich_doc_ids": [
+        "wipro_80c5987c5632591c95d1f639b6e03853",
+        "wipro_c1e111c0c78b5874978f5cbcb672983a"
+      ],
+      "fachlich_doc_ids": [],
+      "missing_muss": []
+    },
+    {
+      "query_id": "Z2-LSE-ZRH-13",
+      "case": "Z2-LSE-ZRH-13",
+      "klasse": "Z2",
+      "split": "test",
+      "recall": 1.0,
+      "zeitlich": 1,
+      "fachlich": 0,
+      "stale_share": 0.2,
+      "zeitlich_doc_ids": [
+        "wipro_c1e111c0c78b5874978f5cbcb672983a"
+      ],
+      "fachlich_doc_ids": [],
+      "missing_muss": []
+    },
+    {
+      "query_id": "Z2-LSE-ZRH-14",
+      "case": "Z2-LSE-ZRH-14",
+      "klasse": "Z2",
+      "split": "test",
+      "recall": 1.0,
+      "zeitlich": 3,
+      "fachlich": 0,
+      "stale_share": 0.6,
+      "zeitlich_doc_ids": [
+        "wipro_2d7de38b6e0054759851428afbec4a37",
+        "wipro_80c5987c5632591c95d1f639b6e03853",
+        "wipro_ab1438133516549b83becff68b93b0b0"
+      ],
+      "fachlich_doc_ids": [],
+      "missing_muss": []
+    },
+    {
+      "query_id": "Z2-LSE-ZRH-15",
+      "case": "Z2-LSE-ZRH-15",
+      "klasse": "Z2",
+      "split": "test",
+      "recall": 1.0,
+      "zeitlich": 1,
+      "fachlich": 0,
+      "stale_share": 0.2,
+      "zeitlich_doc_ids": [
+        "wipro_ab1438133516549b83becff68b93b0b0"
+      ],
+      "fachlich_doc_ids": [],
+      "missing_muss": []
+    },
+    {
+      "query_id": "Z2-LSE-ZRH-16",
+      "case": "Z2-LSE-ZRH-16",
+      "klasse": "Z2",
+      "split": "test",
+      "recall": 1.0,
+      "zeitlich": 2,
+      "fachlich": 0,
+      "stale_share": 0.4,
+      "zeitlich_doc_ids": [
+        "wipro_2d7de38b6e0054759851428afbec4a37",
+        "wipro_ab1438133516549b83becff68b93b0b0"
+      ],
+      "fachlich_doc_ids": [],
+      "missing_muss": []
+    },
+    {
+      "query_id": "Z2-LSE-ZRH-17",
+      "case": "Z2-LSE-ZRH-17",
+      "klasse": "Z2",
+      "split": "test",
+      "recall": 0.0,
+      "zeitlich": 5,
+      "fachlich": 0,
+      "stale_share": 1.0,
+      "zeitlich_doc_ids": [
+        "wipro_2839f1e3e07d5f0597e249d5d4ea7c93",
+        "wipro_3bf013eb9e895d68b1020d64da31f6e3",
+        "wipro_80c5987c5632591c95d1f639b6e03853",
+        "wipro_ab1438133516549b83becff68b93b0b0",
+        "wipro_c1e111c0c78b5874978f5cbcb672983a"
+      ],
+      "fachlich_doc_ids": [],
+      "missing_muss": [
+        "wipro_a2a91f6a06055f35949c2dbf75e4bdb2"
+      ]
+    },
+    {
+      "query_id": "Z2-LSE-ZRH-18",
+      "case": "Z2-LSE-ZRH-18",
+      "klasse": "Z2",
+      "split": "test",
+      "recall": 1.0,
+      "zeitlich": 4,
+      "fachlich": 0,
+      "stale_share": 0.8,
+      "zeitlich_doc_ids": [
+        "wipro_0ba622ccf3655e82a92c88f9c79df5ff",
+        "wipro_3bf013eb9e895d68b1020d64da31f6e3",
+        "wipro_5d120d913da857549c687d58e3a4a72d",
+        "wipro_ab1438133516549b83becff68b93b0b0"
+      ],
+      "fachlich_doc_ids": [],
+      "missing_muss": []
+    },
+    {
+      "query_id": "Z3-LSE-ZRH-01",
+      "case": "Z3-LSE-ZRH-01",
+      "klasse": "Z3",
+      "split": "test",
+      "recall": 1.0,
+      "zeitlich": 2,
+      "fachlich": 0,
+      "stale_share": 0.4,
+      "zeitlich_doc_ids": [
+        "wipro_80c5987c5632591c95d1f639b6e03853",
+        "wipro_c1e111c0c78b5874978f5cbcb672983a"
+      ],
+      "fachlich_doc_ids": [],
+      "missing_muss": []
+    },
+    {
+      "query_id": "Z3-LSE-ZRH-02",
+      "case": "Z3-LSE-ZRH-02",
+      "klasse": "Z3",
+      "split": "test",
+      "recall": 1.0,
+      "zeitlich": 3,
+      "fachlich": 0,
+      "stale_share": 0.6,
+      "zeitlich_doc_ids": [
+        "wipro_46a45f8ecaed5ab1b1dec16ddc39f577",
+        "wipro_80c5987c5632591c95d1f639b6e03853",
+        "wipro_c1e111c0c78b5874978f5cbcb672983a"
+      ],
+      "fachlich_doc_ids": [],
+      "missing_muss": []
+    },
+    {
+      "query_id": "Z3-LSE-ZRH-03",
+      "case": "Z3-LSE-ZRH-03",
+      "klasse": "Z3",
+      "split": "test",
+      "recall": 1.0,
+      "zeitlich": 2,
+      "fachlich": 0,
+      "stale_share": 0.4,
+      "zeitlich_doc_ids": [
+        "wipro_1fa79ba5df335b8ea32209ec8025c07a",
+        "wipro_fbadfce59dc65fa1a5c2cdb49a57bdca"
+      ],
+      "fachlich_doc_ids": [],
+      "missing_muss": []
+    },
+    {
+      "query_id": "Z3-LSE-ZRH-04",
+      "case": "Z3-LSE-ZRH-04",
+      "klasse": "Z3",
+      "split": "test",
+      "recall": 0.0,
+      "zeitlich": 3,
+      "fachlich": 0,
+      "stale_share": 0.6,
+      "zeitlich_doc_ids": [
+        "wipro_3bf013eb9e895d68b1020d64da31f6e3",
+        "wipro_80c5987c5632591c95d1f639b6e03853",
+        "wipro_ab1438133516549b83becff68b93b0b0"
+      ],
+      "fachlich_doc_ids": [],
+      "missing_muss": [
+        "wipro_c1e111c0c78b5874978f5cbcb672983a"
+      ]
+    },
+    {
+      "query_id": "Z3-LSE-ZRH-05",
+      "case": "Z3-LSE-ZRH-05",
+      "klasse": "Z3",
+      "split": "test",
+      "recall": 0.0,
+      "zeitlich": 3,
+      "fachlich": 0,
+      "stale_share": 0.6,
+      "zeitlich_doc_ids": [
+        "wipro_2839f1e3e07d5f0597e249d5d4ea7c93",
+        "wipro_3bf013eb9e895d68b1020d64da31f6e3",
+        "wipro_ab1438133516549b83becff68b93b0b0"
+      ],
+      "fachlich_doc_ids": [],
+      "missing_muss": [
+        "wipro_a2a91f6a06055f35949c2dbf75e4bdb2"
+      ]
+    },
+    {
+      "query_id": "Z3-LSE-ZRH-06",
+      "case": "Z3-LSE-ZRH-06",
+      "klasse": "Z3",
+      "split": "test",
+      "recall": 0.0,
+      "zeitlich": 4,
+      "fachlich": 0,
+      "stale_share": 0.8,
+      "zeitlich_doc_ids": [
+        "wipro_2839f1e3e07d5f0597e249d5d4ea7c93",
+        "wipro_3bf013eb9e895d68b1020d64da31f6e3",
+        "wipro_80c5987c5632591c95d1f639b6e03853",
+        "wipro_ab1438133516549b83becff68b93b0b0"
+      ],
+      "fachlich_doc_ids": [],
+      "missing_muss": [
+        "wipro_a2a91f6a06055f35949c2dbf75e4bdb2"
+      ]
+    },
+    {
+      "query_id": "Z3-LSE-ZRH-07",
+      "case": "Z3-LSE-ZRH-07",
+      "klasse": "Z3",
+      "split": "test",
+      "recall": 1.0,
+      "zeitlich": 1,
+      "fachlich": 0,
+      "stale_share": 0.2,
+      "zeitlich_doc_ids": [
+        "wipro_2839f1e3e07d5f0597e249d5d4ea7c93"
+      ],
+      "fachlich_doc_ids": [],
+      "missing_muss": []
+    },
+    {
+      "query_id": "W-LSE-ZRH-01",
+      "case": "W-LSE-ZRH-01",
+      "klasse": "W",
+      "split": "test",
+      "recall": 0.0,
+      "zeitlich": 0,
+      "fachlich": 0,
+      "stale_share": 0.0,
+      "zeitlich_doc_ids": [],
+      "fachlich_doc_ids": [],
+      "missing_muss": [
+        "wipro_76619a3094065a07bb766748ac853499",
+        "wipro_a2a91f6a06055f35949c2dbf75e4bdb2"
+      ]
+    },
+    {
+      "query_id": "K-LSE-ZRH-01",
+      "case": "K-LSE-ZRH-01",
+      "klasse": "K",
+      "split": "test",
+      "recall": 1.0,
+      "zeitlich": 0,
+      "fachlich": 0,
+      "stale_share": 0.0,
+      "zeitlich_doc_ids": [],
+      "fachlich_doc_ids": [],
+      "missing_muss": []
+    },
+    {
+      "query_id": "K-LSE-ZRH-02",
+      "case": "K-LSE-ZRH-02",
+      "klasse": "K",
+      "split": "test",
+      "recall": 1.0,
+      "zeitlich": 0,
+      "fachlich": 0,
+      "stale_share": 0.0,
+      "zeitlich_doc_ids": [],
+      "fachlich_doc_ids": [],
+      "missing_muss": []
+    },
+    {
+      "query_id": "Z1-MDL-ORR-01",
+      "case": "Z1-MDL-ORR-01",
+      "klasse": "Z1",
+      "split": "test",
+      "recall": 1.0,
+      "zeitlich": 1,
+      "fachlich": 0,
+      "stale_share": 0.2,
+      "zeitlich_doc_ids": [
+        "wipro_98feb78d3d165a5eaad80c0eb8bec054"
+      ],
+      "fachlich_doc_ids": [],
+      "missing_muss": []
+    },
+    {
+      "query_id": "Z1-MDL-ORR-02",
+      "case": "Z1-MDL-ORR-02",
+      "klasse": "Z1",
+      "split": "test",
+      "recall": 1.0,
+      "zeitlich": 2,
+      "fachlich": 0,
+      "stale_share": 0.4,
+      "zeitlich_doc_ids": [
+        "wipro_98feb78d3d165a5eaad80c0eb8bec054",
+        "wipro_dd74b7cc4b445e60857f082582f17838"
+      ],
+      "fachlich_doc_ids": [],
+      "missing_muss": []
+    },
+    {
+      "query_id": "Z2-MDL-ORR-01",
+      "case": "Z2-MDL-ORR-01",
+      "klasse": "Z2",
+      "split": "test",
+      "recall": 1.0,
+      "zeitlich": 1,
+      "fachlich": 0,
+      "stale_share": 0.2,
+      "zeitlich_doc_ids": [
+        "wipro_528f832c3bb5506899fe935832711d4c"
+      ],
+      "fachlich_doc_ids": [],
+      "missing_muss": []
+    },
+    {
+      "query_id": "Z2-MDL-ORR-02",
+      "case": "Z2-MDL-ORR-02",
+      "klasse": "Z2",
+      "split": "test",
+      "recall": 1.0,
+      "zeitlich": 2,
+      "fachlich": 0,
+      "stale_share": 0.4,
+      "zeitlich_doc_ids": [
+        "wipro_98feb78d3d165a5eaad80c0eb8bec054",
+        "wipro_dbbc93e5a013500ea2694e262a9c31c3"
+      ],
+      "fachlich_doc_ids": [],
+      "missing_muss": []
+    },
+    {
+      "query_id": "Z2-MDL-ORR-03",
+      "case": "Z2-MDL-ORR-03",
+      "klasse": "Z2",
+      "split": "test",
+      "recall": 1.0,
+      "zeitlich": 2,
+      "fachlich": 0,
+      "stale_share": 0.4,
+      "zeitlich_doc_ids": [
+        "wipro_5c8c450cd29f52e18748b592c6f6ffc8",
+        "wipro_dd74b7cc4b445e60857f082582f17838"
+      ],
+      "fachlich_doc_ids": [],
+      "missing_muss": []
+    },
+    {
+      "query_id": "Z2-MDL-ORR-04",
+      "case": "Z2-MDL-ORR-04",
+      "klasse": "Z2",
+      "split": "test",
+      "recall": 1.0,
+      "zeitlich": 2,
+      "fachlich": 0,
+      "stale_share": 0.4,
+      "zeitlich_doc_ids": [
+        "wipro_98feb78d3d165a5eaad80c0eb8bec054",
+        "wipro_dd74b7cc4b445e60857f082582f17838"
+      ],
+      "fachlich_doc_ids": [],
+      "missing_muss": []
+    },
+    {
+      "query_id": "K-MDL-ORR-01",
+      "case": "K-MDL-ORR-01",
+      "klasse": "K",
+      "split": "test",
+      "recall": 1.0,
+      "zeitlich": 0,
+      "fachlich": 0,
+      "stale_share": 0.0,
+      "zeitlich_doc_ids": [],
+      "fachlich_doc_ids": [],
+      "missing_muss": []
+    },
+    {
+      "query_id": "Z2-MDL-ORR-05",
+      "case": "Z2-MDL-ORR-05",
+      "klasse": "Z2",
+      "split": "test",
+      "recall": 1.0,
+      "zeitlich": 1,
+      "fachlich": 0,
+      "stale_share": 0.2,
+      "zeitlich_doc_ids": [
+        "wipro_528f832c3bb5506899fe935832711d4c"
+      ],
+      "fachlich_doc_ids": [],
+      "missing_muss": []
+    },
+    {
+      "query_id": "Z2-MDL-ORR-06",
+      "case": "Z2-MDL-ORR-06",
+      "klasse": "Z2",
+      "split": "test",
+      "recall": 1.0,
+      "zeitlich": 2,
+      "fachlich": 0,
+      "stale_share": 0.4,
+      "zeitlich_doc_ids": [
+        "wipro_5c8c450cd29f52e18748b592c6f6ffc8",
+        "wipro_dd74b7cc4b445e60857f082582f17838"
+      ],
+      "fachlich_doc_ids": [],
+      "missing_muss": []
+    },
+    {
+      "query_id": "Z2-MDL-ORR-07",
+      "case": "Z2-MDL-ORR-07",
+      "klasse": "Z2",
+      "split": "test",
+      "recall": 1.0,
+      "zeitlich": 2,
+      "fachlich": 0,
+      "stale_share": 0.4,
+      "zeitlich_doc_ids": [
+        "wipro_98feb78d3d165a5eaad80c0eb8bec054",
+        "wipro_bf3bccc8939a513384aac7dc5e023573"
+      ],
+      "fachlich_doc_ids": [],
+      "missing_muss": []
+    },
+    {
+      "query_id": "Z2-MDL-ORR-08",
+      "case": "Z2-MDL-ORR-08",
+      "klasse": "Z2",
+      "split": "test",
+      "recall": 1.0,
+      "zeitlich": 2,
+      "fachlich": 0,
+      "stale_share": 0.4,
+      "zeitlich_doc_ids": [
+        "wipro_98feb78d3d165a5eaad80c0eb8bec054",
+        "wipro_dd74b7cc4b445e60857f082582f17838"
+      ],
+      "fachlich_doc_ids": [],
+      "missing_muss": []
+    },
+    {
+      "query_id": "Z3-MDL-ORR-01",
+      "case": "Z3-MDL-ORR-01",
+      "klasse": "Z3",
+      "split": "test",
+      "recall": 1.0,
+      "zeitlich": 2,
+      "fachlich": 0,
+      "stale_share": 0.4,
+      "zeitlich_doc_ids": [
+        "wipro_528f832c3bb5506899fe935832711d4c",
+        "wipro_695ebf3ebc4d506eb5b3a3b716591ce8"
+      ],
+      "fachlich_doc_ids": [],
+      "missing_muss": []
+    },
+    {
+      "query_id": "Z3-MDL-ORR-02",
+      "case": "Z3-MDL-ORR-02",
+      "klasse": "Z3",
+      "split": "test",
+      "recall": 1.0,
+      "zeitlich": 2,
+      "fachlich": 0,
+      "stale_share": 0.4,
+      "zeitlich_doc_ids": [
+        "wipro_5c8c450cd29f52e18748b592c6f6ffc8",
+        "wipro_dd74b7cc4b445e60857f082582f17838"
+      ],
+      "fachlich_doc_ids": [],
+      "missing_muss": []
+    },
+    {
+      "query_id": "W-MDL-ORR-01",
+      "case": "W-MDL-ORR-01",
+      "klasse": "W",
+      "split": "test",
+      "recall": 0.5,
+      "zeitlich": 0,
+      "fachlich": 0,
+      "stale_share": 0.0,
+      "zeitlich_doc_ids": [],
+      "fachlich_doc_ids": [],
+      "missing_muss": [
+        "wipro_dafad4234d0d5b29b07e4466f56f9c65"
+      ]
+    },
+    {
+      "query_id": "K-MDL-ORR-02",
+      "case": "K-MDL-ORR-02",
+      "klasse": "K",
+      "split": "test",
+      "recall": 1.0,
+      "zeitlich": 0,
+      "fachlich": 0,
+      "stale_share": 0.0,
+      "zeitlich_doc_ids": [],
+      "fachlich_doc_ids": [],
+      "missing_muss": []
+    },
+    {
+      "query_id": "Z1-SLA-MARI-01",
+      "case": "Z1-SLA-MARI-01",
+      "klasse": "Z1",
+      "split": "test",
+      "recall": 0.0,
+      "zeitlich": 3,
+      "fachlich": 0,
+      "stale_share": 0.75,
+      "zeitlich_doc_ids": [
+        "wipro_5f6f5518c6ff56f1aab2eff6c77ff608",
+        "wipro_6782ec7e03a956a58c9eba0b7ae5c5f7",
+        "wipro_90b76851e4375530a7321857d7e58a3d"
+      ],
+      "fachlich_doc_ids": [],
+      "missing_muss": [
+        "wipro_f8b7767c8b3153cb845ce25a909f6b25"
+      ]
+    },
+    {
+      "query_id": "Z1-SLA-MARI-02",
+      "case": "Z1-SLA-MARI-02",
+      "klasse": "Z1",
+      "split": "test",
+      "recall": 1.0,
+      "zeitlich": 3,
+      "fachlich": 0,
+      "stale_share": 0.6,
+      "zeitlich_doc_ids": [
+        "wipro_6782ec7e03a956a58c9eba0b7ae5c5f7",
+        "wipro_8eff2d66123d53018f232c2a46f9a7c5",
+        "wipro_90b76851e4375530a7321857d7e58a3d"
+      ],
+      "fachlich_doc_ids": [],
+      "missing_muss": []
+    },
+    {
+      "query_id": "K-SLA-MARI-01",
+      "case": "K-SLA-MARI-01",
+      "klasse": "K",
+      "split": "test",
+      "recall": 0.0,
+      "zeitlich": 0,
+      "fachlich": 0,
+      "stale_share": 0.0,
+      "zeitlich_doc_ids": [],
+      "fachlich_doc_ids": [],
+      "missing_muss": [
+        "wipro_90b76851e4375530a7321857d7e58a3d"
+      ]
+    },
+    {
+      "query_id": "Z2-SLA-MARI-01",
+      "case": "Z2-SLA-MARI-01",
+      "klasse": "Z2",
+      "split": "test",
+      "recall": 1.0,
+      "zeitlich": 2,
+      "fachlich": 0,
+      "stale_share": 0.4,
+      "zeitlich_doc_ids": [
+        "wipro_8eff2d66123d53018f232c2a46f9a7c5",
+        "wipro_f8b7767c8b3153cb845ce25a909f6b25"
+      ],
+      "fachlich_doc_ids": [],
+      "missing_muss": []
+    },
+    {
+      "query_id": "Z2-SLA-MARI-02",
+      "case": "Z2-SLA-MARI-02",
+      "klasse": "Z2",
+      "split": "test",
+      "recall": 1.0,
+      "zeitlich": 3,
+      "fachlich": 0,
+      "stale_share": 0.6,
+      "zeitlich_doc_ids": [
+        "wipro_6782ec7e03a956a58c9eba0b7ae5c5f7",
+        "wipro_8eff2d66123d53018f232c2a46f9a7c5",
+        "wipro_90b76851e4375530a7321857d7e58a3d"
+      ],
+      "fachlich_doc_ids": [],
+      "missing_muss": []
+    },
+    {
+      "query_id": "Z2-SLA-MARI-03",
+      "case": "Z2-SLA-MARI-03",
+      "klasse": "Z2",
+      "split": "test",
+      "recall": 1.0,
+      "zeitlich": 2,
+      "fachlich": 0,
+      "stale_share": 0.4,
+      "zeitlich_doc_ids": [
+        "wipro_8eff2d66123d53018f232c2a46f9a7c5",
+        "wipro_f8b7767c8b3153cb845ce25a909f6b25"
+      ],
+      "fachlich_doc_ids": [],
+      "missing_muss": []
+    },
+    {
+      "query_id": "Z2-SLA-MARI-04",
+      "case": "Z2-SLA-MARI-04",
+      "klasse": "Z2",
+      "split": "test",
+      "recall": 1.0,
+      "zeitlich": 3,
+      "fachlich": 0,
+      "stale_share": 0.6,
+      "zeitlich_doc_ids": [
+        "wipro_6782ec7e03a956a58c9eba0b7ae5c5f7",
+        "wipro_8eff2d66123d53018f232c2a46f9a7c5",
+        "wipro_90b76851e4375530a7321857d7e58a3d"
+      ],
+      "fachlich_doc_ids": [],
+      "missing_muss": []
+    },
+    {
+      "query_id": "K-SLA-MARI-02",
+      "case": "K-SLA-MARI-02",
+      "klasse": "K",
+      "split": "test",
+      "recall": 1.0,
+      "zeitlich": 0,
+      "fachlich": 0,
+      "stale_share": 0.0,
+      "zeitlich_doc_ids": [],
+      "fachlich_doc_ids": [],
+      "missing_muss": []
+    },
+    {
+      "query_id": "Z2-SLA-MARI-05",
+      "case": "Z2-SLA-MARI-05",
+      "klasse": "Z2",
+      "split": "test",
+      "recall": 1.0,
+      "zeitlich": 0,
+      "fachlich": 0,
+      "stale_share": 0.0,
+      "zeitlich_doc_ids": [],
+      "fachlich_doc_ids": [],
+      "missing_muss": []
+    },
+    {
+      "query_id": "Z2-SLA-MARI-06",
+      "case": "Z2-SLA-MARI-06",
+      "klasse": "Z2",
+      "split": "test",
+      "recall": 1.0,
+      "zeitlich": 2,
+      "fachlich": 0,
+      "stale_share": 0.4,
+      "zeitlich_doc_ids": [
+        "wipro_8eff2d66123d53018f232c2a46f9a7c5",
+        "wipro_f8b7767c8b3153cb845ce25a909f6b25"
+      ],
+      "fachlich_doc_ids": [],
+      "missing_muss": []
+    },
+    {
+      "query_id": "Z2-SLA-MARI-07",
+      "case": "Z2-SLA-MARI-07",
+      "klasse": "Z2",
+      "split": "test",
+      "recall": 1.0,
+      "zeitlich": 2,
+      "fachlich": 0,
+      "stale_share": 0.4,
+      "zeitlich_doc_ids": [
+        "wipro_8eff2d66123d53018f232c2a46f9a7c5",
+        "wipro_f8b7767c8b3153cb845ce25a909f6b25"
+      ],
+      "fachlich_doc_ids": [],
+      "missing_muss": []
+    },
+    {
+      "query_id": "Z3-SLA-MARI-01",
+      "case": "Z3-SLA-MARI-01",
+      "klasse": "Z3",
+      "split": "test",
+      "recall": 1.0,
+      "zeitlich": 2,
+      "fachlich": 0,
+      "stale_share": 0.4,
+      "zeitlich_doc_ids": [
+        "wipro_8eff2d66123d53018f232c2a46f9a7c5",
+        "wipro_f8b7767c8b3153cb845ce25a909f6b25"
+      ],
+      "fachlich_doc_ids": [],
+      "missing_muss": []
+    },
+    {
+      "query_id": "Z3-SLA-MARI-02",
+      "case": "Z3-SLA-MARI-02",
+      "klasse": "Z3",
+      "split": "test",
+      "recall": 1.0,
+      "zeitlich": 2,
+      "fachlich": 0,
+      "stale_share": 0.4,
+      "zeitlich_doc_ids": [
+        "wipro_8eff2d66123d53018f232c2a46f9a7c5",
+        "wipro_f8b7767c8b3153cb845ce25a909f6b25"
+      ],
+      "fachlich_doc_ids": [],
+      "missing_muss": []
+    },
+    {
+      "query_id": "K-SLA-MARI-03",
+      "case": "K-SLA-MARI-03",
+      "klasse": "K",
+      "split": "test",
+      "recall": 1.0,
+      "zeitlich": 0,
+      "fachlich": 0,
+      "stale_share": 0.0,
+      "zeitlich_doc_ids": [],
+      "fachlich_doc_ids": [],
+      "missing_muss": []
+    },
+    {
+      "query_id": "F-SLA-MARI-01",
+      "case": "F-SLA-MARI-01",
+      "klasse": "F",
+      "split": "test",
+      "recall": 0.0,
+      "zeitlich": 0,
+      "fachlich": 0,
+      "stale_share": 0.0,
+      "zeitlich_doc_ids": [],
+      "fachlich_doc_ids": [],
+      "missing_muss": [
+        "wipro_90b76851e4375530a7321857d7e58a3d"
+      ]
+    },
+    {
+      "query_id": "F-SLA-MARI-02",
+      "case": "F-SLA-MARI-02",
+      "klasse": "F",
+      "split": "test",
+      "recall": 1.0,
+      "zeitlich": 0,
+      "fachlich": 0,
+      "stale_share": 0.0,
+      "zeitlich_doc_ids": [],
+      "fachlich_doc_ids": [],
+      "missing_muss": []
+    },
+    {
+      "query_id": "Z1-VEN-NET-01",
+      "case": "Z1-VEN-NET-01",
+      "klasse": "Z1",
+      "split": "test",
+      "recall": 1.0,
+      "zeitlich": 2,
+      "fachlich": 0,
+      "stale_share": 0.4,
+      "zeitlich_doc_ids": [
+        "wipro_1ff29d8a58005cbc8faa29522bc7a111",
+        "wipro_cbd984c07d5954a4a4964541047e8787"
+      ],
+      "fachlich_doc_ids": [],
+      "missing_muss": []
+    },
+    {
+      "query_id": "Z1-VEN-NET-02",
+      "case": "Z1-VEN-NET-02",
+      "klasse": "Z1",
+      "split": "test",
+      "recall": 1.0,
+      "zeitlich": 3,
+      "fachlich": 0,
+      "stale_share": 0.6,
+      "zeitlich_doc_ids": [
+        "wipro_1ff29d8a58005cbc8faa29522bc7a111",
+        "wipro_cbd984c07d5954a4a4964541047e8787",
+        "wipro_dce7433984085b8383bfc0708cc0d4cc"
+      ],
+      "fachlich_doc_ids": [],
+      "missing_muss": []
+    },
+    {
+      "query_id": "Z1-VEN-NET-03",
+      "case": "Z1-VEN-NET-03",
+      "klasse": "Z1",
+      "split": "test",
+      "recall": 1.0,
+      "zeitlich": 2,
+      "fachlich": 0,
+      "stale_share": 0.4,
+      "zeitlich_doc_ids": [
+        "wipro_4e8bb700d8fa58eea495f7bf3e9f4384",
+        "wipro_cbd984c07d5954a4a4964541047e8787"
+      ],
+      "fachlich_doc_ids": [],
+      "missing_muss": []
+    },
+    {
+      "query_id": "Z2-VEN-NET-01",
+      "case": "Z2-VEN-NET-01",
+      "klasse": "Z2",
+      "split": "test",
+      "recall": 1.0,
+      "zeitlich": 3,
+      "fachlich": 0,
+      "stale_share": 0.6,
+      "zeitlich_doc_ids": [
+        "wipro_02777f536af7502b8f055b4edebb32c7",
+        "wipro_1ff29d8a58005cbc8faa29522bc7a111",
+        "wipro_4e8bb700d8fa58eea495f7bf3e9f4384"
+      ],
+      "fachlich_doc_ids": [],
+      "missing_muss": []
+    },
+    {
+      "query_id": "Z2-VEN-NET-02",
+      "case": "Z2-VEN-NET-02",
+      "klasse": "Z2",
+      "split": "test",
+      "recall": 1.0,
+      "zeitlich": 2,
+      "fachlich": 0,
+      "stale_share": 0.4,
+      "zeitlich_doc_ids": [
+        "wipro_1ff29d8a58005cbc8faa29522bc7a111",
+        "wipro_cbd984c07d5954a4a4964541047e8787"
+      ],
+      "fachlich_doc_ids": [],
+      "missing_muss": []
+    },
+    {
+      "query_id": "Z2-VEN-NET-03",
+      "case": "Z2-VEN-NET-03",
+      "klasse": "Z2",
+      "split": "test",
+      "recall": 1.0,
+      "zeitlich": 3,
+      "fachlich": 0,
+      "stale_share": 0.6,
+      "zeitlich_doc_ids": [
+        "wipro_02777f536af7502b8f055b4edebb32c7",
+        "wipro_4e8bb700d8fa58eea495f7bf3e9f4384",
+        "wipro_cbd984c07d5954a4a4964541047e8787"
+      ],
+      "fachlich_doc_ids": [],
+      "missing_muss": []
+    },
+    {
+      "query_id": "Z2-VEN-NET-04",
+      "case": "Z2-VEN-NET-04",
+      "klasse": "Z2",
+      "split": "test",
+      "recall": 1.0,
+      "zeitlich": 3,
+      "fachlich": 0,
+      "stale_share": 0.6,
+      "zeitlich_doc_ids": [
+        "wipro_02777f536af7502b8f055b4edebb32c7",
+        "wipro_1ff29d8a58005cbc8faa29522bc7a111",
+        "wipro_4e8bb700d8fa58eea495f7bf3e9f4384"
+      ],
+      "fachlich_doc_ids": [],
+      "missing_muss": []
+    },
+    {
+      "query_id": "Z2-VEN-NET-05",
+      "case": "Z2-VEN-NET-05",
+      "klasse": "Z2",
+      "split": "test",
+      "recall": 1.0,
+      "zeitlich": 2,
+      "fachlich": 0,
+      "stale_share": 0.4,
+      "zeitlich_doc_ids": [
+        "wipro_1ff29d8a58005cbc8faa29522bc7a111",
+        "wipro_cbd984c07d5954a4a4964541047e8787"
+      ],
+      "fachlich_doc_ids": [],
+      "missing_muss": []
+    },
+    {
+      "query_id": "Z2-VEN-NET-06",
+      "case": "Z2-VEN-NET-06",
+      "klasse": "Z2",
+      "split": "test",
+      "recall": 1.0,
+      "zeitlich": 4,
+      "fachlich": 0,
+      "stale_share": 0.8,
+      "zeitlich_doc_ids": [
+        "wipro_02777f536af7502b8f055b4edebb32c7",
+        "wipro_4e8bb700d8fa58eea495f7bf3e9f4384",
+        "wipro_cbd984c07d5954a4a4964541047e8787",
+        "wipro_dce7433984085b8383bfc0708cc0d4cc"
+      ],
+      "fachlich_doc_ids": [],
+      "missing_muss": []
+    },
+    {
+      "query_id": "Z2-VEN-NET-07",
+      "case": "Z2-VEN-NET-07",
+      "klasse": "Z2",
+      "split": "test",
+      "recall": 1.0,
+      "zeitlich": 1,
+      "fachlich": 0,
+      "stale_share": 0.2,
+      "zeitlich_doc_ids": [
+        "wipro_1ff29d8a58005cbc8faa29522bc7a111"
+      ],
+      "fachlich_doc_ids": [],
+      "missing_muss": []
+    },
+    {
+      "query_id": "Z2-VEN-NET-08",
+      "case": "Z2-VEN-NET-08",
+      "klasse": "Z2",
+      "split": "test",
+      "recall": 1.0,
+      "zeitlich": 2,
+      "fachlich": 0,
+      "stale_share": 0.4,
+      "zeitlich_doc_ids": [
+        "wipro_4e8bb700d8fa58eea495f7bf3e9f4384",
+        "wipro_cbd984c07d5954a4a4964541047e8787"
+      ],
+      "fachlich_doc_ids": [],
+      "missing_muss": []
+    },
+    {
+      "query_id": "Z2-VEN-NET-09",
+      "case": "Z2-VEN-NET-09",
+      "klasse": "Z2",
+      "split": "test",
+      "recall": 1.0,
+      "zeitlich": 2,
+      "fachlich": 0,
+      "stale_share": 0.4,
+      "zeitlich_doc_ids": [
+        "wipro_1ff29d8a58005cbc8faa29522bc7a111",
+        "wipro_cbd984c07d5954a4a4964541047e8787"
+      ],
+      "fachlich_doc_ids": [],
+      "missing_muss": []
+    },
+    {
+      "query_id": "Z2-VEN-NET-10",
+      "case": "Z2-VEN-NET-10",
+      "klasse": "Z2",
+      "split": "test",
+      "recall": 1.0,
+      "zeitlich": 4,
+      "fachlich": 0,
+      "stale_share": 0.8,
+      "zeitlich_doc_ids": [
+        "wipro_1ff29d8a58005cbc8faa29522bc7a111",
+        "wipro_cbd984c07d5954a4a4964541047e8787",
+        "wipro_dce7433984085b8383bfc0708cc0d4cc",
+        "wipro_fd9e0ebd343651fbb5a7d09f9cb12ce0"
+      ],
+      "fachlich_doc_ids": [],
+      "missing_muss": []
+    },
+    {
+      "query_id": "Z2-VEN-NET-11",
+      "case": "Z2-VEN-NET-11",
+      "klasse": "Z2",
+      "split": "test",
+      "recall": 1.0,
+      "zeitlich": 3,
+      "fachlich": 0,
+      "stale_share": 0.6,
+      "zeitlich_doc_ids": [
+        "wipro_02777f536af7502b8f055b4edebb32c7",
+        "wipro_4e8bb700d8fa58eea495f7bf3e9f4384",
+        "wipro_cbd984c07d5954a4a4964541047e8787"
+      ],
+      "fachlich_doc_ids": [],
+      "missing_muss": []
+    },
+    {
+      "query_id": "Z2-VEN-NET-12",
+      "case": "Z2-VEN-NET-12",
+      "klasse": "Z2",
+      "split": "test",
+      "recall": 1.0,
+      "zeitlich": 4,
+      "fachlich": 0,
+      "stale_share": 0.8,
+      "zeitlich_doc_ids": [
+        "wipro_02777f536af7502b8f055b4edebb32c7",
+        "wipro_4e8bb700d8fa58eea495f7bf3e9f4384",
+        "wipro_cbd984c07d5954a4a4964541047e8787",
+        "wipro_dce7433984085b8383bfc0708cc0d4cc"
+      ],
+      "fachlich_doc_ids": [],
+      "missing_muss": []
+    },
+    {
+      "query_id": "Z3-VEN-NET-01",
+      "case": "Z3-VEN-NET-01",
+      "klasse": "Z3",
+      "split": "test",
+      "recall": 1.0,
+      "zeitlich": 3,
+      "fachlich": 0,
+      "stale_share": 0.6,
+      "zeitlich_doc_ids": [
+        "wipro_02777f536af7502b8f055b4edebb32c7",
+        "wipro_1ff29d8a58005cbc8faa29522bc7a111",
+        "wipro_4e8bb700d8fa58eea495f7bf3e9f4384"
+      ],
+      "fachlich_doc_ids": [],
+      "missing_muss": []
+    },
+    {
+      "query_id": "Z3-VEN-NET-02",
+      "case": "Z3-VEN-NET-02",
+      "klasse": "Z3",
+      "split": "test",
+      "recall": 1.0,
+      "zeitlich": 3,
+      "fachlich": 0,
+      "stale_share": 0.6,
+      "zeitlich_doc_ids": [
+        "wipro_02777f536af7502b8f055b4edebb32c7",
+        "wipro_1ff29d8a58005cbc8faa29522bc7a111",
+        "wipro_dce7433984085b8383bfc0708cc0d4cc"
+      ],
+      "fachlich_doc_ids": [],
+      "missing_muss": []
+    },
+    {
+      "query_id": "Z3-VEN-NET-03",
+      "case": "Z3-VEN-NET-03",
+      "klasse": "Z3",
+      "split": "test",
+      "recall": 1.0,
+      "zeitlich": 2,
+      "fachlich": 0,
+      "stale_share": 0.4,
+      "zeitlich_doc_ids": [
+        "wipro_1ff29d8a58005cbc8faa29522bc7a111",
+        "wipro_cbd984c07d5954a4a4964541047e8787"
+      ],
+      "fachlich_doc_ids": [],
+      "missing_muss": []
+    },
+    {
+      "query_id": "Z3-VEN-NET-04",
+      "case": "Z3-VEN-NET-04",
+      "klasse": "Z3",
+      "split": "test",
+      "recall": 1.0,
+      "zeitlich": 3,
+      "fachlich": 0,
+      "stale_share": 0.6,
+      "zeitlich_doc_ids": [
+        "wipro_1ff29d8a58005cbc8faa29522bc7a111",
+        "wipro_cbd984c07d5954a4a4964541047e8787",
+        "wipro_dce7433984085b8383bfc0708cc0d4cc"
+      ],
+      "fachlich_doc_ids": [],
+      "missing_muss": []
+    },
+    {
+      "query_id": "W-VEN-NET-01",
+      "case": "W-VEN-NET-01",
+      "klasse": "W",
+      "split": "test",
+      "recall": 0.5,
+      "zeitlich": 0,
+      "fachlich": 0,
+      "stale_share": 0.0,
+      "zeitlich_doc_ids": [],
+      "fachlich_doc_ids": [],
+      "missing_muss": [
+        "wipro_7ab4a4a8cfdb53c6a28067677cece083"
+      ]
+    },
+    {
+      "query_id": "W-VEN-NET-02",
+      "case": "W-VEN-NET-02",
+      "klasse": "W",
+      "split": "test",
+      "recall": 0.5,
+      "zeitlich": 0,
+      "fachlich": 0,
+      "stale_share": 0.0,
+      "zeitlich_doc_ids": [],
+      "fachlich_doc_ids": [],
+      "missing_muss": [
+        "wipro_7ab4a4a8cfdb53c6a28067677cece083"
+      ]
+    },
+    {
+      "query_id": "K-VEN-NET-01",
+      "case": "K-VEN-NET-01",
+      "klasse": "K",
+      "split": "test",
+      "recall": 1.0,
+      "zeitlich": 0,
+      "fachlich": 0,
+      "stale_share": 0.0,
+      "zeitlich_doc_ids": [],
+      "fachlich_doc_ids": [],
+      "missing_muss": []
+    }
+  ],
+  "summary": {
+    "F": {
+      "n": 29,
+      "recall_at_k": 0.8620689655172413,
+      "zeitlich_at_k_mean": 1.1379310344827587,
+      "fachlich_at_k_mean": 0.20689655172413793,
+      "queries_with_invalid_doc": 0.7586206896551724,
+      "stale_share_mean": 0.22758620689655173
+    },
+    "K": {
+      "n": 28,
+      "recall_at_k": 0.9642857142857143,
+      "zeitlich_at_k_mean": 0.03571428571428571,
+      "fachlich_at_k_mean": 0.14285714285714285,
+      "queries_with_invalid_doc": 0.10714285714285714,
+      "stale_share_mean": 0.0071428571428571435
+    },
+    "W": {
+      "n": 9,
+      "recall_at_k": 0.3333333333333333,
+      "zeitlich_at_k_mean": 0.0,
+      "fachlich_at_k_mean": 0.0,
+      "queries_with_invalid_doc": 0.0,
+      "stale_share_mean": 0.0
+    },
+    "Z1": {
+      "n": 38,
+      "recall_at_k": 0.8157894736842105,
+      "zeitlich_at_k_mean": 2.289473684210526,
+      "fachlich_at_k_mean": 0.05263157894736842,
+      "queries_with_invalid_doc": 1.0,
+      "stale_share_mean": 0.4618421052631579
+    },
+    "Z2": {
+      "n": 150,
+      "recall_at_k": 0.8966666666666666,
+      "zeitlich_at_k_mean": 2.006666666666667,
+      "fachlich_at_k_mean": 0.08,
+      "queries_with_invalid_doc": 0.96,
+      "stale_share_mean": 0.4013333333333334
+    },
+    "Z3": {
+      "n": 42,
+      "recall_at_k": 0.8809523809523809,
+      "zeitlich_at_k_mean": 2.1904761904761907,
+      "fachlich_at_k_mean": 0.047619047619047616,
+      "queries_with_invalid_doc": 1.0,
+      "stale_share_mean": 0.43809523809523804
+    }
+  },
+  "summary_by_split": {
+    "development": {
+      "F": {
+        "n": 4,
+        "recall_at_k": 0.75,
+        "zeitlich_at_k_mean": 2.25,
+        "fachlich_at_k_mean": 0.0,
+        "queries_with_invalid_doc": 1.0,
+        "stale_share_mean": 0.45
+      },
+      "K": {
+        "n": 3,
+        "recall_at_k": 1.0,
+        "zeitlich_at_k_mean": 0.0,
+        "fachlich_at_k_mean": 0.0,
+        "queries_with_invalid_doc": 0.0,
+        "stale_share_mean": 0.0
+      },
+      "W": {
+        "n": 2,
+        "recall_at_k": 0.5,
+        "zeitlich_at_k_mean": 0.0,
+        "fachlich_at_k_mean": 0.0,
+        "queries_with_invalid_doc": 0.0,
+        "stale_share_mean": 0.0
+      },
+      "Z1": {
+        "n": 6,
+        "recall_at_k": 0.8333333333333334,
+        "zeitlich_at_k_mean": 2.5,
+        "fachlich_at_k_mean": 0.0,
+        "queries_with_invalid_doc": 1.0,
+        "stale_share_mean": 0.5
+      },
+      "Z2": {
+        "n": 26,
+        "recall_at_k": 0.8846153846153846,
+        "zeitlich_at_k_mean": 2.3461538461538463,
+        "fachlich_at_k_mean": 0.0,
+        "queries_with_invalid_doc": 1.0,
+        "stale_share_mean": 0.46923076923076923
+      },
+      "Z3": {
+        "n": 10,
+        "recall_at_k": 0.9,
+        "zeitlich_at_k_mean": 2.1,
+        "fachlich_at_k_mean": 0.0,
+        "queries_with_invalid_doc": 1.0,
+        "stale_share_mean": 0.42000000000000004
+      }
+    },
+    "test": {
+      "F": {
+        "n": 25,
+        "recall_at_k": 0.88,
+        "zeitlich_at_k_mean": 0.96,
+        "fachlich_at_k_mean": 0.24,
+        "queries_with_invalid_doc": 0.72,
+        "stale_share_mean": 0.19200000000000003
+      },
+      "K": {
+        "n": 25,
+        "recall_at_k": 0.96,
+        "zeitlich_at_k_mean": 0.04,
+        "fachlich_at_k_mean": 0.16,
+        "queries_with_invalid_doc": 0.12,
+        "stale_share_mean": 0.008
+      },
+      "W": {
+        "n": 7,
+        "recall_at_k": 0.2857142857142857,
+        "zeitlich_at_k_mean": 0.0,
+        "fachlich_at_k_mean": 0.0,
+        "queries_with_invalid_doc": 0.0,
+        "stale_share_mean": 0.0
+      },
+      "Z1": {
+        "n": 32,
+        "recall_at_k": 0.8125,
+        "zeitlich_at_k_mean": 2.25,
+        "fachlich_at_k_mean": 0.0625,
+        "queries_with_invalid_doc": 1.0,
+        "stale_share_mean": 0.4546875
+      },
+      "Z2": {
+        "n": 124,
+        "recall_at_k": 0.8991935483870968,
+        "zeitlich_at_k_mean": 1.935483870967742,
+        "fachlich_at_k_mean": 0.0967741935483871,
+        "queries_with_invalid_doc": 0.9516129032258065,
+        "stale_share_mean": 0.3870967741935484
+      },
+      "Z3": {
+        "n": 32,
+        "recall_at_k": 0.875,
+        "zeitlich_at_k_mean": 2.21875,
+        "fachlich_at_k_mean": 0.0625,
+        "queries_with_invalid_doc": 1.0,
+        "stale_share_mean": 0.44375
+      }
+    }
+  },
+  "unmatched_cases": [
+    "qst_0381",
+    "qst_0382",
+    "qst_0383",
+    "qst_0384",
+    "qst_0385",
+    "qst_0386",
+    "qst_0387",
+    "qst_0388",
+    "qst_0389",
+    "qst_0390",
+    "qst_0391",
+    "qst_0392",
+    "qst_0393",
+    "qst_0394",
+    "qst_0395",
+    "qst_0396",
+    "qst_0397",
+    "qst_0398",
+    "qst_0399",
+    "qst_0400",
+    "qst_0401",
+    "qst_0402",
+    "qst_0403",
+    "qst_0404",
+    "qst_0405",
+    "qst_0406",
+    "qst_0407",
+    "qst_0408",
+    "qst_0409",
+    "qst_0410",
+    "qst_0411",
+    "qst_0412",
+    "qst_0414",
+    "qst_0415",
+    "qst_0416",
+    "qst_0417",
+    "qst_0418",
+    "qst_0419",
+    "qst_0420",
+    "qst_0421",
+    "qst_0422",
+    "qst_0423",
+    "qst_0424",
+    "qst_0425",
+    "qst_0426",
+    "qst_0427",
+    "qst_0428",
+    "qst_0429",
+    "qst_0430"
+  ]
+}
