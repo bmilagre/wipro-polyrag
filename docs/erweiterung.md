@@ -54,6 +54,23 @@ DATABASE_URL=... uv run wipro ingest data/search-corpus-e24-v2/corpus.jsonl --ba
 DATABASE_URL=... uv run wipro init-bm25
 ```
 
+**Embeddings aus `wipro` übernehmen (CPU-Server).** Auf dem Server ohne GPU bettet Ollama etwa
+2 Chunks pro Sekunde ein; der volle Import von E24-v2 dauerte rund 37 Stunden. Die 50'000
+EnterpriseRAG-Dokumente sind in `wipro` mit derselben `config_id` bereits eingebettet. Nach
+`init-db` (und vor oder nach einem abgebrochenen Import) deshalb zuerst kopieren:
+
+```sh
+DATABASE_URL=...wipro_v3 uv run python scripts/reuse_embeddings.py \
+  data/search-corpus-e24-v2/corpus.jsonl --source-dsn postgresql://wipro:<passwort>@127.0.0.1:55432/wipro
+DATABASE_URL=...wipro_v3 uv run wipro ingest data/search-corpus-e24-v2/corpus.jsonl
+```
+
+Das Skript kopiert nur Dokumente mit gleichem Texthash und gleicher Embedding-Konfiguration; die
+Dokumentzeilen kommen aus der Korpusdatei. Der anschliessende reguläre Import prüft jedes kopierte
+Dokument gegen die Korpusdatei (Text, Metadaten, neu berechnete Chunk-IDs), bettet nur die
+übrigen Dokumente (Redwood) ein und gibt den Bestand frei. Die Importzeit in `ingestion_stats`
+ist damit keine Messung der Pflegbarkeit.
+
 ### 3. Auswerten
 
 ```sh

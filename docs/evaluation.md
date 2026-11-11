@@ -435,6 +435,41 @@ Redwood-Generator vorkommen; auf Redwood ist Stufe B deshalb tendenziell
 günstiger als auf echten Texten. CUAD und die eigenen EnterpriseRAG-Annotationen
 zeigen, wie weit die Regeln übertragbar sind.
 
+**Auswertung.** `scripts/score_extraction.py` (Logik in
+`src/wipro/extraction_scoring.py`) bewertet eine Kandidatendatei gegen einen
+Goldordner, getrennt nach Split und Stufe (A, B, B_confirmed):
+
+```sh
+uv run python scripts/score_extraction.py runs/<lauf>/candidates.jsonl \
+  ../wipro-rag-datasets/datasets/redwood-contracts-ext/build/extraktion --split test \
+  --out runs/<lauf>/tf1-redwood.json
+```
+
+Jede Goldquelle (Redwood, CUAD, `annotations/extraktion`) wird einzeln
+bewertet. Regeln im Skript:
+
+- Wertvergleich: verschiedene normalisierte Werte je Dokument und Feld
+  (Unicode NFKC, Kleinschreibung, Leerzeichen; Daten als ISO-Tag bzw. -Monat aus
+  ISO, „1 February 2026“, „February 1, 2026“, „01.02.2026“; Versionen ohne
+  Präfix „Version“; Kennungen ohne Leerzeichen). Bei `supersedes_reference`
+  gilt auch das Verweisziel (`target`) als richtiger Wert. Gleiche Goldwerte an
+  mehreren Stellen zählen einmal.
+- Exakte Belegspannen werden zusätzlich als `span_exact_*` ausgewiesen.
+- `document_type` ist eine Klassifikation: Bewertet wird das Label
+  (`normalized_value`), auf Stufe A ebenso. Ein reiner Textfund wie „Invoice“
+  trifft nur, wenn er normalisiert dem Label entspricht. Ein Extraktor muss für
+  dieses Feld also ein Label aus dem Annotationsschema liefern.
+- CUAD: Modus `span` gemäss E34; die Rollenwortliste ist vorläufig und wird mit
+  `--role-words` auf den Entwicklungsverträgen festgelegt.
+- Golddokumente ohne Vorhersage zählen als vollständig verpasst und werden als
+  `missing_predictions` gelistet.
+
+Kontrollauf mit den Goldbelegen als Vorhersage (Belegtext als Rohwert): Redwood,
+CUAD und die eigenen Annotationen erreichen F1 = 1 in allen Feldern ausser
+`document_type` (ohne Label) und, bei den eigenen Annotationen,
+`supersedes_reference`, wo Belege auch Kontextstellen wie „updated
+requirements“ enthalten.
+
 ### Latenz und technische Zuverlässigkeit
 
 Median und p95 werden für Retrieval, Antwortgenerierung und Gesamtablauf
