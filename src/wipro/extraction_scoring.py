@@ -143,6 +143,8 @@ def score_value(field: str, gold: dict, preds: list[dict], stage: str, c: dict) 
         # document_type is a classification: the label is the model output itself, so it is
         # used on stage A too. For all other fields stage A ignores rule normalization.
         normalized = p.get('normalized_value') if stage != 'A' or field == 'document_type' else None
+        if field == 'document_type' and p.get('label'):
+            normalized = norm_value(field, p['label'])
         values.add(normalized or norm_value(field, p.get('raw_value') or ''))
     values.discard('')
     c['predictions'] += len(values)

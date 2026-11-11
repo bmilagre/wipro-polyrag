@@ -435,6 +435,28 @@ Redwood-Generator vorkommen; auf Redwood ist Stufe B deshalb tendenziell
 günstiger als auf echten Texten. CUAD und die eigenen EnterpriseRAG-Annotationen
 zeigen, wie weit die Regeln übertragbar sind.
 
+**SLM-Extraktion.** `scripts/extract_documents_slm.py` (Logik in
+`src/wipro/slm_extraction.py`) bindet ein Ollama-Modell über dieselbe Schnittstelle an wie
+GLiNER2: gleiche Wortfenster (384/64), gleiche Feldnamen und -beschreibungen aus dem Schema,
+danach identische Belegprüfung und Feldregeln in `extract_document`. Methodenspezifisch und
+mit dem SLM auszuweisen: Das Modell kopiert Werte wörtlich (JSON-Schema als Ausgabeformat,
+Temperatur 0, fester Seed); jeder Wert wird im Fenster gesucht (exakt, dann ohne Gross-/
+Kleinschreibung und mit flexiblen Leerzeichen). Nicht auffindbare Werte bleiben ohne Position
+und zählen als ungültiger Beleg. Eine Konfidenz gibt es nicht (konstant 1.0). Für
+`document_type` wählt das Modell ein Label aus einer festen Liste; die Liste wird vor dem Test
+eingefroren. Rohantworten und Manifest (Modell-Digest, Ollama-Version, Optionen, Prompt-Hash)
+werden neben den Kandidaten gespeichert.
+
+```sh
+uv run python scripts/extract_documents_slm.py ../wipro-rag-datasets/datasets/redwood-contracts-ext/build/corpus.jsonl \
+  --model <ollama-tag> --gold ../wipro-rag-datasets/datasets/redwood-contracts-ext/build/extraktion \
+  --split development --output runs/slm-<modell>-<datum>/candidates.jsonl
+```
+
+GLiNER liefert für `document_type` bisher nur Textfunde, kein Label; für einen fairen
+Vergleich braucht die GLiNER-Stufe ebenfalls eine Klassifikation mit derselben Labelliste
+(GLiNER2 bietet Textklassifikation) oder `document_type` wird für beide gesondert berichtet.
+
 **Auswertung.** `scripts/score_extraction.py` (Logik in
 `src/wipro/extraction_scoring.py`) bewertet eine Kandidatendatei gegen einen
 Goldordner, getrennt nach Split und Stufe (A, B, B_confirmed):
