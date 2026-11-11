@@ -1,6 +1,6 @@
 import pytest
 
-from wipro.extraction_scoring import CORE_FIELDS, is_role_name, norm_date, norm_value, score
+from wipro.extraction_scoring import CORE_FIELDS, _counts, is_role_name, norm_date, norm_value, score, score_value
 
 TEXT = 'Amendment No. 2\nDocument version: Version 1.0\nEffective date: 1 February 2026\nAcme Corp and Beta LLC'
 SHA = 'a' * 64
@@ -134,3 +134,14 @@ def test_missing_prediction_and_split_filter_and_hash_check():
     assert score({}, {'d1': gold}, splits=('test',))['documents'] == 0
     with pytest.raises(ValueError):
         score({'d1': {'doc_id': 'd1', 'text_sha256': 'b' * 64, 'candidates': []}}, {'d1': gold})
+
+
+
+def test_stage_b_compares_rule_values_in_gold_form():
+    gold = {'values': [{'raw_value': 'Nimbusforge Compute, Inc.'}]}
+    pred = {'field': 'customer_name', 'raw_value': 'Nimbusforge Compute, Inc.',
+            'normalized_value': 'Nimbusforge Compute, Inc.', 'evidence': {'start': 0, 'end': 25}}
+    for stage in ('A', 'B'):
+        c = _counts()
+        score_value('customer_name', gold, [pred], stage, c)
+        assert c['pred_hits'] == 1 and c['gold_hits'] == 1, stage

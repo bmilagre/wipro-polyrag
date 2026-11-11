@@ -144,8 +144,10 @@ def score_value(field: str, gold: dict, preds: list[dict], stage: str, c: dict) 
         # used on stage A too. For all other fields stage A ignores rule normalization.
         normalized = p.get('normalized_value') if stage != 'A' or field == 'document_type' else None
         if field == 'document_type' and p.get('label'):
-            normalized = norm_value(field, p['label'])
-        values.add(normalized or norm_value(field, p.get('raw_value') or ''))
+            normalized = p['label']
+        # Rule normalization (e.g. ISO date) is applied first, then the same comparison form as
+        # gold; the rules keep raw case and spacing for names and identifiers.
+        values.add(norm_value(field, normalized or p.get('raw_value') or ''))
     values.discard('')
     c['predictions'] += len(values)
     c['pred_hits'] += sum(1 for v in values if any(v in forms for forms in gold_forms))
