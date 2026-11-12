@@ -98,6 +98,17 @@ für diesen Lauf unverändert; die Punkte gehören in die Diskussion und Limitat
 ## CUAD (läuft)
 
 60 Verträge, `prepare.py` 1.1.0 auf dem Server (Ausgabe identisch mit lokal, `corpus.jsonl`
-`2a9a1445…`). Gleiche Konfiguration, `document_type`-Labels aus dem Redwood-Lauf
-(`--labels`, wird auf CUAD nicht bewertet). 170 Fenster auf Entwicklung, 1'189 auf Test;
-geschätzt etwa 2 beziehungsweise 12 Stunden. Bewertung nach E34 über Textstellen.
+`2a9a1445…`). `document_type`-Labels aus dem Redwood-Lauf (`--labels`, wird auf CUAD nicht
+bewertet). 170 Fenster auf Entwicklung, 1'189 auf Test. Bewertung nach E34 über Textstellen.
+
+**Abweichung CUAD-Test.** Entwicklung lief wie Redwood mit `num_ctx 4096`. Der Testlauf brach
+mit 4096 ab (HTTP-Wartezeit 600 s bei überlastetem Server) und lief danach in drei Abschnitten
+(Fortsetzungsmodus, `585a789`) vollständig mit `--timeout 7200 --num-ctx 2048`. Folgen:
+
+- Ob Prompt und Antwort in 2048 Tokens passten, prüft
+  `scripts/audit_slm_run.py prompt-tokens` an den längsten Fenstern (`context-audit.json`).
+- Das Lauf-Manifest beschreibt nur den letzten Abschnitt;
+  `scripts/audit_slm_run.py manifest` baut es über die ganze Ausgabe nach
+  (`candidates.manifest.full.json`; am Redwood-Test geprüft: identische Statistik).
+- Laufzeiten auf CUAD sind durch Überlast, Neustarts von Ollama und Abbrüche verzerrt und
+  werden höchstens beschreibend berichtet; der Laufzeitvergleich stützt sich auf Redwood.

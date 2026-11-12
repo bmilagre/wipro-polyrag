@@ -87,3 +87,16 @@ def test_label_is_scored_for_document_type():
         {'raw_value': 'amendment', 'evidence': [{'start': 0, 'end': 9, 'text': 'AMENDMENT'}]}]}
     report = score({'d1': row}, {'d1': gold})
     assert report['stages']['A']['test/value']['document_type']['f1'] == 1.0
+
+
+def test_audit_recounts_extractor_stats_from_raw_answers():
+    import importlib.util
+    from pathlib import Path
+    spec = importlib.util.spec_from_file_location('audit', Path(__file__).parents[1] / 'scripts/audit_slm_run.py')
+    audit = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(audit)
+    answers = [{'content': json.dumps({'document_identifier': [{'text': 'NFC-CRA-2025-0042-A1'}],
+                                       'organization_name': [{'text': 'Acme Holdings'}, 'bad']})}]
+    stats = audit.window_stats(TEXT, answers, ['document_identifier', 'organization_name'])
+    assert stats == {'windows': 1, 'invalid_json': 0, 'values': 2, 'unlocated': 1, 'window_mismatch': False}
+    assert audit.window_stats(TEXT, [{'content': 'x'}], ['document_identifier'])['invalid_json'] == 1
