@@ -9,6 +9,8 @@ The document_type labels come from --labels (one label per line) or, by default,
 labels used in --gold; freeze the list before the test run.
 Writes candidates.jsonl (extraction-candidates-v2), <output>.raw.jsonl (raw model answers
 per window) and <output>.manifest.json.
+
+Resume: if --output already exists, already-processed doc_ids are skipped automatically.
 """
 import argparse
 from hashlib import sha256
@@ -38,9 +40,22 @@ def main():
     parser.add_argument('--num-ctx', type=int, default=4096)
     parser.add_argument('--num-predict', type=int, default=512)
     parser.add_argument('--no-think', action='store_true', help='disable a thinking mode (e.g. Gemma 4)')
+    parser.add_argument('--timeout', type=float, default=3600, help='HTTP timeout in seconds for Ollama requests (default: 3600)')
     args = parser.parse_args()
+
+    # Resume: read already-processed doc_ids from existing output file
+    done_ids: set[str] = set()
     if args.output.exists():
-        parser.error('Output exists; choose a new path.')
+        with args.output.open(encoding='utf-8') as f:
+            for line in f:
+                line = line.strip()
+                if line:
+                    try:
+                        done_ids.add(json.loads(line)['doc_id'])
+                    except (json.JSONDecodeError, KeyError):
+                        pass
+        if done_ids:
+            print(f'Resuming: {len(done_ids)} already done, skipping them.', flush=True)
 
     gold = {}
     if args.gold:
@@ -61,35 +76,43 @@ def main():
     if not vocab:
         parser.error('No document_type labels (use --labels or --gold).')
 
-    documents = [d for d in read_jsonl(args.corpus) if d.doc_id in wanted]
-    if {d.doc_id for d in documents} != wanted:
-        parser.error(f'{len(wanted - {d.doc_id for d in documents})} requested IDs are missing from the corpus.')
+    documents = [d for d in read_jsonl(args.corpus) if d.doc_id in wanted and d.doc_id not in done_ids]
+    all_wanted = wanted - done_ids
+    if {d.doc_id for d in documents} != all_wanted:
+        parser.error(f'{len(all_wanted - {d.doc_id for d in documents})} requested IDs are missing from the corpus.')
 
-    client = httpx.Client(base_url=args.ollama_url, timeout=600, trust_env=False)
+    total = len(wanted)
+    offset = len(done_ids)
+
+    client = httpx.Client(base_url=args.ollama_url, timeout=args.timeout, trust_env=False)
     tags = {m['name']: m for m in client.get('/api/tags').json().get('models', [])}
     if args.model not in tags:
         parser.error(f'Model {args.model} not available in Ollama; run: ollama pull {args.model}')
     extractor = OllamaSlmExtractor(args.ollama_url, args.model, label_vocab=vocab, seed=args.seed,
                                    num_ctx=args.num_ctx, num_predict=args.num_predict,
                                    think=False if args.no_think else None, client=client)
-    results, raw = [], []
-    started_all = time.perf_counter()
-    for i, document in enumerate(documents, 1):
-        started = time.perf_counter()
-        before = len(extractor.log)
-        result = extract_document(document, extractor)
-        result['seconds'] = time.perf_counter() - started
-        results.append(result)
-        raw.append({'doc_id': document.doc_id, 'windows': extractor.log[before:]})
-        print(f'{i}/{len(documents)} {document.doc_id} {len(result["candidates"])} Kandidaten '
-              f'{result["seconds"]:.1f}s', flush=True)
 
     args.output.parent.mkdir(parents=True, exist_ok=True)
-    with args.output.open('x', encoding='utf-8') as stream:
-        for result in results:
-            stream.write(json.dumps(result, ensure_ascii=False, allow_nan=False) + '\n')
     raw_path = args.output.with_suffix('.raw.jsonl')
-    raw_path.write_text(''.join(json.dumps(r, ensure_ascii=False) + '\n' for r in raw), encoding='utf-8')
+
+    started_all = time.perf_counter()
+    results = []
+    with args.output.open('a', encoding='utf-8') as out_f, raw_path.open('a', encoding='utf-8') as raw_f:
+        for i, document in enumerate(documents, 1):
+            started = time.perf_counter()
+            before = len(extractor.log)
+            result = extract_document(document, extractor)
+            result['seconds'] = time.perf_counter() - started
+            results.append(result)
+            # Write immediately so progress survives a crash
+            out_f.write(json.dumps(result, ensure_ascii=False, allow_nan=False) + '\n')
+            out_f.flush()
+            raw_entry = {'doc_id': document.doc_id, 'windows': extractor.log[before:]}
+            raw_f.write(json.dumps(raw_entry, ensure_ascii=False) + '\n')
+            raw_f.flush()
+            print(f'{offset + i}/{total} {document.doc_id} {len(result["candidates"])} Kandidaten '
+                  f'{result["seconds"]:.1f}s', flush=True)
+
     root = Path(__file__).resolve().parents[1] / 'src/wipro'
     manifest = {
         'method': 'slm', 'model': args.model, 'model_digest': tags[args.model].get('digest'),
@@ -99,7 +122,7 @@ def main():
         'document_type_labels': extractor.label_vocab, 'validation_rules': RULE_VERSION,
         'processor_sha256': {n: sha256((root / n).read_bytes()).hexdigest()
                              for n in ('extraction.py', 'extraction_validation.py', 'slm_extraction.py')},
-        'documents': len(results), 'split': args.split, 'stats': extractor.stats,
+        'documents': total, 'split': args.split, 'stats': extractor.stats,
         'seconds_total': time.perf_counter() - started_all,
         'output_sha256': sha256(args.output.read_bytes()).hexdigest(),
         'input_documents': {r['doc_id']: r['text_sha256'] for r in results},
