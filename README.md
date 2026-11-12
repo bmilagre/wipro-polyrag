@@ -92,3 +92,5 @@ Redwood 0.4.0 und Testkatalog pro Klasse, getrennt nach Entwicklung und Test.
 
 [SLM-Extraktion mit gemma4:e4b](docs/extraktion-slm-e4b.md) (11.11.2026): Modellwahl auf Entwicklung,
 Ergebnis auf dem Redwood-Test (Gold 0.4.1), Fehleranalyse; CUAD läuft.
+[GLiNER-Extraktion](docs/extraktion-gliner.md) (12.11.2026): Checkpoint, Klassifikation von
+`document_type`, Schwelle auf Entwicklung, vorbereitete Serverläufe.

@@ -18,9 +18,19 @@ dependencies = [
 [project.optional-dependencies]
 dev = ["pytest>=8,<10"]
 benchmark = ["huggingface-hub>=1,<3", "pyarrow>=20,<24"]
+# TF1 GLiNER run (scripts/extract_documents.py); CPU build of torch, see [tool.uv.sources].
+extraction = ["gliner2[local]==2.1.0", "torch>=2.1,<3"]
 
 [project.scripts]
 wipro = "wipro.cli:main"
+
+[[tool.uv.index]]
+name = "pytorch-cpu"
+url = "https://download.pytorch.org/whl/cpu"
+explicit = true
+
+[tool.uv.sources]
+torch = [{ index = "pytorch-cpu" }]
 
 [tool.hatch.build.targets.wheel]
 packages = ["src/wipro"]

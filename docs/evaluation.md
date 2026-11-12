@@ -453,9 +453,23 @@ uv run python scripts/extract_documents_slm.py ../wipro-rag-datasets/datasets/re
   --split development --output runs/slm-<modell>-<datum>/candidates.jsonl
 ```
 
-GLiNER liefert für `document_type` bisher nur Textfunde, kein Label; für einen fairen
-Vergleich braucht die GLiNER-Stufe ebenfalls eine Klassifikation mit derselben Labelliste
-(GLiNER2 bietet Textklassifikation) oder `document_type` wird für beide gesondert berichtet.
+**GLiNER-Extraktion.** `scripts/extract_documents.py` (Logik in
+`src/wipro/gliner_extraction.py`) lädt den lokalen Checkpoint `fastino/gliner2.5-multi-v1`
+(Revision `cf5593a5…`, Boundary-Architektur) über `gliner2.AutoExtractor` und nutzt dieselbe
+Schnittstelle, dieselbe Dokumentauswahl (`--gold`/`--split`) und dieselbe Labelliste wie das
+SLM. `document_type` wird zusätzlich als Klassifikation über das ganze Dokument bestimmt
+(`classify_text_long`, ein Label, gleiche Fenster); das Label hängt an jedem
+`document_type`-Textfund. Wie beim SLM braucht ein Label einen Textbeleg; findet die
+Entitätserkennung keinen, wird kein Label berichtet (`label_without_span` im Manifest).
+Abhängigkeiten als Extra `extraction` (GLiNER2 2.1.0, torch als CPU-Build).
+
+```sh
+HF_HUB_OFFLINE=1 TRANSFORMERS_OFFLINE=1 uv run --extra extraction python scripts/extract_documents.py \
+  ../wipro-rag-datasets/datasets/redwood-contracts-ext/build/corpus.jsonl \
+  --checkpoint <snapshot-ordner> --model-id fastino/gliner2.5-multi-v1 \
+  --gold ../wipro-rag-datasets/datasets/redwood-contracts-ext/build/extraktion \
+  --split development --threshold 0.5 --output runs/gliner-<datum>/candidates.jsonl
+```
 
 **Auswertung.** `scripts/score_extraction.py` (Logik in
 `src/wipro/extraction_scoring.py`) bewertet eine Kandidatendatei gegen einen
