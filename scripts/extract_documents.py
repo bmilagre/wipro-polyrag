@@ -6,9 +6,11 @@
         --threshold 0.5 --output runs/gliner-<lauf>/candidates.jsonl
 
 Use a pinned local checkpoint directory. Documents: --doc-id (repeatable) and/or all gold
-documents of --split in --gold. document_type gets one label per document from --labels (one per
-line) or, by default, from all labels used in --gold; use the same frozen list as the SLM run.
-Writes candidates.jsonl, <output>.raw.jsonl (classification per document) and <output>.manifest.json.
+documents of --split in --gold. Field descriptions come from --labels-pack (default tf1-v2;
+tf1-v1 reproduces the schema 1.0.0 texts). document_type gets one label per document from
+--labels (one per line) or, by default, from all labels used in --gold; use the same frozen
+list as the SLM run. Writes candidates.jsonl, <output>.raw.jsonl (classification per document)
+and <output>.manifest.json.
 """
 import argparse
 from hashlib import sha256
@@ -19,6 +21,7 @@ import time
 
 from wipro.corpus import read_jsonl
 from wipro.extraction import extract_document
+from wipro.extraction_schema import DEFAULT_LABELS_PACK, LABELS_PACKS, labels_pack_sha256
 from wipro.extraction_validation import RULE_VERSION
 from wipro.gliner_extraction import GlinerLabelExtractor
 
@@ -33,6 +36,8 @@ def main():
     parser.add_argument('--gold', type=Path, help='gold folder for --split and the default label list')
     parser.add_argument('--split', help='take all gold documents of this split')
     parser.add_argument('--labels', type=Path, help='document_type labels, one per line')
+    parser.add_argument('--labels-pack', default=DEFAULT_LABELS_PACK, choices=LABELS_PACKS,
+                        help=f'field descriptions for GLiNER and SLM (default: {DEFAULT_LABELS_PACK})')
     parser.add_argument('--threshold', type=float, default=0.5, help='entity threshold; choose on development, then freeze')
     parser.add_argument('--threads', type=int, help='torch CPU threads (default: torch default)')
     args = parser.parse_args()
@@ -80,7 +85,8 @@ def main():
         started = time.perf_counter()
         before = len(extractor.log)
         with torch.inference_mode():
-            result = extract_document(document, extractor, threshold=args.threshold)
+            result = extract_document(document, extractor, threshold=args.threshold,
+                                      labels_pack=args.labels_pack)
         result['seconds'] = time.perf_counter() - started
         results.append(result)
         raw.append({'doc_id': document.doc_id, 'classification': extractor.log[before:]})
@@ -102,6 +108,7 @@ def main():
         'runtime': {p: version(p) for p in ('gliner2', 'torch', 'transformers')},
         'torch_threads': torch.get_num_threads(),
         'threshold': args.threshold, 'word_window': 384, 'word_overlap': 64, 'batch_size': 1,
+        'labels_pack': args.labels_pack, 'labels_pack_sha256': labels_pack_sha256(args.labels_pack),
         'document_type_labels': extractor.label_vocab, 'document_type_method': 'classify_text_long, single label',
         'device': str(next(model.parameters()).device), 'model_load_seconds': load_seconds,
         'validation_rules': RULE_VERSION,

@@ -11,7 +11,7 @@ beiden Verfahren vollständig. CUAD läuft separat (siehe unten).
 | Modell | `gemma4:e4b`, Ollama 0.40.13, Digest im Lauf-Manifest |
 | Aufruf | `/api/chat`, JSON-Schema als `format`, Temperatur 0, Seed 0, `num_ctx` 4096, `num_predict` 512, `think: false` |
 | Fenster | 384 Wörter, 64 Wörter Überlappung (wie GLiNER) |
-| Feldbeschreibungen | aus dem Annotationsschema 1.0.0, identisch mit GLiNER |
+| Feldbeschreibungen | damals Annotationsschema 1.0.0 (`tf1-v1`); Default jetzt `tf1-v2` für neue Läufe (identisch mit GLiNER, siehe [extraktion-labels-tf1-v2.md](extraktion-labels-tf1-v2.md)) |
 | `document_type` | Label aus 19 Redwood-Labels (Liste im Manifest), Klassifikation |
 | Nachbearbeitung | Wert im Fenster suchen (exakt, dann Gross/Klein und Leerraum tolerant); nicht gefundene Werte gelten als ungültiger Beleg |
 | Prozessor | `extract_document` mit `field-context-v1`, wie GLiNER |

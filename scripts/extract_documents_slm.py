@@ -22,6 +22,7 @@ import httpx
 
 from wipro.corpus import read_jsonl
 from wipro.extraction import extract_document
+from wipro.extraction_schema import DEFAULT_LABELS_PACK, LABELS_PACKS, labels_pack_sha256
 from wipro.extraction_validation import RULE_VERSION
 from wipro.slm_extraction import SYSTEM_PROMPT, OllamaSlmExtractor
 
@@ -36,6 +37,8 @@ def main():
     parser.add_argument('--gold', type=Path, help='gold folder for --split and the default label list')
     parser.add_argument('--split', help='take all gold documents of this split')
     parser.add_argument('--labels', type=Path, help='document_type labels, one per line')
+    parser.add_argument('--labels-pack', default=DEFAULT_LABELS_PACK, choices=LABELS_PACKS,
+                        help=f'field descriptions for GLiNER and SLM (default: {DEFAULT_LABELS_PACK})')
     parser.add_argument('--seed', type=int, default=0)
     parser.add_argument('--num-ctx', type=int, default=4096)
     parser.add_argument('--num-predict', type=int, default=512)
@@ -101,7 +104,7 @@ def main():
         for i, document in enumerate(documents, 1):
             started = time.perf_counter()
             before = len(extractor.log)
-            result = extract_document(document, extractor)
+            result = extract_document(document, extractor, labels_pack=args.labels_pack)
             result['seconds'] = time.perf_counter() - started
             results.append(result)
             # Write immediately so progress survives a crash
@@ -118,6 +121,7 @@ def main():
         'method': 'slm', 'model': args.model, 'model_digest': tags[args.model].get('digest'),
         'ollama_version': client.get('/api/version').json().get('version'),
         'options': extractor.options, 'think': extractor.think, 'word_window': 384, 'word_overlap': 64,
+        'labels_pack': args.labels_pack, 'labels_pack_sha256': labels_pack_sha256(args.labels_pack),
         'system_prompt_sha256': sha256(SYSTEM_PROMPT.encode()).hexdigest(),
         'document_type_labels': extractor.label_vocab, 'validation_rules': RULE_VERSION,
         'processor_sha256': {n: sha256((root / n).read_bytes()).hexdigest()

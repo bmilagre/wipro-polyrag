@@ -1,7 +1,7 @@
 # TF1: Gemeinsames Label-Paket v2 (Design)
 
-Stand: 13.11.2026. Ziel: GLiNER-Extraktion über bessere Felddefinitionen
-verbessern, ohne den fairen Vergleich mit dem SLM zu brechen (E36).
+Stand: 13.11.2026 (umgesetzt auf `feat/tf1-labels-v2`). Ziel: GLiNER-Extraktion über
+bessere Felddefinitionen verbessern, ohne den fairen Vergleich mit dem SLM zu brechen (E36).
 
 ## Entscheidung
 
