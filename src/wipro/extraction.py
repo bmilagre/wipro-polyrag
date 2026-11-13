@@ -7,7 +7,7 @@ contract roles and clause dates remain candidates.
 from hashlib import sha256
 import math
 
-from .extraction_schema import load_schema
+from .extraction_schema import DEFAULT_LABELS_PACK, load_labels_pack
 from .extraction_validation import validate_fields
 
 CORE_FIELDS = ('document_type', 'document_identifier', 'document_version', 'effective_date',
@@ -15,10 +15,12 @@ CORE_FIELDS = ('document_type', 'document_identifier', 'document_version', 'effe
                'supersedes_reference')
 
 
-def extract_document(document, extractor, *, threshold=0.5):
+def extract_document(document, extractor, *, threshold=0.5, labels_pack: str = DEFAULT_LABELS_PACK):
     if not math.isfinite(threshold) or not 0 <= threshold <= 1:
         raise ValueError('Extraction threshold must be finite and between 0 and 1.')
-    labels = {f['name']: f['description'] for f in load_schema()['fields'] if f['name'] in CORE_FIELDS}
+    labels = load_labels_pack(labels_pack)
+    if set(labels) != set(CORE_FIELDS):
+        raise ValueError(f'Labels pack {labels_pack!r} must cover exactly the core fields.')
     result = extractor.extract_entities_long(
         document.text, labels, threshold=threshold, chunk_size=384, chunk_overlap=64,
         batch_size=1, include_spans=True, include_confidence=True)

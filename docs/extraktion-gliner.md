@@ -10,7 +10,7 @@ dem Projektserver stehen noch aus.
 | Checkpoint | `fastino/gliner2.5-multi-v1`, Revision `cf5593a5d45e3bbf204b9df621b13b1c0cf25ee3`, Boundary-Architektur, 1.1 GB |
 | Laufzeit | GLiNER2 2.1.0, torch 2.15.0 (CPU), transformers 5.22.2 (Extra `extraction`, `uv.lock`) |
 | Fenster | 384 Wörter, 64 Überlappung, Batchgrösse 1 (wie SLM) |
-| Feldbeschreibungen | Annotationsschema 1.0.0, identisch mit SLM |
+| Feldbeschreibungen | Label-Paket `tf1-v2` (Default), identisch mit SLM; TF1-v1: `--labels-pack tf1-v1` (siehe [extraktion-labels-tf1-v2.md](extraktion-labels-tf1-v2.md)) |
 | `document_type` | `classify_text_long` über das ganze Dokument, ein Label aus derselben Liste mit 19 Labels wie beim SLM |
 | Schwelle | 0.5 (auf Entwicklung gewählt, siehe unten) |
 | Prozessor | `extract_document` mit `field-context-v1` |
