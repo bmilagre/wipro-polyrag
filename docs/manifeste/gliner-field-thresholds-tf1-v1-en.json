@@ -1,0 +1,28 @@
+{
+  "labels_pack": "tf1-v1-en",
+  "strategy": "optimized-twopass",
+  "chosen_on": "redwood development (46 docs), stage A",
+  "run": "/home/projectadmin/wipro-runs/gliner/measures-20261114T134444Z",
+  "thresholds": {
+    "document_type": 0.5,
+    "document_identifier": 0.9,
+    "document_version": 0.75,
+    "effective_date": 0.5,
+    "expiration_date": 0.95,
+    "organization_name": 0.55,
+    "customer_name": 0.3,
+    "product_name": 0.3,
+    "supersedes_reference": 0.3
+  },
+  "f1_at_best": {
+    "document_type": 0.7674,
+    "document_identifier": 0.881,
+    "document_version": 0.8571,
+    "effective_date": 0.9333,
+    "expiration_date": 0.4,
+    "organization_name": 0.9571,
+    "customer_name": 0.0,
+    "product_name": 0.7179,
+    "supersedes_reference": 0.0
+  }
+}

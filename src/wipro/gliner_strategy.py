@@ -4,7 +4,9 @@
 schema + classify_text_long (retain only document_type); Pass2 = other eight core fields
 plus four distractors, without document_type / classify. Core field descriptions are
 always tf1-v1 for this strategy (not the global tf1-v2 default). That input scheme is
-GLiNER-specific and is not identical to SLM with shared tf1-v2.
+GLiNER-specific and is not identical to SLM with shared tf1-v2. The only other accepted
+pack is tf1-v1-en (explicit opt-in), a literal English translation of tf1-v1 used to
+measure the effect of description language alone.
 """
 from __future__ import annotations
 
@@ -20,6 +22,10 @@ DEFAULT_GLINER_STRATEGY = 'original'
 OPTIMIZED_TWOPASS = 'optimized-twopass'
 # Frozen for optimized-twopass regardless of the global DEFAULT_LABELS_PACK (tf1-v2).
 OPTIMIZED_CORE_LABELS_PACK = 'tf1-v1'
+# Opt-in language ablation: same tf1-v1 content, literally translated to English. Must be
+# requested explicitly; the default stays the frozen experiment-6 pack.
+OPTIMIZED_ABLATION_LABELS_PACKS = ('tf1-v1-en',)
+OPTIMIZED_ALLOWED_LABELS_PACKS = (OPTIMIZED_CORE_LABELS_PACK,) + OPTIMIZED_ABLATION_LABELS_PACKS
 
 EIGHT_FIELDS = tuple(f for f in CORE_FIELDS if f != 'document_type')
 
@@ -46,12 +52,13 @@ def resolve_gliner_labels_pack(strategy: str, labels_pack: str | None) -> str:
     # optimized-twopass
     if labels_pack is None:
         return OPTIMIZED_CORE_LABELS_PACK
-    if labels_pack != OPTIMIZED_CORE_LABELS_PACK:
+    if labels_pack not in OPTIMIZED_ALLOWED_LABELS_PACKS:
         raise ValueError(
             f'strategy {strategy!r} requires labels pack {OPTIMIZED_CORE_LABELS_PACK!r} '
             f'(frozen experiment-6 field descriptions); got {labels_pack!r}. '
             'Do not combine optimized-twopass with tf1-v2 — that would silently change '
-            'the frozen method. Omit --labels-pack or pass --labels-pack tf1-v1.')
+            'the frozen method. Omit --labels-pack or pass --labels-pack tf1-v1 '
+            '(language ablation: --labels-pack tf1-v1-en).')
     return labels_pack
 
 
@@ -119,9 +126,9 @@ def extract_document_optimized_twopass(document, extractor, *, threshold: float 
                                        validate: bool = True) -> tuple[dict, dict]:
     """Run frozen experiment-6 two-pass extraction; return (processed, raw_provenance)."""
     _threshold_ok(threshold)
-    if labels_pack != OPTIMIZED_CORE_LABELS_PACK:
+    if labels_pack not in OPTIMIZED_ALLOWED_LABELS_PACKS:
         raise ValueError(
-            f'optimized-twopass requires {OPTIMIZED_CORE_LABELS_PACK!r}, got {labels_pack!r}')
+            f'optimized-twopass requires one of {OPTIMIZED_ALLOWED_LABELS_PACKS!r}, got {labels_pack!r}')
     labels_p1 = pass1_entity_labels(labels_pack)
     labels_p2 = pass2_entity_labels(labels_pack)
     if list(labels_p1) != list(CORE_FIELDS):
@@ -234,6 +241,7 @@ def strategy_manifest_fields(strategy: str, labels_pack: str) -> dict:
     p2 = pass2_entity_labels(labels_pack)
     base.update({
         'optimized_core_labels_pack': OPTIMIZED_CORE_LABELS_PACK,
+        'language_ablation': labels_pack in OPTIMIZED_ABLATION_LABELS_PACKS,
         'pass1_labels_order': list(p1),
         'pass1_labels_sha256': labels_dict_sha256(p1),
         'pass1_retain': ['document_type'],

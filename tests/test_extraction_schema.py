@@ -1,6 +1,7 @@
 import pytest
 from wipro.extraction import CORE_FIELDS
-from wipro.extraction_schema import annotation_template, load_labels_pack, load_schema
+from wipro.extraction_schema import (LABELS_PACKS, annotation_template, labels_pack_sha256,
+                                     load_labels_pack, load_schema)
 from wipro.slm_extraction import user_prompt
 
 
@@ -15,6 +16,23 @@ def test_labels_pack_tf1_v1_matches_schema_descriptions():
     schema = {f['name']: f['description'] for f in load_schema()['fields']}
     labels = load_labels_pack('tf1-v1')
     assert labels == {name: schema[name] for name in CORE_FIELDS}
+
+
+def test_labels_pack_tf1_v1_en_is_english_translation_without_new_examples():
+    en = load_labels_pack('tf1-v1-en')
+    assert list(en) == list(load_labels_pack('tf1-v1'))
+    assert en != load_labels_pack('tf1-v1')
+    # Language-only ablation: none of the dataset-specific hints that tf1-v2 adds.
+    for hint in ('Bill to', 'Customer:', 'L40S', 'Hosted API'):
+        assert all(hint not in description for description in en.values())
+    assert all(ch not in description for description in en.values() for ch in 'äöüÄÖÜ')
+
+
+def test_labels_pack_sha256_covers_every_pack_and_differs():
+    digests = {name: labels_pack_sha256(name) for name in LABELS_PACKS}
+    assert len(set(digests.values())) == len(LABELS_PACKS)
+    with pytest.raises(ValueError):
+        labels_pack_sha256('tf1-v9')
 
 
 def test_unknown_labels_pack_is_rejected():
