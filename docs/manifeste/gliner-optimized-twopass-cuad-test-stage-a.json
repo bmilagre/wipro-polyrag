@@ -1,0 +1,361 @@
+{
+  "title": "CUAD50 test Stage-A span/name metrics (compact)",
+  "note": "No corpus text. Local copies of scoring outputs under runs/vm-tf1 (gitignored). CUAD scores span/name fields only; other six core fields remain unscored (restricted annotation coverage).",
+  "vm_run_dir": "~/wipro-runs/gliner/opt-twopass-20261114T101009Z-ea6a4134c10c",
+  "vm_subdir": "cuad-test",
+  "executed_commit_immutable": "ea6a4134c10cbc53c1bce8dff0c3d719ee7a9b93",
+  "attribution_note": "PR history may be rewritten for authorship-only (strip Co-authored-by). The immutable VM run and git-archive source remain pinned to executed SHA ea6a4134c10c; code trees for the extraction commits stay identical.",
+  "completed_at": "2026-11-14T12:04:22Z",
+  "status": {
+    "phase": "done",
+    "exit_code": 0,
+    "score_exit_code": 0
+  },
+  "checkpoint_revision": "cf5593a5d45e3bbf204b9df621b13b1c0cf25ee3",
+  "model_id": "fastino/gliner2.5-multi-v1",
+  "strategy_optimized": "optimized-twopass",
+  "threshold": 0.5,
+  "word_window": 384,
+  "word_overlap": 64,
+  "batch_size": 1,
+  "torch_threads": 8,
+  "runtime": {
+    "gliner2": "2.1.0",
+    "torch": "2.15.0+cpu",
+    "transformers": "5.22.2"
+  },
+  "optimized_candidates_manifest_sha256": "03ed1f4454064c8be78ca4a4d4d51ef90d5691118e3bcd0320065698f805e03d",
+  "optimized_tf1_sha256": "181fb48d388587dfb5ae4b0b4b655015f91284838c90a82667d8d5a4623858d3",
+  "optimized_output_sha256": "2111ff1ed0e0e59a992b27f648dd99c807350e391c3d05aa58e1d79322c1d676",
+  "optimized_checkpoint_config_sha256": "3e4a96bf01da1094180f2d8998411c1a9fd6e2ae4b5b3e4bc6950318cee95bb7",
+  "comparisons": {
+    "effective_date_false_predictions_original_minus_optimized": 102,
+    "expiration_date_false_predictions_original_minus_optimized": 31,
+    "effective_date_pred_hits_unchanged": true,
+    "expiration_date_pred_hits_unchanged": true,
+    "organization_name_note": "Slight span F1 loss original\u2192optimized; names F1 slight gain. SLM remains stronger on both."
+  },
+  "runs": {
+    "gliner_original": {
+      "label": "gliner-original-singlepass",
+      "documents": 50,
+      "missing_predictions": 0,
+      "schema": "test/span",
+      "stage": "A",
+      "macro_f1": null,
+      "macro_f1_note": "No mixed macro over scored+unscored CUAD fields; report per-field span/name metrics only.",
+      "fields": {
+        "effective_date": {
+          "precision": 0.058935361216730035,
+          "recall": 0.8157894736842105,
+          "f1": 0.10992907801418439,
+          "predictions": 526,
+          "pred_hits": 31,
+          "gold": 38,
+          "gold_hits": 31,
+          "false_predictions": 495,
+          "documents": 50,
+          "unscored_predictions": 0
+        },
+        "expiration_date": {
+          "precision": 0.09523809523809523,
+          "recall": 0.2777777777777778,
+          "f1": 0.14184397163120566,
+          "predictions": 168,
+          "pred_hits": 16,
+          "gold": 54,
+          "gold_hits": 15,
+          "false_predictions": 152,
+          "documents": 50,
+          "unscored_predictions": 0
+        },
+        "organization_name": {
+          "precision": 0.013132340701008046,
+          "recall": 0.5488721804511278,
+          "f1": 0.02565095547705804,
+          "predictions": 10813,
+          "pred_hits": 142,
+          "gold": 266,
+          "gold_hits": 146,
+          "false_predictions": 10671,
+          "documents": 50,
+          "unscored_predictions": 0
+        },
+        "organization_name:names": {
+          "precision": 0.16246953696181965,
+          "recall": 0.7584745762711864,
+          "f1": 0.26761453042246464,
+          "predictions": 1231,
+          "pred_hits": 200,
+          "gold": 236,
+          "gold_hits": 179,
+          "false_predictions": 1031,
+          "documents": 50,
+          "unscored_predictions": 0
+        }
+      },
+      "unscored_fields": {
+        "customer_name": {
+          "precision": null,
+          "recall": null,
+          "f1": null,
+          "unscored_predictions": 2319,
+          "documents": 0
+        },
+        "document_identifier": {
+          "precision": null,
+          "recall": null,
+          "f1": null,
+          "unscored_predictions": 433,
+          "documents": 0
+        },
+        "document_type": {
+          "precision": null,
+          "recall": null,
+          "f1": null,
+          "unscored_predictions": 5588,
+          "documents": 0
+        },
+        "document_version": {
+          "precision": null,
+          "recall": null,
+          "f1": null,
+          "unscored_predictions": 491,
+          "documents": 0
+        },
+        "product_name": {
+          "precision": null,
+          "recall": null,
+          "f1": null,
+          "unscored_predictions": 1550,
+          "documents": 0
+        },
+        "supersedes_reference": {
+          "precision": null,
+          "recall": null,
+          "f1": null,
+          "unscored_predictions": 80,
+          "documents": 0
+        }
+      },
+      "inputs": {
+        "predictions": "runs/vm-tf1/gliner-cuad-test/candidates.jsonl",
+        "gold": "../wipro-rag-datasets/datasets/cuad/build/extraktion"
+      }
+    },
+    "gliner_optimized_twopass": {
+      "label": "gliner-optimized-twopass",
+      "documents": 50,
+      "missing_predictions": 0,
+      "schema": "test/span",
+      "stage": "A",
+      "macro_f1": null,
+      "macro_f1_note": "No mixed macro over scored+unscored CUAD fields; report per-field span/name metrics only.",
+      "fields": {
+        "effective_date": {
+          "precision": 0.07311320754716981,
+          "recall": 0.8157894736842105,
+          "f1": 0.1341991341991342,
+          "predictions": 424,
+          "pred_hits": 31,
+          "gold": 38,
+          "gold_hits": 31,
+          "false_predictions": 393,
+          "documents": 50,
+          "unscored_predictions": 0
+        },
+        "expiration_date": {
+          "precision": 0.11678832116788321,
+          "recall": 0.2777777777777778,
+          "f1": 0.1644398766700925,
+          "predictions": 137,
+          "pred_hits": 16,
+          "gold": 54,
+          "gold_hits": 15,
+          "false_predictions": 121,
+          "documents": 50,
+          "unscored_predictions": 0
+        },
+        "organization_name": {
+          "precision": 0.012843348645354833,
+          "recall": 0.5338345864661654,
+          "f1": 0.02508322825041453,
+          "predictions": 10667,
+          "pred_hits": 137,
+          "gold": 266,
+          "gold_hits": 142,
+          "false_predictions": 10530,
+          "documents": 50,
+          "unscored_predictions": 0
+        },
+        "organization_name:names": {
+          "precision": 0.17247386759581881,
+          "recall": 0.75,
+          "f1": 0.2804532577903682,
+          "predictions": 1148,
+          "pred_hits": 198,
+          "gold": 236,
+          "gold_hits": 177,
+          "false_predictions": 950,
+          "documents": 50,
+          "unscored_predictions": 0
+        }
+      },
+      "unscored_fields": {
+        "customer_name": {
+          "precision": null,
+          "recall": null,
+          "f1": null,
+          "unscored_predictions": 2321,
+          "documents": 0
+        },
+        "document_identifier": {
+          "precision": null,
+          "recall": null,
+          "f1": null,
+          "unscored_predictions": 793,
+          "documents": 0
+        },
+        "document_type": {
+          "precision": null,
+          "recall": null,
+          "f1": null,
+          "unscored_predictions": 5588,
+          "documents": 0
+        },
+        "document_version": {
+          "precision": null,
+          "recall": null,
+          "f1": null,
+          "unscored_predictions": 641,
+          "documents": 0
+        },
+        "product_name": {
+          "precision": null,
+          "recall": null,
+          "f1": null,
+          "unscored_predictions": 2088,
+          "documents": 0
+        },
+        "supersedes_reference": {
+          "precision": null,
+          "recall": null,
+          "f1": null,
+          "unscored_predictions": 166,
+          "documents": 0
+        }
+      },
+      "inputs": {
+        "predictions": "/home/projectadmin/wipro-runs/gliner/opt-twopass-20261114T101009Z-ea6a4134c10c/cuad-test/candidates.jsonl",
+        "gold": "/home/projectadmin/wipro-rag-datasets/datasets/cuad/build/extraktion"
+      }
+    },
+    "slm_reference": {
+      "label": "slm-gemma4-e4b-reference",
+      "documents": 50,
+      "missing_predictions": 0,
+      "schema": "test/span",
+      "stage": "A",
+      "macro_f1": null,
+      "macro_f1_note": "No mixed macro over scored+unscored CUAD fields; report per-field span/name metrics only.",
+      "fields": {
+        "effective_date": {
+          "precision": 0.1350210970464135,
+          "recall": 0.8421052631578947,
+          "f1": 0.2327272727272727,
+          "predictions": 237,
+          "pred_hits": 32,
+          "gold": 38,
+          "gold_hits": 32,
+          "false_predictions": 205,
+          "documents": 50,
+          "unscored_predictions": 0
+        },
+        "expiration_date": {
+          "precision": 0.5,
+          "recall": 0.2037037037037037,
+          "f1": 0.28947368421052627,
+          "predictions": 22,
+          "pred_hits": 11,
+          "gold": 54,
+          "gold_hits": 11,
+          "false_predictions": 11,
+          "documents": 50,
+          "unscored_predictions": 0
+        },
+        "organization_name": {
+          "precision": 0.07609475951184494,
+          "recall": 0.424812030075188,
+          "f1": 0.129069798766197,
+          "predictions": 1393,
+          "pred_hits": 106,
+          "gold": 266,
+          "gold_hits": 113,
+          "false_predictions": 1287,
+          "documents": 50,
+          "unscored_predictions": 0
+        },
+        "organization_name:names": {
+          "precision": 0.4200913242009132,
+          "recall": 0.7161016949152542,
+          "f1": 0.5295369786965926,
+          "predictions": 438,
+          "pred_hits": 184,
+          "gold": 236,
+          "gold_hits": 169,
+          "false_predictions": 254,
+          "documents": 50,
+          "unscored_predictions": 0
+        }
+      },
+      "unscored_fields": {
+        "customer_name": {
+          "precision": null,
+          "recall": null,
+          "f1": null,
+          "unscored_predictions": 402,
+          "documents": 0
+        },
+        "document_identifier": {
+          "precision": null,
+          "recall": null,
+          "f1": null,
+          "unscored_predictions": 56,
+          "documents": 0
+        },
+        "document_type": {
+          "precision": null,
+          "recall": null,
+          "f1": null,
+          "unscored_predictions": 933,
+          "documents": 0
+        },
+        "document_version": {
+          "precision": null,
+          "recall": null,
+          "f1": null,
+          "unscored_predictions": 48,
+          "documents": 0
+        },
+        "product_name": {
+          "precision": null,
+          "recall": null,
+          "f1": null,
+          "unscored_predictions": 609,
+          "documents": 0
+        },
+        "supersedes_reference": {
+          "precision": null,
+          "recall": null,
+          "f1": null,
+          "unscored_predictions": 89,
+          "documents": 0
+        }
+      },
+      "inputs": {
+        "predictions": "runs/vm-tf1/optimized-cuad-test/slm-reference.json (scores only; predictions path in SLM run tree)",
+        "gold": "../wipro-rag-datasets/datasets/cuad/build/extraktion"
+      }
+    }
+  }
+}

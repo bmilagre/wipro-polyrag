@@ -203,8 +203,11 @@ die eigenen neun Kernfeldannotationen noch den V1-/V3-Vergleich.
 Die offizielle [CUAD-Projektseite](https://www.atticusprojectai.org/cuad/)
 beschreibt 510 Verträge mit über 13'000 Annotationen in 41 Kategorien, erstellt
 unter juristischer Betreuung. Das Dataset-Repo enthält das Umwandlungsskript
-`datasets/cuad/scripts/prepare.py` (Revision und SHA-256 fest, siehe dortige README);
-es wurde noch kein CUAD-Test ausgeführt.
+`datasets/cuad/scripts/prepare.py` (Revision und SHA-256 fest, siehe dortige README).
+Abgeschlossene GLiNER-Original- / `optimized-twopass`- / SLM-Vergleichszahlen (CUAD50
+Stufe A, Span/Name) und Redwood Stufe A:
+[extraktion-gliner-optimized-twopass-vm.md](extraktion-gliner-optimized-twopass-vm.md),
+[manifeste/gliner-optimized-twopass-cuad-test-stage-a.json](manifeste/gliner-optimized-twopass-cuad-test-stage-a.json).
 
 | Vorgesehene Kategorie | Bewertungsgegenstand und Abgrenzung |
 |---|---|

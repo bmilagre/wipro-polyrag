@@ -91,6 +91,7 @@ Redwood 0.4.0 und Testkatalog pro Klasse, getrennt nach Entwicklung und Test.
 ## Extraktion (TF1)
 
 [SLM-Extraktion mit gemma4:e4b](docs/extraktion-slm-e4b.md) (11.11.2026): Modellwahl auf Entwicklung,
-Ergebnis auf dem Redwood-Test (Gold 0.4.1), Fehleranalyse; CUAD läuft.
+Ergebnis auf dem Redwood-Test (Gold 0.4.1), Fehleranalyse; CUAD separat.
 [GLiNER-Extraktion](docs/extraktion-gliner.md) (12.11.2026): Checkpoint, Klassifikation von
-`document_type`, Schwelle auf Entwicklung, vorbereitete Serverläufe.
+`document_type`, Schwelle auf Entwicklung; VM-Test `optimized-twopass` Redwood+CUAD abgeschlossen
+([VM-Ergebnisse](docs/extraktion-gliner-optimized-twopass-vm.md)).

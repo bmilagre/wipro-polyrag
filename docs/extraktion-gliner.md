@@ -63,12 +63,17 @@ bei 0.5). Beobachtungen auf Entwicklung:
 - `document_type`: die Klassifikation ist bei gefundenem Textbeleg meist richtig; bei 5 von 46
   Dokumenten fehlt ein `document_type`-Textfund, das Label entfällt (gleiche Regel wie beim SLM).
 
-## VM-Test `optimized-twopass` (Redwood abgeschlossen)
+## VM-Test `optimized-twopass` (Redwood + CUAD abgeschlossen)
 
 Unveränderlicher Lauf `~/wipro-runs/gliner/opt-twopass-20261114T101009Z-ea6a4134c10c`
-(ausgeführter Commit `ea6a4134c10c…`). Redwood Test Stufe-A Macro-F1 original **0.423** →
-optimized **0.515** (SLM-Referenz **0.631**). CUAD Test sequenziell danach; Details und
-Reproduktion: [extraktion-gliner-optimized-twopass-vm.md](extraktion-gliner-optimized-twopass-vm.md).
+(ausgeführter Commit `ea6a4134c10c…`, `phase=done` 2026-11-14T12:04:22Z). Redwood Test
+Stufe-A Macro-F1 original **0.422916** → optimized **0.514936** (SLM **0.630977**). CUAD50
+Span/Name: modest/mixed (z. B. `effective_date` **0.109929→0.134199**, SLM **0.232727**);
+SLM insgesamt stärker. Details, Limitationen und Reproduktion:
+[extraktion-gliner-optimized-twopass-vm.md](extraktion-gliner-optimized-twopass-vm.md);
+Manifeste:
+[manifeste/gliner-optimized-twopass-redwood-test-stage-a.json](manifeste/gliner-optimized-twopass-redwood-test-stage-a.json),
+[manifeste/gliner-optimized-twopass-cuad-test-stage-a.json](manifeste/gliner-optimized-twopass-cuad-test-stage-a.json).
 
 ## Läufe auf dem Server (Baseline original, historisch)
 

@@ -1,14 +1,16 @@
-# GLiNER `optimized-twopass`: Hypothese und VM-Test (Redwood)
+# GLiNER `optimized-twopass`: Hypothese und VM-Test (Redwood + CUAD)
 
 Stand: 14.11.2026. Ergänzt [extraktion-gliner.md](extraktion-gliner.md). Kompakte Stufe-A-Zahlen:
-[manifeste/gliner-optimized-twopass-redwood-test-stage-a.json](manifeste/gliner-optimized-twopass-redwood-test-stage-a.json).
+[manifeste/gliner-optimized-twopass-redwood-test-stage-a.json](manifeste/gliner-optimized-twopass-redwood-test-stage-a.json),
+[manifeste/gliner-optimized-twopass-cuad-test-stage-a.json](manifeste/gliner-optimized-twopass-cuad-test-stage-a.json).
 
 ## Hypothese
 
 Die eingefrorene Zwei-Pass-Methode aus Experiment 6 (Diagnostik Redwood development,
 Macro-F1 ≈ **0.499 → 0.592**, siehe lokale `runs/gliner-diagnostics`) soll auf dem
 **Redwood-Test** (235 Dokumente) die Stufe-A-Wert-Metrik gegenüber dem originalen
-Single-Pass verbessern, ohne den Default `--strategy original` zu ersetzen.
+Single-Pass verbessern, ohne den Default `--strategy original` zu ersetzen. CUAD50
+(Span/Name) dient als separater Realtext-Check derselben fixierten Konfiguration.
 
 Wichtig: Original-GLiNER und optimiertes GLiNER nutzen **nicht** dasselbe Eingabeschema
 wie das SLM mit gemeinsamem `tf1-v2`. Label-Vergleiche Original vs. Optimized gehören
@@ -36,6 +38,9 @@ wurde mit Commit **`ea6a4134c10cbc53c1bce8dff0c3d719ee7a9b93`** gestartet (git-a
 nur `Co-authored-by`-Trailer (Autorenschaft); **Bäume/Code der Extraktions-Commits bleiben
 identisch**. Neue PR-SHAs ändern nicht die ausgeführte Quelle — Attribution bleibt am
 ausgeführten SHA `ea6a4134c10c`.
+
+Status (VM): `phase=done`, `finished_at=2026-11-14T12:04:22Z`, Redwood und CUAD
+`exit_code=0` / `score_exit_code=0`.
 
 ## Redwood Test — Stufe A (`test/value`)
 
@@ -82,11 +87,95 @@ Lokale Score-Kopien (gitignored): `runs/vm-tf1/optimized-redwood-test/tf1.json`,
 TP30/FP183; `organization_name` TP379 F1 0.900; `customer_name` F1 0.025; `product_name` 0;
 `supersedes_reference` 0. Volle Zahlen im Manifest-JSON.
 
-## CUAD Test
+## CUAD Test — Stufe A (`test/span`, 50 Dokumente)
 
-Sequenziell nach Redwood gestartet; zum Stand **2026-11-14T10:39Z** noch laufend
-(Logfortschritt im VM-Laufverzeichnis, typisch wenige von 50). Kein Abschlussclaim und
-kein Neustart der laufenden Jobs.
+Abgeschlossen im selben VM-Lauf (`cuad-test/`), **50** Dokumente, **0** fehlende
+Predictions. Kein gemischtes Macro über bewertete und unbewertete Felder — nur die
+annotierten Span-/Name-Felder zählen. Die übrigen sechs Kernfelder bleiben unbewertet
+(eingeschränkte CUAD-Annotationsabdeckung); Predictions dort erscheinen nur als
+`unscored_predictions`.
+
+Lokale Score-Kopien (gitignored): `runs/vm-tf1/gliner-cuad-test/tf1.json`,
+`runs/vm-tf1/optimized-cuad-test/tf1.json`,
+`runs/vm-tf1/optimized-cuad-test/slm-reference.json`,
+`runs/vm-tf1/optimized-cuad-test/candidates.manifest.json`
+(SHA-256 Manifest `03ed1f44…`, tf1 `181fb48d…`, identisch zur VM).
+
+### Span / Name — F1 (Original → Optimized vs SLM)
+
+| Feld | Original | Optimized | SLM |
+|---|---:|---:|---:|
+| `effective_date` | 0.109929 | 0.134199 | 0.232727 |
+| `expiration_date` | 0.141844 | 0.164440 | 0.289474 |
+| `organization_name` (span) | 0.025651 | 0.025083 | 0.129070 |
+| `organization_name:names` | 0.267615 | 0.280453 | 0.529537 |
+
+### P / R / F1 und Zähler (Stufe A)
+
+**`effective_date`**
+
+| Lauf | P | R | F1 | Pred | Hits | Gold | Gold-Hits | False Pred |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|
+| Original | 0.058935 | 0.815789 | 0.109929 | 526 | 31 | 38 | 31 | 495 |
+| Optimized | 0.073113 | 0.815789 | 0.134199 | 424 | 31 | 38 | 31 | 393 |
+| SLM | 0.135021 | 0.842105 | 0.232727 | 237 | 32 | 38 | 32 | 205 |
+
+**`expiration_date`**
+
+| Lauf | P | R | F1 | Pred | Hits | Gold | Gold-Hits | False Pred |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|
+| Original | 0.095238 | 0.277778 | 0.141844 | 168 | 16 | 54 | 15 | 152 |
+| Optimized | 0.116788 | 0.277778 | 0.164440 | 137 | 16 | 54 | 15 | 121 |
+| SLM | 0.500000 | 0.203704 | 0.289474 | 22 | 11 | 54 | 11 | 11 |
+
+**`organization_name` (span)**
+
+| Lauf | P | R | F1 | Pred | Hits | Gold | Gold-Hits | False Pred |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|
+| Original | 0.013132 | 0.548872 | 0.025651 | 10813 | 142 | 266 | 146 | 10671 |
+| Optimized | 0.012843 | 0.533835 | 0.025083 | 10667 | 137 | 266 | 142 | 10530 |
+| SLM | 0.076095 | 0.424812 | 0.129070 | 1393 | 106 | 266 | 113 | 1287 |
+
+**`organization_name:names`**
+
+| Lauf | P | R | F1 | Pred | Hits | Gold | Gold-Hits | False Pred |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|
+| Original | 0.162470 | 0.758475 | 0.267615 | 1231 | 200 | 236 | 179 | 1031 |
+| Optimized | 0.172474 | 0.750000 | 0.280453 | 1148 | 198 | 236 | 177 | 950 |
+| SLM | 0.420091 | 0.716102 | 0.529537 | 438 | 184 | 236 | 169 | 254 |
+
+Original → Optimized: **102** weniger False Predictions bei `effective_date` und **31**
+weniger bei `expiration_date` bei unveränderten Hits (31 bzw. 16). Organisation: leichter
+Span-Verlust, leichter Gewinn bei Names. Volle exakte Floats im CUAD-Manifest-JSON.
+
+### Unbewertete sechs Felder (nur `unscored_predictions`, Optimized)
+
+| Feld | unscored_predictions |
+|---|---:|
+| customer_name | 2321 |
+| document_identifier | 793 |
+| document_type | 5588 |
+| document_version | 641 |
+| product_name | 2088 |
+| supersedes_reference | 166 |
+
+## Kurzfazit TF1 (Redwood + CUAD)
+
+Das SLM (Gemma4-E4B) bleibt insgesamt stärker. `optimized-twopass` verbessert Redwood
+Stufe-A Macro-F1 klar (**0.422916 → 0.514936**, SLM **0.630977**). Auf CUAD50 sind die
+Gewinne bescheiden und gemischt (Datumsfelder präziser bei gleichen Hits; Organisation
+span leicht schwächer, names leicht besser) und bleiben unter der SLM-Referenz. Kein
+Anspruch, TF1 sei damit universell gelöst.
+
+## Limitationen
+
+- Unterschiedliche Modelleingaben: Optimized friert `tf1-v1` + Zwei-Pass ein; SLM nutzt
+  gemeinsames `tf1-v2` — Vergleiche Original/Optimized vs. SLM sind Referenz, kein
+  identisches Setup.
+- Konfiguration auf Entwicklung gewählt und für den Testlauf fixiert (Schwelle 0.5,
+  Fenster, Distraktoren); kein Nachziehen nach Testeinblick.
+- Synthetisches Redwood (Wertmetrik) vs. echte CUAD-Verträge (Span/Name) mit
+  eingeschränkter Annotationsabdeckung — getrennte Ergebnisblöcke, kein gemischtes Macro.
 
 ## Reproduktion (VM, unveränderlicher Lauf)
 
@@ -106,13 +195,26 @@ $PY $SRC/scripts/extract_documents.py \
   --split test --strategy optimized-twopass --threshold 0.5 \
   --output $RUN/redwood-test/candidates.jsonl
 
-# Bewertung
+# Bewertung Redwood
 $PY $SRC/scripts/score_extraction.py \
   --predictions $RUN/redwood-test/candidates.jsonl \
   --gold ~/wipro-rag-datasets/datasets/redwood-contracts-ext/build/extraktion \
   --output $RUN/redwood-test/tf1.json
+
+# CUAD test (50, span; bereits score=0 abgeschlossen)
+$PY $SRC/scripts/extract_documents.py \
+  ~/wipro-rag-datasets/datasets/cuad/build/corpus.jsonl \
+  --checkpoint $CK --model-id fastino/gliner2.5-multi-v1 --labels $L \
+  --gold ~/wipro-rag-datasets/datasets/cuad/build/extraktion \
+  --split test --strategy optimized-twopass --threshold 0.5 \
+  --output $RUN/cuad-test/candidates.jsonl
+
+$PY $SRC/scripts/score_extraction.py \
+  --predictions $RUN/cuad-test/candidates.jsonl \
+  --gold ~/wipro-rag-datasets/datasets/cuad/build/extraktion \
+  --output $RUN/cuad-test/tf1.json
 ```
 
-Rohdaten / Manifeste auf der VM: `$RUN/redwood-test/candidates.{jsonl,raw.jsonl,full.jsonl,manifest.json}`,
-`$RUN/launch_manifest.json`, `$RUN/COMMIT` (= `ea6a4134c10c…`). Kein Korpus und keine
-Geheimnisse im Git — nur diese Doku und das kompakte Manifest unter `docs/manifeste/`.
+Rohdaten / Manifeste auf der VM: `$RUN/{redwood,cuad}-test/candidates.{jsonl,raw.jsonl,full.jsonl,manifest.json}`,
+`$RUN/launch_manifest.json`, `$RUN/COMMIT` (= `ea6a4134c10c…`), `$RUN/status.json`. Kein Korpus und keine
+Geheimnisse im Git — nur diese Doku und die kompakten Manifeste unter `docs/manifeste/`.
