@@ -1,7 +1,6 @@
 # TF1: GLiNER-Extraktion (Vorbereitung)
 
-Stand: 12.11.2026. Gegenstück zur [SLM-Extraktion](extraktion-slm-e4b.md). Die Testläufe auf
-dem Projektserver stehen noch aus.
+Stand: 14.11.2026. Gegenstück zur [SLM-Extraktion](extraktion-slm-e4b.md).
 
 ## Konfiguration
 
@@ -10,10 +9,33 @@ dem Projektserver stehen noch aus.
 | Checkpoint | `fastino/gliner2.5-multi-v1`, Revision `cf5593a5d45e3bbf204b9df621b13b1c0cf25ee3`, Boundary-Architektur, 1.1 GB |
 | Laufzeit | GLiNER2 2.1.0, torch 2.15.0 (CPU), transformers 5.22.2 (Extra `extraction`, `uv.lock`) |
 | Fenster | 384 Wörter, 64 Überlappung, Batchgrösse 1 (wie SLM) |
-| Feldbeschreibungen | Annotationsschema 1.0.0, identisch mit SLM |
-| `document_type` | `classify_text_long` über das ganze Dokument, ein Label aus derselben Liste mit 19 Labels wie beim SLM |
+| Strategie | `--strategy original` (Default, Single-Pass) oder opt-in `--strategy optimized-twopass` |
+| Feldbeschreibungen | Bei `original`: Label-Paket `tf1-v2` (Default), identisch mit SLM; TF1-v1: `--labels-pack tf1-v1`. Bei `optimized-twopass`: **immer** eingefrorene `tf1-v1`-Kernbeschreibungen (Experiment 6); Kombination mit `tf1-v2` wird abgelehnt (siehe [extraktion-labels-tf1-v2.md](extraktion-labels-tf1-v2.md)) |
+| `document_type` | `original`: `classify_text_long` über das ganze Dokument, ein Label aus derselben Liste mit 19 Labels wie beim SLM. `optimized-twopass`: Classify nur in Pass1 (volles 9-Feld-Schema; nicht Typ allein) |
 | Schwelle | 0.5 (auf Entwicklung gewählt, siehe unten) |
-| Prozessor | `extract_document` mit `field-context-v1` |
+| Prozessor | gemeinsamer `field-context-v1` / `validate_fields` nach dem Strip der Distraktoren |
+
+### Opt-in: `optimized-twopass` (Experiment 6)
+
+Zwei-Pass-GLiNER, **nicht** stillschweigend Default. Diagnostik auf Redwood development:
+Macro-F1 (None→0) Baseline9 ≈ **0.499** → Two-pass ≈ **0.592**; CUAD gemischt (separater
+Diagnostiklauf). Das ist eine **GLiNER-Methodenverbesserung**, kein Anspruch auf identisches
+Eingabeschema wie beim SLM mit gemeinsamem `tf1-v2`.
+
+1. **Pass1:** volles originales Neun-Feld-Schema + `classify_text_long` (frozen19-Vokabular);
+   nur `document_type`-Kandidaten behalten. Label-Isolation (Typ allein) verändert die Ausgabe —
+   deshalb kein vereinfachter Typ-Aufruf.
+2. **Pass2:** übrige acht Kernfelder mit denselben `tf1-v1`-Beschreibungen plus vier
+   Distraktoren (exakt Experiment 5: `contact person`, `invoice date`, `payment due date`,
+   `software version`); ohne `document_type` / ohne Classify. Roh-Distraktorausgaben bleiben
+   in `.raw.jsonl` / `.full.jsonl`; vor dem gemeinsamen Prozessor und der Bewertung werden
+   Distraktoren entfernt und die Passes gemerged.
+
+```sh
+# Opt-in optimized (labels-pack weglassen oder explizit tf1-v1)
+uv run --extra extraction python scripts/extract_documents.py ... \
+  --strategy optimized-twopass --threshold 0.5 --output runs/gliner-opt-.../candidates.jsonl
+```
 
 ## Schwelle auf Entwicklung
 
@@ -41,9 +63,17 @@ bei 0.5). Beobachtungen auf Entwicklung:
 - `document_type`: die Klassifikation ist bei gefundenem Textbeleg meist richtig; bei 5 von 46
   Dokumenten fehlt ein `document_type`-Textfund, das Label entfällt (gleiche Regel wie beim SLM).
 
-## Läufe auf dem Server (vorbereitet, nicht gestartet)
+## VM-Test `optimized-twopass` (Redwood abgeschlossen)
 
-Erst nach dem CUAD-Lauf des SLM, damit die Laufzeiten nicht durch geteilte CPU verfälscht werden.
+Unveränderlicher Lauf `~/wipro-runs/gliner/opt-twopass-20261114T101009Z-ea6a4134c10c`
+(ausgeführter Commit `ea6a4134c10c…`). Redwood Test Stufe-A Macro-F1 original **0.423** →
+optimized **0.515** (SLM-Referenz **0.631**). CUAD Test sequenziell danach; Details und
+Reproduktion: [extraktion-gliner-optimized-twopass-vm.md](extraktion-gliner-optimized-twopass-vm.md).
+
+## Läufe auf dem Server (Baseline original, historisch)
+
+Für den historischen Single-Pass-Default erst nach dem CUAD-Lauf des SLM, damit die
+Laufzeiten nicht durch geteilte CPU verfälscht werden.
 
 1. Checkpoint auf den Server kopieren (vom PC, 1.1 GB):
 

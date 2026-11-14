@@ -2,13 +2,16 @@ import pytest
 
 from wipro.corpus import Document
 from wipro.extraction import extract_document
+from wipro.extraction_schema import load_labels_pack
 
 
 class Extractor:
     def __init__(self, values):
         self.values = values
+        self.labels = None
 
     def extract_entities_long(self, text, labels, **kwargs):
+        self.labels = labels
         return {'entities': {'effective_date': self.values}}
 
 
@@ -48,3 +51,15 @@ def test_nonfinite_model_score_is_rejected_and_safe_to_serialize():
 def test_invalid_threshold_fails_before_inference(threshold):
     with pytest.raises(ValueError):
         extract_document(Document('d', 'July'), Extractor([]), threshold=threshold)
+
+
+def test_extract_document_uses_tf1_v2_labels_by_default():
+    extractor = Extractor([])
+    extract_document(Document('d', 'July'), extractor)
+    assert extractor.labels == load_labels_pack('tf1-v2')
+
+
+def test_extract_document_can_use_tf1_v1_labels_pack():
+    extractor = Extractor([])
+    extract_document(Document('d', 'July'), extractor, labels_pack='tf1-v1')
+    assert extractor.labels == load_labels_pack('tf1-v1')

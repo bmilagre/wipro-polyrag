@@ -437,15 +437,16 @@ zeigen, wie weit die Regeln übertragbar sind.
 
 **SLM-Extraktion.** `scripts/extract_documents_slm.py` (Logik in
 `src/wipro/slm_extraction.py`) bindet ein Ollama-Modell über dieselbe Schnittstelle an wie
-GLiNER2: gleiche Wortfenster (384/64), gleiche Feldnamen und -beschreibungen aus dem Schema,
-danach identische Belegprüfung und Feldregeln in `extract_document`. Methodenspezifisch und
-mit dem SLM auszuweisen: Das Modell kopiert Werte wörtlich (JSON-Schema als Ausgabeformat,
-Temperatur 0, fester Seed); jeder Wert wird im Fenster gesucht (exakt, dann ohne Gross-/
-Kleinschreibung und mit flexiblen Leerzeichen). Nicht auffindbare Werte bleiben ohne Position
-und zählen als ungültiger Beleg. Eine Konfidenz gibt es nicht (konstant 1.0). Für
-`document_type` wählt das Modell ein Label aus einer festen Liste; die Liste wird vor dem Test
-eingefroren. Rohantworten und Manifest (Modell-Digest, Ollama-Version, Optionen, Prompt-Hash)
-werden neben den Kandidaten gespeichert.
+GLiNER2: gleiche Wortfenster (384/64), gleiche Feldnamen und -beschreibungen aus dem gemeinsamen
+Label-Paket (Default `tf1-v2`; Reproduktion von TF1-v1 mit `--labels-pack tf1-v1`, siehe
+[extraktion-labels-tf1-v2.md](extraktion-labels-tf1-v2.md)), danach identische Belegprüfung und
+Feldregeln in `extract_document`. Methodenspezifisch und mit dem SLM auszuweisen: Das Modell
+kopiert Werte wörtlich (JSON-Schema als Ausgabeformat, Temperatur 0, fester Seed); jeder Wert
+wird im Fenster gesucht (exakt, dann ohne Gross-/Kleinschreibung und mit flexiblen Leerzeichen).
+Nicht auffindbare Werte bleiben ohne Position und zählen als ungültiger Beleg. Eine Konfidenz
+gibt es nicht (konstant 1.0). Für `document_type` wählt das Modell ein Label aus einer festen
+Liste; die Liste wird vor dem Test eingefroren. Rohantworten und Manifest (Modell-Digest,
+Ollama-Version, Optionen, Prompt-Hash, `labels_pack`) werden neben den Kandidaten gespeichert.
 
 ```sh
 uv run python scripts/extract_documents_slm.py ../wipro-rag-datasets/datasets/redwood-contracts-ext/build/corpus.jsonl \
@@ -456,10 +457,10 @@ uv run python scripts/extract_documents_slm.py ../wipro-rag-datasets/datasets/re
 **GLiNER-Extraktion.** `scripts/extract_documents.py` (Logik in
 `src/wipro/gliner_extraction.py`) lädt den lokalen Checkpoint `fastino/gliner2.5-multi-v1`
 (Revision `cf5593a5…`, Boundary-Architektur) über `gliner2.AutoExtractor` und nutzt dieselbe
-Schnittstelle, dieselbe Dokumentauswahl (`--gold`/`--split`) und dieselbe Labelliste wie das
-SLM. `document_type` wird zusätzlich als Klassifikation über das ganze Dokument bestimmt
-(`classify_text_long`, ein Label, gleiche Fenster); das Label hängt an jedem
-`document_type`-Textfund. Wie beim SLM braucht ein Label einen Textbeleg; findet die
+Schnittstelle, dieselbe Dokumentauswahl (`--gold`/`--split`), dasselbe Label-Paket und dieselbe
+`document_type`-Labelliste wie das SLM. `document_type` wird zusätzlich als Klassifikation über
+das ganze Dokument bestimmt (`classify_text_long`, ein Label, gleiche Fenster); das Label hängt
+an jedem `document_type`-Textfund. Wie beim SLM braucht ein Label einen Textbeleg; findet die
 Entitätserkennung keinen, wird kein Label berichtet (`label_without_span` im Manifest).
 Abhängigkeiten als Extra `extraction` (GLiNER2 2.1.0, torch als CPU-Build).
 

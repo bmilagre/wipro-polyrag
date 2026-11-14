@@ -1,5 +1,32 @@
 import pytest
-from wipro.extraction_schema import annotation_template, load_schema
+from wipro.extraction import CORE_FIELDS
+from wipro.extraction_schema import annotation_template, load_labels_pack, load_schema
+from wipro.slm_extraction import user_prompt
+
+
+def test_labels_pack_tf1_v2_is_default_and_covers_core_fields():
+    labels = load_labels_pack()
+    assert set(labels) == set(CORE_FIELDS)
+    assert labels['customer_name'] != load_labels_pack('tf1-v1')['customer_name']
+    assert 'Bill to' in labels['customer_name'] or 'Customer:' in labels['customer_name']
+
+
+def test_labels_pack_tf1_v1_matches_schema_descriptions():
+    schema = {f['name']: f['description'] for f in load_schema()['fields']}
+    labels = load_labels_pack('tf1-v1')
+    assert labels == {name: schema[name] for name in CORE_FIELDS}
+
+
+def test_unknown_labels_pack_is_rejected():
+    with pytest.raises(ValueError):
+        load_labels_pack('tf1-v9')
+
+
+def test_slm_and_gliner_paths_share_the_same_pack_text():
+    labels = load_labels_pack('tf1-v2')
+    prompt = user_prompt('Excerpt text.', labels, ['Order Form'])
+    for name, description in labels.items():
+        assert f'- {name}: {description}' in prompt
 
 
 def test_template_does_not_turn_missing_review_into_negative_gold():
