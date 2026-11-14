@@ -85,6 +85,37 @@ Feldschwellen jetzt auf der neuen Entwicklung **nach** den Regeln gewählt und e
 - Produkt bleibt im Test bei 0 (beide Verfahren), auf der Entwicklung 0.45–0.75: Spannenschnitt
   und Wertvergleich, siehe oben.
 
+## Offizieller Lauf (Redwood 0.5.0 Test, 14.11.2026)
+
+Unveränderlicher Lauf `~/wipro-runs/gliner/official-redwood-0.5.0-20261114T142936Z-8ed503b463c1`,
+kompakt: [manifeste/gliner-measures-official-redwood-0.5.0-test.json](manifeste/gliner-measures-official-redwood-0.5.0-test.json).
+
+| Punkt | Wert |
+|---|---|
+| Code | `wipro-polyrag` `8ed503b463c1…` (git-archive unter `~/wipro-runs/src/wipro-polyrag-8ed503b463c1`) |
+| Daten | `wipro-rag-datasets` `6f4dc66f7d7f…`, Redwood **0.5.0**, Split `test` (182 Dokumente, 0 fehlend) |
+| Modell | `fastino/gliner2.5-multi-v1` `cf5593a5…`, gliner2 2.1.0, torch 2.15.0+cpu, 8 Threads |
+| Methode | `optimized-twopass`, Extraktionsschwelle 0.3, danach eingefrorene Feldschwellen + `role-context-v1` + `supersedes-trigger-v1` |
+| Hauptvariante | **`tf1-v1`**: auf der 0.5.0-Entwicklung besser (0.716 gegen 0.710 für `tf1-v1-en`); vor dem Lauf festgelegt |
+| SLM-Referenz | bestehende `gemma4:e4b`-Testkandidaten (Lauf vor den Label-Packs, Beschreibungen = tf1-v1), **nicht neu gerechnet**, gleiche 182 Dokumente |
+| Hinweis | Das Archiv wurde unter Windows mit `core.autocrlf` erzeugt (CRLF in Textdateien); ohne Einfluss auf Python/JSON, der Launcher ist ein eigenes LF-Skript im Run-Ordner |
+
+| Lauf (Stufe A, Wert-F1) | Kunde | Kenn. | Typ | Vers. | Beginn | Ende | Org. | Prod. | Ers. | **Makro** |
+|---|---|---|---|---|---|---|---|---|---|---|
+| **GLiNER tf1-v1 + Schwellen + Regeln (Hauptvariante)** | 0.761 | 0.907 | 0.784 | 0.759 | 0.902 | 0.600 | 0.788 | 0.016 | 0.187 | **0.634** |
+| GLiNER tf1-v1-en + Schwellen + Regeln (Nebenvariante) | 0.768 | 0.916 | 0.780 | 0.786 | 0.868 | 0.585 | 0.900 | 0.000 | 0.364 | **0.663** |
+| SLM gemma4:e4b (Referenz) | 0.782 | 0.924 | 0.873 | 1.000 | 0.304 | 0.649 | 0.667 | 0.000 | 0.465 | **0.629** |
+| SLM gemma4:e4b + Regeln | 0.841 | 0.924 | 0.873 | 1.000 | 0.304 | 0.649 | 0.667 | 0.000 | 0.600 | **0.651** |
+
+Laufzeit auf demselben Server (8 CPU): GLiNER 316 s für 182 Dokumente (≈1.7 s/Dokument, beide
+Passes, Modell laden 6 s); SLM 5304 s für dieselben Dokumente (≈29 s/Dokument), also rund 17-mal
+langsamer.
+
+Lesart: Die Hauptvariante liegt mit 0.634 gleichauf mit dem SLM ohne Regeln (0.629) und knapp
+unter dem SLM mit Regeln (0.651). Die Nebenvariante wäre höher (0.663), wurde aber auf der
+Entwicklung nicht gewählt und gilt deshalb nicht als offizielles Ergebnis. Die Zahlen sind
+identisch mit der Neubewertung (`run_resplit.sh`), die Pipeline ist also reproduzierbar.
+
 ## Einordnung (alter Split)
 
 - **Wirksam:** Rollenregel (Kunde 0.13 → 0.71) und Feldschwellen (+0.03 Makro). Mit beiden liegt
@@ -115,9 +146,10 @@ scripts/gliner_measures/run_resplit.sh $RUN <gold-0.5.0/extraktion> split-0.5.0 
 
 ## Offen
 
-- Erledigt mit Redwood 0.5.0 (siehe oben). Offizieller VM-Lauf mit eingefrorenen Schwellen und
-  Regeln auf dem 0.5.0-Test steht aus; die Zahlen oben stammen aus einer Neubewertung derselben
-  Kandidaten.
+- Erledigt mit Redwood 0.5.0 und offiziellem Lauf (siehe oben).
+- SLM auf 0.5.0 mit gemeinsamem Label-Pack neu rechnen, damit beide Verfahren dieselben
+  Beschreibungen erhalten (bisherige SLM-Kandidaten stammen aus dem Lauf vor den Label-Packs).
+- Konfidenzintervalle (Bootstrap über Dokumente) für die Makro-Differenzen.
 - Rollenmarker erweitern (`Licensee`, `Buyer`, …) nur zusammen mit einem bewerteten Rollenfeld
   auf CUAD.
 - Produktgold überarbeiten (eigenes Repo `wipro-rag-datasets`).
