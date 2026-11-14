@@ -1,0 +1,334 @@
+{
+  "title": "Redwood test Stage-A value metrics (compact)",
+  "note": "No corpus text. Local copies of scoring outputs under runs/vm-tf1 (gitignored).",
+  "vm_run_dir": "~/wipro-runs/gliner/opt-twopass-20261114T101009Z-ea6a4134c10c",
+  "executed_commit_immutable": "ea6a4134c10cbc53c1bce8dff0c3d719ee7a9b93",
+  "attribution_note": "PR history may be rewritten for authorship-only (strip Co-authored-by). The immutable VM run and git-archive source remain pinned to executed SHA ea6a4134c10c; code trees for the extraction commits stay identical.",
+  "checkpoint_revision": "cf5593a5d45e3bbf204b9df621b13b1c0cf25ee3",
+  "model_id": "fastino/gliner2.5-multi-v1",
+  "strategy_optimized": "optimized-twopass",
+  "threshold": 0.5,
+  "word_window": 384,
+  "word_overlap": 64,
+  "batch_size": 1,
+  "torch_threads": 8,
+  "runtime": {
+    "gliner2": "2.1.0",
+    "torch": "2.15.0+cpu",
+    "transformers": "5.22.2"
+  },
+  "runs": {
+    "gliner_original": {
+      "label": "gliner-original-singlepass",
+      "documents": 235,
+      "missing_predictions": 0,
+      "schema": "test/value",
+      "stage": "A",
+      "macro_f1": 0.422916,
+      "fields": {
+        "customer_name": {
+          "precision": 0.020942,
+          "recall": 0.02963,
+          "f1": 0.02454,
+          "tp": 4,
+          "fp": 187,
+          "fn": 131,
+          "predictions": 191,
+          "gold": 135
+        },
+        "document_identifier": {
+          "precision": 0.736264,
+          "recall": 1.0,
+          "f1": 0.848101,
+          "tp": 201,
+          "fp": 72,
+          "fn": 0,
+          "predictions": 273,
+          "gold": 201
+        },
+        "document_type": {
+          "precision": 0.803653,
+          "recall": 0.748936,
+          "f1": 0.77533,
+          "tp": 176,
+          "fp": 43,
+          "fn": 59,
+          "predictions": 219,
+          "gold": 235
+        },
+        "document_version": {
+          "precision": 0.369565,
+          "recall": 0.944444,
+          "f1": 0.53125,
+          "tp": 17,
+          "fp": 29,
+          "fn": 1,
+          "predictions": 46,
+          "gold": 18
+        },
+        "effective_date": {
+          "precision": 0.140845,
+          "recall": 0.882353,
+          "f1": 0.242915,
+          "tp": 30,
+          "fp": 183,
+          "fn": 4,
+          "predictions": 213,
+          "gold": 34
+        },
+        "expiration_date": {
+          "precision": 0.319149,
+          "recall": 1.0,
+          "f1": 0.483871,
+          "tp": 15,
+          "fp": 32,
+          "fn": 0,
+          "predictions": 47,
+          "gold": 15
+        },
+        "organization_name": {
+          "precision": 0.898104,
+          "recall": 0.902381,
+          "f1": 0.900238,
+          "tp": 379,
+          "fp": 43,
+          "fn": 41,
+          "predictions": 422,
+          "gold": 420
+        },
+        "product_name": {
+          "precision": 0.0,
+          "recall": 0.0,
+          "f1": 0.0,
+          "tp": 0,
+          "fp": 44,
+          "fn": 95,
+          "predictions": 44,
+          "gold": 95
+        },
+        "supersedes_reference": {
+          "precision": 0.0,
+          "recall": 0.0,
+          "f1": 0.0,
+          "tp": 0,
+          "fp": 25,
+          "fn": 24,
+          "predictions": 25,
+          "gold": 24
+        }
+      },
+      "inputs": {
+        "predictions": "runs/gliner-redwood-test/candidates.jsonl",
+        "gold": "../wipro-rag-datasets/datasets/redwood-contracts-ext/build/extraktion"
+      }
+    },
+    "gliner_optimized_twopass": {
+      "label": "gliner-optimized-twopass",
+      "documents": 235,
+      "missing_predictions": 0,
+      "schema": "test/value",
+      "stage": "A",
+      "macro_f1": 0.514936,
+      "fields": {
+        "customer_name": {
+          "precision": 0.108808,
+          "recall": 0.155556,
+          "f1": 0.128049,
+          "tp": 21,
+          "fp": 172,
+          "fn": 114,
+          "predictions": 193,
+          "gold": 135
+        },
+        "document_identifier": {
+          "precision": 0.773077,
+          "recall": 1.0,
+          "f1": 0.872017,
+          "tp": 201,
+          "fp": 59,
+          "fn": 0,
+          "predictions": 260,
+          "gold": 201
+        },
+        "document_type": {
+          "precision": 0.803653,
+          "recall": 0.748936,
+          "f1": 0.77533,
+          "tp": 176,
+          "fp": 43,
+          "fn": 59,
+          "predictions": 219,
+          "gold": 235
+        },
+        "document_version": {
+          "precision": 0.529412,
+          "recall": 1.0,
+          "f1": 0.692308,
+          "tp": 18,
+          "fp": 16,
+          "fn": 0,
+          "predictions": 34,
+          "gold": 18
+        },
+        "effective_date": {
+          "precision": 0.6,
+          "recall": 0.970588,
+          "f1": 0.741573,
+          "tp": 33,
+          "fp": 22,
+          "fn": 1,
+          "predictions": 55,
+          "gold": 34
+        },
+        "expiration_date": {
+          "precision": 0.357143,
+          "recall": 1.0,
+          "f1": 0.526316,
+          "tp": 15,
+          "fp": 27,
+          "fn": 0,
+          "predictions": 42,
+          "gold": 15
+        },
+        "organization_name": {
+          "precision": 0.91206,
+          "recall": 0.864286,
+          "f1": 0.887531,
+          "tp": 363,
+          "fp": 35,
+          "fn": 57,
+          "predictions": 398,
+          "gold": 420
+        },
+        "product_name": {
+          "precision": 0.012195,
+          "recall": 0.010526,
+          "f1": 0.011299,
+          "tp": 1,
+          "fp": 81,
+          "fn": 94,
+          "predictions": 82,
+          "gold": 95
+        },
+        "supersedes_reference": {
+          "precision": 0.0,
+          "recall": 0.0,
+          "f1": 0.0,
+          "tp": 0,
+          "fp": 35,
+          "fn": 24,
+          "predictions": 35,
+          "gold": 24
+        }
+      },
+      "inputs": {
+        "predictions": "/home/projectadmin/wipro-runs/gliner/opt-twopass-20261114T101009Z-ea6a4134c10c/redwood-test/candidates.jsonl",
+        "gold": "/home/projectadmin/wipro-rag-datasets/datasets/redwood-contracts-ext/build/extraktion"
+      }
+    },
+    "slm_reference": {
+      "label": "slm-gemma4-e4b-reference",
+      "documents": 235,
+      "missing_predictions": 0,
+      "schema": "test/value",
+      "stage": "A",
+      "macro_f1": 0.630977,
+      "fields": {
+        "customer_name": {
+          "precision": 0.633803,
+          "recall": 1.0,
+          "f1": 0.775862,
+          "tp": 135,
+          "fp": 78,
+          "fn": 0,
+          "predictions": 213,
+          "gold": 135
+        },
+        "document_identifier": {
+          "precision": 0.869369,
+          "recall": 0.960199,
+          "f1": 0.91253,
+          "tp": 193,
+          "fp": 29,
+          "fn": 8,
+          "predictions": 222,
+          "gold": 201
+        },
+        "document_type": {
+          "precision": 0.896396,
+          "recall": 0.846809,
+          "f1": 0.870897,
+          "tp": 199,
+          "fp": 23,
+          "fn": 36,
+          "predictions": 222,
+          "gold": 235
+        },
+        "document_version": {
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1": 1.0,
+          "tp": 18,
+          "fp": 0,
+          "fn": 0,
+          "predictions": 18,
+          "gold": 18
+        },
+        "effective_date": {
+          "precision": 0.17801,
+          "recall": 1.0,
+          "f1": 0.302222,
+          "tp": 34,
+          "fp": 157,
+          "fn": 0,
+          "predictions": 191,
+          "gold": 34
+        },
+        "expiration_date": {
+          "precision": 0.454545,
+          "recall": 1.0,
+          "f1": 0.625,
+          "tp": 15,
+          "fp": 18,
+          "fn": 0,
+          "predictions": 33,
+          "gold": 15
+        },
+        "organization_name": {
+          "precision": 0.919492,
+          "recall": 0.516667,
+          "f1": 0.661585,
+          "tp": 217,
+          "fp": 19,
+          "fn": 203,
+          "predictions": 236,
+          "gold": 420
+        },
+        "product_name": {
+          "precision": 0.093023,
+          "recall": 0.042105,
+          "f1": 0.057971,
+          "tp": 4,
+          "fp": 39,
+          "fn": 91,
+          "predictions": 43,
+          "gold": 95
+        },
+        "supersedes_reference": {
+          "precision": 0.419355,
+          "recall": 0.541667,
+          "f1": 0.472727,
+          "tp": 13,
+          "fp": 18,
+          "fn": 11,
+          "predictions": 31,
+          "gold": 24
+        }
+      },
+      "inputs": {
+        "predictions": "runs/slm-gemma4-e4b-test/candidates.jsonl",
+        "gold": "../wipro-rag-datasets/datasets/redwood-contracts-ext/build/extraktion"
+      }
+    }
+  }
+}

@@ -63,9 +63,17 @@ bei 0.5). Beobachtungen auf Entwicklung:
 - `document_type`: die Klassifikation ist bei gefundenem Textbeleg meist richtig; bei 5 von 46
   Dokumenten fehlt ein `document_type`-Textfund, das Label entfällt (gleiche Regel wie beim SLM).
 
-## Läufe auf dem Server (vorbereitet, nicht gestartet)
+## VM-Test `optimized-twopass` (Redwood abgeschlossen)
 
-Erst nach dem CUAD-Lauf des SLM, damit die Laufzeiten nicht durch geteilte CPU verfälscht werden.
+Unveränderlicher Lauf `~/wipro-runs/gliner/opt-twopass-20261114T101009Z-ea6a4134c10c`
+(ausgeführter Commit `ea6a4134c10c…`). Redwood Test Stufe-A Macro-F1 original **0.423** →
+optimized **0.515** (SLM-Referenz **0.631**). CUAD Test sequenziell danach; Details und
+Reproduktion: [extraktion-gliner-optimized-twopass-vm.md](extraktion-gliner-optimized-twopass-vm.md).
+
+## Läufe auf dem Server (Baseline original, historisch)
+
+Für den historischen Single-Pass-Default erst nach dem CUAD-Lauf des SLM, damit die
+Laufzeiten nicht durch geteilte CPU verfälscht werden.
 
 1. Checkpoint auf den Server kopieren (vom PC, 1.1 GB):
 
