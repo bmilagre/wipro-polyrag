@@ -113,8 +113,81 @@ langsamer.
 
 Lesart: Die Hauptvariante liegt mit 0.634 gleichauf mit dem SLM ohne Regeln (0.629) und knapp
 unter dem SLM mit Regeln (0.651). Die Nebenvariante wäre höher (0.663), wurde aber auf der
-Entwicklung nicht gewählt und gilt deshalb nicht als offizielles Ergebnis. Die Zahlen sind
-identisch mit der Neubewertung (`run_resplit.sh`), die Pipeline ist also reproduzierbar.
+Entwicklung nicht gewählt und gilt deshalb nicht als offizielles Ergebnis. Gegenüber der
+Neubewertung (`run_resplit.sh`, Kandidaten aus der früheren Extraktion) weicht die Hauptvariante um
+0.0009 ab (0.6338 gegen 0.6329); die Extraktion wurde neu gerechnet, kleine Unterschiede zwischen
+CPU-Läufen sind zu erwarten. Die Nebenvariante und die SLM-Zahlen sind gleich.
+
+### Fazit GLiNER gegen SLM (Stand 14.11.2026)
+
+Feldweise liegt das SLM in 6 von 9 Feldern vorne (klar bei Dokumenttyp, Dokumentversion und
+Ersetzungsverweis), GLiNER nur in 2 (Gültigkeitsbeginn, Organisation); Produkt scheitert bei beiden.
+Der gleiche Makro-F1 entsteht fast nur durch den GLiNER-Vorsprung beim Gültigkeitsbeginn (+0.60).
+Bei der Qualität spricht weiterhin mehr für das SLM; GLiNER ist nach den Massnahmen
+konkurrenzfähig, aber nicht gleichwertig. Sein Argument bleibt der Aufwand (≈17-mal schneller,
+nur CPU).
+
+Formulierung für die Arbeit: **SLM als Hauptverfahren; GLiNER als günstige Alternative oder
+Ergänzung für Organisation, wenn Rechenzeit knapp ist.** Mit gemeinsamer Datumsregel (nächster
+Abschnitt) verliert GLiNER auch den Vorsprung beim Gültigkeitsbeginn; das SLM liegt dann 0.09
+Makro-F1 vorne (0.741 gegen 0.650).
+
+## Fairer Vergleich: gemeinsame Datumsregel (14.11.2026)
+
+GLiNER hatte bis hier mehr Optimierung als das SLM (Two-Pass, Feldschwellen, mehrere
+Fehleranalysen). Beim Gültigkeitsbeginn filtern die Feldschwellen GLiNERs falsche Datumsfunde über
+die Konfidenz weg; das SLM liefert keine Konfidenz und behält sie. Auf der **Entwicklung** stammen
+64 von 72 SLM-Falschfunden bei `effective_date` von `Invoice date:`, weitere von `Date:`-Kopfzeilen
+und `Proposed with effect from`; alle Treffer beider Verfahren haben einen Gültigkeitshinweis davor.
+
+Zwei methodenneutrale Varianten in `candidate_postprocess.py`, nur auf der Entwicklung verglichen:
+
+- `date-role-v1`: verwirft Daten mit anderer Rolle (Rechnungs-, Kopf-, Unterschrifts-,
+  Fälligkeits-, Veröffentlichungsdatum, `proposed`).
+- `date-cue-v1`: behält Daten nur mit passendem Gültigkeitshinweis davor (`effective`,
+  `with effect from`, `takes effect` … / `ends on`, `expires`, `valid until` …).
+
+Wahlregel vorab: höchster mittlerer Makro-F1 beider Verfahren auf der Entwicklung (Stufe A).
+Ergebnis Entwicklung: ohne 0.719, `date-role-v1` 0.754, **`date-cue-v1` 0.779** → gewählt und
+eingefroren, danach einmal auf dem Test gemessen (`run_daterule.sh`, Kandidaten aus der
+Neubewertung; GLiNER = Hauptvariante tf1-v1 + Schwellen + Regeln).
+
+| Test 0.5.0, Stufe A | Beginn | Ende | **Makro** | Makro Stufe B |
+|---|---|---|---|---|
+| GLiNER ohne Datumsregel | 0.902 | 0.600 | **0.633** | 0.636 |
+| GLiNER + `date-cue-v1` | 0.902 | 0.750 | **0.650** | 0.652 |
+| SLM + Regeln, ohne Datumsregel | 0.304 | 0.649 | **0.651** | 0.652 |
+| SLM + Regeln + `date-cue-v1` | 0.963 | 0.800 | **0.741** | 0.742 |
+
+- Mit gleicher Nachverarbeitung liegt das SLM **0.09 Makro-F1 vor GLiNER**. Der Gleichstand vorher
+  war ein Verfahrensunterschied (Konfidenzfilter nur bei GLiNER), kein Modellvorteil.
+- Beim Gültigkeitsbeginn ist das SLM mit Regel besser als GLiNER (0.96 gegen 0.90).
+- Stufe B ändert kaum etwas (+0.002): Die bestehenden Feldregeln (`_date_role`) kennen
+  Rechnungsdaten nicht und verwerfen nur Unterschrifts- und Veröffentlichungsdaten.
+- Vorbehalt: Datumshinweise sind englisch- und Redwood-nah; die Regel wurde nur auf der Entwicklung
+  entworfen, der Test wurde vorher aber schon für andere Diagnosen angesehen.
+
+## Produkt: was fehlt (Gold und Bewertung)
+
+Beide Verfahren liegen im Test bei ~0, auf der Entwicklung bei 0.45–0.75. Ursachen:
+
+| Problem | Beispiel | Wirkung |
+|---|---|---|
+| Gold kennt nur die Pluralform aus `world.json` | Gold `Dedicated pools`; im Text 52-mal `Dedicated pool` (Singular), nicht annotiert | Singular-Funde zählen als falsch, Singular-Stellen fehlen im Gold |
+| Gold-Stellen sind oft Tabellenköpfe | `Hosted API unit price per 1M tokens`, `Number of Dedicated pools` | Modelle nennen dort selten das Produkt allein |
+| Wertvergleich ist exakt | Gold `L40S`, Modelle `48 × L40S servers` / `L40S servers` | Treffer im Kern, aber kein Wertgleich |
+| Benannte Instanzen | `EU-West Dedicated pool`, `US-East Dedicated pool` | unklar, ob Produkt oder Produkt + Region |
+
+Nötig wäre, getrennt im Datensatz und in der Bewertung und für beide Verfahren gleich:
+
+1. **Annotationsregel festlegen** (Datensatz): Produktwert = kanonischer Name; jede Erwähnung im
+   Singular oder Plural ist Beleg; Mengenangaben und Gattungswörter (`servers`, `capacity`) gehören
+   nicht zum Wert; Region als eigenes Attribut, nicht als Produkt.
+2. **Gold nachziehen** (`build.py`): Belegsuche für Singular/Plural, Version 0.5.1 o. ä.
+3. **Bewertung** (`extraction_scoring.py`): für `product_name` eine Normalisierung, die Menge
+   (`48 ×`), Gattungswörter und Plural-`s` entfernt, oder ein Alias-Feld im Gold, wie heute
+   `target` beim Ersetzungsverweis. Gilt für GLiNER und SLM gleich.
+4. Danach erst Modellmassnahmen für Produkt bewerten.
 
 ## Einordnung (alter Split)
 
@@ -142,6 +215,7 @@ scripts/gliner_measures/run_extract.sh $RUN   # Pane "lauf"
 scripts/gliner_measures/run_eval.sh $RUN      # Pane "bewertung", wartet auf EXTRACT_DONE
 scripts/gliner_measures/run_cuad.sh $RUN      # optional, CUAD-Kontrolle
 scripts/gliner_measures/run_resplit.sh $RUN <gold-0.5.0/extraktion> split-0.5.0  # neuer Split
+scripts/gliner_measures/run_daterule.sh $RUN <gold-0.5.0/extraktion>              # Datumsregel
 ```
 
 ## Offen
