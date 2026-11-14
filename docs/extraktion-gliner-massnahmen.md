@@ -55,7 +55,37 @@ Kontrolle: Schwelle 0.3 und nachträglich auf 0.5 gefiltert ergibt exakt den VM-
 | SLM (Gemma4-E4B), bisher | 0.78 | 0.91 | 0.87 | 1.00 | 0.30 | 0.62 | 0.66 | 0.06 | 0.47 | **0.631** | 0.724 |
 | SLM + Regeln | 0.84 | 0.91 | 0.87 | 1.00 | 0.30 | 0.62 | 0.66 | 0.06 | 0.62 | **0.654** | 0.750 |
 
-## Einordnung
+## Ergebnisse mit repräsentativem Split (Redwood 0.5.0)
+
+Ab `redwood-contracts-ext` 0.5.0 gehören HALV, MARI und ORR zur Entwicklung (99 Dokumente, Test
+182). Dieselben Kandidaten wie oben, neu bewertet (`run_resplit.sh`, keine neue Extraktion).
+Feldschwellen jetzt auf der neuen Entwicklung **nach** den Regeln gewählt und eingefroren:
+[manifeste/gliner-field-thresholds-tf1-v1.json](manifeste/gliner-field-thresholds-tf1-v1.json),
+[manifeste/gliner-field-thresholds-tf1-v1-en.json](manifeste/gliner-field-thresholds-tf1-v1-en.json)
+(ersetzen die Werte aus dem alten Split).
+
+| Variante | Kunde | Kenn. | Typ | Vers. | Beginn | Ende | Org. | Prod. | Ers. | **Makro Test** | Makro Dev |
+|---|---|---|---|---|---|---|---|---|---|---|---|
+| GLiNER opt. tf1-v1, 0.5 (bisher) | 0.16 | 0.88 | 0.78 | 0.68 | 0.76 | 0.52 | 0.90 | 0.01 | 0.00 | **0.521** | 0.563 |
+| + Regeln | 0.77 | 0.88 | 0.78 | 0.68 | 0.76 | 0.52 | 0.90 | 0.01 | 0.19 | **0.611** | 0.674 |
+| tf1-v1 + Feldschwellen + Regeln | 0.75 | 0.91 | 0.78 | 0.76 | 0.90 | 0.60 | 0.79 | 0.02 | 0.19 | **0.633** | 0.716 |
+| tf1-v1-en, 0.5 | 0.16 | 0.87 | 0.78 | 0.57 | 0.86 | 0.33 | 0.90 | 0.00 | 0.13 | **0.511** | 0.521 |
+| tf1-v1-en + Feldschwellen + Regeln | 0.77 | 0.92 | 0.78 | 0.79 | 0.87 | 0.59 | 0.90 | 0.00 | 0.36 | **0.663** | 0.710 |
+| SLM (Gemma4-E4B) | 0.78 | 0.92 | 0.87 | 1.00 | 0.30 | 0.65 | 0.67 | 0.00 | 0.47 | **0.629** | 0.696 |
+| SLM + Regeln | 0.84 | 0.92 | 0.87 | 1.00 | 0.30 | 0.65 | 0.67 | 0.00 | 0.60 | **0.651** | 0.722 |
+
+- Die Rollenregel wirkt jetzt auch auf der Entwicklung nachweisbar (Kunde 0.01 → 0.78 mit HALV
+  und MARI) und überträgt sich auf den Test (0.16 → 0.77).
+- Bester GLiNER-Stand: `tf1-v1-en` + Feldschwellen + Regeln, Test 0.663, knapp vor SLM + Regeln
+  (0.651). Der Abstand ist klein; ohne Konfidenzintervall nicht als Überlegenheit zu lesen.
+- `tf1-v1` mit Feldschwellen verliert bei Organisation (0.90 → 0.79): die Schwelle 0.95 ist auf
+  der Entwicklung überangepasst. `tf1-v1-en` wählt 0.55 und bleibt stabil.
+- Englische Beschreibungen sind bei fester Schwelle 0.5 schlechter, mit Feldschwellen besser. Sie
+  verschieben die Konfidenzen; ohne Kalibrierung ist der Sprachwechsel kein Gewinn.
+- Produkt bleibt im Test bei 0 (beide Verfahren), auf der Entwicklung 0.45–0.75: Spannenschnitt
+  und Wertvergleich, siehe oben.
+
+## Einordnung (alter Split)
 
 - **Wirksam:** Rollenregel (Kunde 0.13 → 0.71) und Feldschwellen (+0.03 Makro). Mit beiden liegt
   GLiNER auf dem Niveau des bisherigen SLM; mit denselben Regeln auch für das SLM bleibt ein
@@ -80,12 +110,14 @@ RUN=~/wipro-runs/gliner/measures-$(date -u +%Y%m%dT%H%M%SZ)
 scripts/gliner_measures/run_extract.sh $RUN   # Pane "lauf"
 scripts/gliner_measures/run_eval.sh $RUN      # Pane "bewertung", wartet auf EXTRACT_DONE
 scripts/gliner_measures/run_cuad.sh $RUN      # optional, CUAD-Kontrolle
+scripts/gliner_measures/run_resplit.sh $RUN <gold-0.5.0/extraktion> split-0.5.0  # neuer Split
 ```
 
 ## Offen
 
-- Entwicklungssplit repräsentativ machen (Kunden-Familie in die Entwicklung oder
-  Leave-one-family-out), dann Schwellen und Regeln dort neu einfrieren.
+- Erledigt mit Redwood 0.5.0 (siehe oben). Offizieller VM-Lauf mit eingefrorenen Schwellen und
+  Regeln auf dem 0.5.0-Test steht aus; die Zahlen oben stammen aus einer Neubewertung derselben
+  Kandidaten.
 - Rollenmarker erweitern (`Licensee`, `Buyer`, …) nur zusammen mit einem bewerteten Rollenfeld
   auf CUAD.
 - Produktgold überarbeiten (eigenes Repo `wipro-rag-datasets`).

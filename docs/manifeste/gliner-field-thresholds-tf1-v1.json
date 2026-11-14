@@ -1,28 +1,32 @@
 {
   "labels_pack": "tf1-v1",
   "strategy": "optimized-twopass",
-  "chosen_on": "redwood development (46 docs), stage A",
-  "run": "/home/projectadmin/wipro-runs/gliner/measures-20261114T134444Z",
+  "postprocess": [
+    "role-context-v1",
+    "supersedes-trigger-v1"
+  ],
+  "chosen_on": "redwood-contracts-ext 0.5.0 development (99 docs: NFC, KLD, HALV, MARI, ORR), stage A, after post-processing rules",
+  "run": "/home/projectadmin/wipro-runs/gliner/measures-20261114T134444Z/split-0.5.0",
   "thresholds": {
     "document_type": 0.55,
     "document_identifier": 0.8,
-    "document_version": 0.85,
-    "effective_date": 0.6,
+    "document_version": 0.8,
+    "effective_date": 0.95,
     "expiration_date": 0.95,
-    "organization_name": 0.6,
-    "customer_name": 0.3,
+    "organization_name": 0.95,
+    "customer_name": 0.8,
     "product_name": 0.55,
     "supersedes_reference": 0.3
   },
   "f1_at_best": {
-    "document_type": 0.7674,
-    "document_identifier": 0.8837,
-    "document_version": 0.8571,
-    "effective_date": 0.875,
-    "expiration_date": 0.5,
-    "organization_name": 0.9571,
-    "customer_name": 0.0,
-    "product_name": 0.8624,
-    "supersedes_reference": 0.0
+    "document_type": 0.7553,
+    "document_identifier": 0.8913,
+    "document_version": 0.7778,
+    "effective_date": 0.8125,
+    "expiration_date": 0.5217,
+    "organization_name": 0.9086,
+    "customer_name": 0.7813,
+    "product_name": 0.662,
+    "supersedes_reference": 0.3333
   }
 }
