@@ -13,6 +13,13 @@ bessere Felddefinitionen verbessern, ohne den fairen Vergleich mit dem SLM zu br
 - Nicht in diesem Schritt: Relations-Head, Structures, Span-Attributes,
   feldweise Schwellen (wären asymmetrisch oder eigener Umbau).
 
+## Ausnahme: GLiNER `optimized-twopass`
+
+Die opt-in Zwei-Pass-Strategie (`--strategy optimized-twopass`) friert die Kernfeld-
+Beschreibungen auf **tf1-v1** ein (Experiment 6) und lehnt `tf1-v2` ab. Das ist bewusst
+**nicht** dasselbe Eingabeschema wie SLM mit dem gemeinsamen Default-Pack; der faire
+GLiNER↔SLM-Vergleich bleibt bei `--strategy original` und demselben `--labels-pack`.
+
 ## Fairness
 
 Beide Verfahren erhalten dieselben Eingaben:

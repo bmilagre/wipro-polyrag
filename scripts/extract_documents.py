@@ -6,11 +6,12 @@
         --threshold 0.5 --output runs/gliner-<lauf>/candidates.jsonl
 
 Use a pinned local checkpoint directory. Documents: --doc-id (repeatable) and/or all gold
-documents of --split in --gold. Field descriptions come from --labels-pack (default tf1-v2;
-tf1-v1 reproduces the schema 1.0.0 texts). document_type gets one label per document from
---labels (one per line) or, by default, from all labels used in --gold; use the same frozen
-list as the SLM run. Writes candidates.jsonl, <output>.raw.jsonl (classification per document)
-and <output>.manifest.json.
+documents of --split in --gold. Field descriptions come from --labels-pack (default tf1-v2 for
+--strategy original; tf1-v1 reproduces schema 1.0.0 texts). Opt-in --strategy optimized-twopass
+freezes experiment-6 two-pass GLiNER with tf1-v1 core descriptions (rejects tf1-v2). That method
+is not the same input scheme as SLM with shared tf1-v2. document_type labels: --labels (one per
+line) or, by default, from all labels used in --gold; use the same frozen list as the SLM run.
+Writes candidates.jsonl, <output>.raw.jsonl and <output>.manifest.json.
 """
 import argparse
 from hashlib import sha256
@@ -21,9 +22,17 @@ import time
 
 from wipro.corpus import read_jsonl
 from wipro.extraction import extract_document
-from wipro.extraction_schema import DEFAULT_LABELS_PACK, LABELS_PACKS, labels_pack_sha256
+from wipro.extraction_schema import LABELS_PACKS
 from wipro.extraction_validation import RULE_VERSION
 from wipro.gliner_extraction import GlinerLabelExtractor
+from wipro.gliner_strategy import (
+    DEFAULT_GLINER_STRATEGY,
+    GLINER_STRATEGIES,
+    OPTIMIZED_TWOPASS,
+    extract_document_optimized_twopass,
+    resolve_gliner_labels_pack,
+    strategy_manifest_fields,
+)
 
 
 def main():
@@ -36,11 +45,19 @@ def main():
     parser.add_argument('--gold', type=Path, help='gold folder for --split and the default label list')
     parser.add_argument('--split', help='take all gold documents of this split')
     parser.add_argument('--labels', type=Path, help='document_type labels, one per line')
-    parser.add_argument('--labels-pack', default=DEFAULT_LABELS_PACK, choices=LABELS_PACKS,
-                        help=f'field descriptions for GLiNER and SLM (default: {DEFAULT_LABELS_PACK})')
+    parser.add_argument('--strategy', default=DEFAULT_GLINER_STRATEGY, choices=GLINER_STRATEGIES,
+                        help=f'GLiNER method (default: {DEFAULT_GLINER_STRATEGY}; '
+                             f'{OPTIMIZED_TWOPASS} is opt-in experiment-6 two-pass)')
+    parser.add_argument('--labels-pack', default=None, choices=LABELS_PACKS,
+                        help='field descriptions; default tf1-v2 for original, frozen tf1-v1 for '
+                             f'{OPTIMIZED_TWOPASS} (incompatible with tf1-v2)')
     parser.add_argument('--threshold', type=float, default=0.5, help='entity threshold; choose on development, then freeze')
     parser.add_argument('--threads', type=int, help='torch CPU threads (default: torch default)')
     args = parser.parse_args()
+    try:
+        labels_pack = resolve_gliner_labels_pack(args.strategy, args.labels_pack)
+    except ValueError as e:
+        parser.error(str(e))
     checkpoint = args.checkpoint.resolve()
     if not (checkpoint / 'config.json').is_file():
         parser.error('Checkpoint must be an existing local directory.')
@@ -85,43 +102,86 @@ def main():
         started = time.perf_counter()
         before = len(extractor.log)
         with torch.inference_mode():
-            result = extract_document(document, extractor, threshold=args.threshold,
-                                      labels_pack=args.labels_pack)
+            if args.strategy == OPTIMIZED_TWOPASS:
+                t1 = time.perf_counter()
+                # Timing split is approximate: both passes run inside one call; use wall clock
+                # around the whole document and record strategy-level totals in raw.
+                result, raw_row = extract_document_optimized_twopass(
+                    document, extractor, threshold=args.threshold, labels_pack=labels_pack)
+                doc_seconds = time.perf_counter() - t1
+                raw_row['seconds'] = doc_seconds
+                raw_row['classification'] = extractor.log[before:]
+                raw.append(raw_row)
+            else:
+                result = extract_document(document, extractor, threshold=args.threshold,
+                                          labels_pack=labels_pack)
+                raw.append({'doc_id': document.doc_id, 'strategy': 'original',
+                            'classification': extractor.log[before:]})
         result['seconds'] = time.perf_counter() - started
         results.append(result)
-        raw.append({'doc_id': document.doc_id, 'classification': extractor.log[before:]})
-        print(f'{i}/{len(documents)} {document.doc_id} {len(result["candidates"])} Kandidaten '
-              f'{result["seconds"]:.1f}s', flush=True)
+        n_cand = len(result['candidates'])
+        extra = ''
+        if args.strategy == OPTIMIZED_TWOPASS:
+            tw = result.get('twopass') or {}
+            extra = (f" pass1_dt={tw.get('pass1_n_document_type')} "
+                     f"pass2_eight={tw.get('pass2_n_eight_candidates')} "
+                     f"dist={tw.get('pass2_n_distractor_hits')}")
+        print(f'{i}/{len(documents)} {document.doc_id} {n_cand} Kandidaten '
+              f'{result["seconds"]:.1f}s{extra}', flush=True)
 
     args.output.parent.mkdir(parents=True, exist_ok=True)
     # Exclusive creation only after all requested documents complete successfully.
+    # Scoring consumes candidates; strip distractor provenance from the scored file.
     with args.output.open('x', encoding='utf-8') as stream:
         for result in results:
-            stream.write(json.dumps(result, ensure_ascii=False, allow_nan=False) + '\n')
+            row = {k: v for k, v in result.items()
+                   if k not in ('distractor_hits', 'twopass', 'strategy')}
+            stream.write(json.dumps(row, ensure_ascii=False, allow_nan=False) + '\n')
     args.output.with_suffix('.raw.jsonl').write_text(
         ''.join(json.dumps(r, ensure_ascii=False, default=str) + '\n' for r in raw), encoding='utf-8')
+    # Full processed rows (incl. distractor_hits / twopass) for optimized provenance.
+    if args.strategy == OPTIMIZED_TWOPASS:
+        full_path = args.output.with_name(args.output.stem + '.full.jsonl')
+        with full_path.open('x', encoding='utf-8') as stream:
+            for result in results:
+                stream.write(json.dumps(result, ensure_ascii=False, allow_nan=False, default=str) + '\n')
     root = Path(__file__).resolve().parents[1] / 'src/wipro'
+    strategy_fields = strategy_manifest_fields(args.strategy, labels_pack)
     manifest = {
         'method': 'gliner', 'model_id': args.model_id, 'checkpoint_directory': str(checkpoint),
         'checkpoint_revision': checkpoint.name,
         'checkpoint_config_sha256': sha256((checkpoint / 'config.json').read_bytes()).hexdigest(),
         'runtime': {p: version(p) for p in ('gliner2', 'torch', 'transformers')},
         'torch_threads': torch.get_num_threads(),
-        'threshold': args.threshold, 'word_window': 384, 'word_overlap': 64, 'batch_size': 1,
-        'labels_pack': args.labels_pack, 'labels_pack_sha256': labels_pack_sha256(args.labels_pack),
-        'document_type_labels': extractor.label_vocab, 'document_type_method': 'classify_text_long, single label',
+        'threshold': args.threshold,
+        **strategy_fields,
+        'document_type_labels': extractor.label_vocab,
+        'document_type_method': (
+            'pass1 classify_text_long single label; pass2 none'
+            if args.strategy == OPTIMIZED_TWOPASS
+            else 'classify_text_long, single label'),
         'device': str(next(model.parameters()).device), 'model_load_seconds': load_seconds,
         'validation_rules': RULE_VERSION,
         'processor_sha256': {n: sha256((root / n).read_bytes()).hexdigest()
-                             for n in ('extraction.py', 'extraction_validation.py', 'gliner_extraction.py')},
+                             for n in ('extraction.py', 'extraction_validation.py',
+                                       'gliner_extraction.py', 'gliner_strategy.py')},
         'documents': len(results), 'split': args.split, 'stats': extractor.stats,
         'seconds_total': time.perf_counter() - started_all,
         'output_sha256': sha256(args.output.read_bytes()).hexdigest(),
         'input_documents': {r['doc_id']: r['text_sha256'] for r in results},
-        'status': 'TF1 GLiNER extraction; same processor and field rules as the SLM; no database writes',
+        'status': strategy_fields.get('note') or (
+            'TF1 GLiNER extraction; same processor and field rules as the SLM; no database writes'),
     }
+    if args.strategy == OPTIMIZED_TWOPASS:
+        manifest['pass_timings_note'] = (
+            'Per-document wall times in candidates/raw; pass1+pass2 both run per doc '
+            '(full baseline9 cost + eight+distractors).')
+        manifest['raw_output'] = str(args.output.with_suffix('.raw.jsonl'))
+        manifest['full_output'] = str(args.output.with_name(args.output.stem + '.full.jsonl'))
     args.output.with_suffix('.manifest.json').write_text(json.dumps(manifest, indent=2) + '\n', encoding='utf-8')
-    print(json.dumps({k: manifest[k] for k in ('model_id', 'threshold', 'documents', 'stats', 'seconds_total')}, indent=2))
+    summary = {k: manifest[k] for k in ('model_id', 'strategy', 'labels_pack', 'threshold',
+                                        'documents', 'stats', 'seconds_total') if k in manifest}
+    print(json.dumps(summary, indent=2))
 
 
 if __name__ == '__main__':
