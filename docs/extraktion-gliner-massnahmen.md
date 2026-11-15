@@ -295,9 +295,15 @@ erhalten beide Verfahren wörtlich dieselben englischen Feldbeschreibungen. Gold
 Bewertung product-v2, gleiche Regeln (Rolle, Ersetzung, `date-cue-v1`), Stufe A
 (`run_main_comparison.sh`, `gold-0.5.1/ci-main.json`).
 
+GLiNER-Kandidaten stammen aus dem **offiziellen GLiNER-Lauf**
+(`official-redwood-0.5.0-20261114T142936Z-8ed503b463c1`, `final.jsonl` + `date-cue-v1`,
+`run_official_main.sh`, Ausgaben dort unter `daterule-gold-0.5.1/`). Gegenüber der Neubewertung
+vom 14.11. ist tf1-v1-en identisch; tf1-v1 weicht nur beim Kunden ab (0.761 statt 0.753, Makro
+0.697 statt 0.696, CPU-Nichtdeterminismus). Die Tabelle zeigt die Werte des offiziellen Laufs.
+
 | Feld | GLiNER tf1-v1 | GLiNER tf1-v1-en | **SLM tf1-v1-en** | SLM tf1-v2 |
 |---|---|---|---|---|
-| Kunde | 0.753 | 0.768 | **0.841** | 0.841 |
+| Kunde | 0.761 | 0.768 | **0.841** | 0.841 |
 | Kennung | 0.907 | 0.916 | **0.951** | 0.966 |
 | Typ | 0.784 | 0.780 | **0.876** | 0.868 |
 | Version | 0.759 | 0.786 | **0.963** | 0.929 |
@@ -306,7 +312,7 @@ Bewertung product-v2, gleiche Regeln (Rolle, Ersetzung, `date-cue-v1`), Stufe A
 | Organisation | 0.788 | **0.900** | 0.682 | 0.711 |
 | Produkt | 0.436 | 0.405 | **0.687** | 0.838 |
 | Ersetzt | 0.187 | 0.364 | **0.600** | 0.600 |
-| **Makro** | 0.696 | 0.730 | **0.818** | 0.835 |
+| **Makro** | 0.697 | 0.730 | **0.818** | 0.835 |
 
 - **Hauptergebnis:** SLM tf1-v1-en − GLiNER tf1-v1-en = **+0.088**, 95 %-Intervall
   [+0.050, +0.122], 0 von 2000 Ziehungen ≤ 0. Das SLM ist in 8 von 9 Feldern besser, GLiNER nur
