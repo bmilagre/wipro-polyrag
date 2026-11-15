@@ -11,7 +11,7 @@ IN="$RUN/split-0.5.0"; OUT="$IN/daterule"; mkdir -p "$OUT"
 TH="$EXP/docs/manifeste/gliner-field-thresholds-tf1-v1.json"
 pp () { [[ -f "$2" ]] || "$PY" "$EXP/scripts/postprocess_candidates.py" "$1" "$R/corpus.jsonl" "${@:3}" --output "$2" > /dev/null; }
 sc () { for s in development test; do
-          "$PY" "$EXP/scripts/score_extraction.py" "$1" "$GOLD" --split "$s" --out "${1%.jsonl}.$s.tf1.json" > /dev/null; done; }
+          "$PY" "$EXP/scripts/score_extraction.py" "$1" "$GOLD" --value-norm strict --split "$s" --out "${1%.jsonl}.$s.tf1.json" > /dev/null; done; }
 # GLiNER official config (tf1-v1 + frozen thresholds + role/supersedes rules), then date rule
 pp "$IN/gliner-tf1-v1-rules.jsonl" "$OUT/gliner-none.jsonl" --thresholds "$TH"
 for d in date-role-v1 date-cue-v1; do pp "$OUT/gliner-none.jsonl" "$OUT/gliner-$d.jsonl" --rule "$d"; done

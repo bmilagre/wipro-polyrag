@@ -6,7 +6,7 @@ C=$HOME/wipro-rag-datasets/datasets/redwood-contracts-ext/build/corpus.jsonl; GO
 S=$HOME/wipro-runs/gliner/measures-20261114T134444Z/split-0.5.0; O=$S/daterule
 $PY $EXP/scripts/postprocess_candidates.py $S/gliner-tf1-v1-en-rules.jsonl $C --thresholds $S/field-thresholds-tf1-v1-en.json --output $O/gliner-en-none.jsonl > /dev/null
 $PY $EXP/scripts/postprocess_candidates.py $O/gliner-en-none.jsonl $C --rule date-cue-v1 --output $O/gliner-en-date-cue-v1.jsonl > /dev/null
-for f in gliner-en-none gliner-en-date-cue-v1; do $PY $EXP/scripts/score_extraction.py $O/$f.jsonl $GOLD --split test --out $O/$f.test.tf1.json > /dev/null; done
+for f in gliner-en-none gliner-en-date-cue-v1; do $PY $EXP/scripts/score_extraction.py $O/$f.jsonl $GOLD --value-norm strict --split test --out $O/$f.test.tf1.json > /dev/null; done
 $PY - $O <<'PY'
 import json, sys
 from pathlib import Path

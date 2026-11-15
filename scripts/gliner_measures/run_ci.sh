@@ -11,10 +11,10 @@ RUNS=(--run gliner-tf1-v1=$D/gliner-date-cue-v1.jsonl --run gliner-tf1-v1-en=$D/
 EXTRA=${SLM_EN:-}
 [[ -n "$EXTRA" ]] && RUNS+=(--run slm-tf1-v1-en=$EXTRA)
 echo "== without date rule (official configs: GLiNER thresholds+rules, SLM rules)"
-$PY $EXP/scripts/bootstrap_extraction.py $GOLD --run gliner-tf1-v1=$D/gliner-none.jsonl --run slm-tf1-v1=$D/slm-none.jsonl \
+$PY $EXP/scripts/bootstrap_extraction.py $GOLD --value-norm strict --run gliner-tf1-v1=$D/gliner-none.jsonl --run slm-tf1-v1=$D/slm-none.jsonl \
   --out $OUT/ci-nodate.json
 echo "== with date-cue-v1 (all runs), strict"
-$PY $EXP/scripts/bootstrap_extraction.py $GOLD "${RUNS[@]}" --out $OUT/ci-date.json
+$PY $EXP/scripts/bootstrap_extraction.py $GOLD "${RUNS[@]}" --value-norm strict --out $OUT/ci-date.json
 echo "== with date-cue-v1, value_norm product-lenient-v1"
 $PY $EXP/scripts/bootstrap_extraction.py $GOLD "${RUNS[@]}" --value-norm product-lenient-v1 --out $OUT/ci-date-lenient.json
 echo "== product_name F1 strict vs lenient (test, stage A)"

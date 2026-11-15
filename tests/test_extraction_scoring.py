@@ -147,12 +147,12 @@ def test_stage_b_compares_rule_values_in_gold_form():
         assert c['pred_hits'] == 1 and c['gold_hits'] == 1, stage
 
 
-def test_product_lenient_is_opt_in_and_only_for_product():
+def test_product_lenient_is_default_and_only_for_product():
     gold = gold_doc({'product_name': ('present', [gv('L40S', 0, 1), gv('Dedicated pools', 0, 1)]),
                      'organization_name': ('present', [gv('Acme Corp', 0, 1)])})
     cands = [cand('product_name', '48 × L40S servers', 0, 1), cand('product_name', 'EU-West Dedicated pool', 0, 1),
              cand('organization_name', 'Acme Corps', 0, 1)]
-    strict, lenient = run(gold, cands), run(gold, cands, value_norm='product-lenient-v1')
+    strict, lenient = run(gold, cands, value_norm='strict'), run(gold, cands)
     assert m(strict, 'A', 'product_name')['f1'] == 0.0
     assert m(lenient, 'A', 'product_name')['f1'] == 1.0
     assert m(lenient, 'A', 'organization_name')['f1'] == 0.0   # other fields stay strict
@@ -163,6 +163,7 @@ def test_product_lenient_is_opt_in_and_only_for_product():
 
 def test_gold_aliases_are_accepted_values():
     gold = gold_doc({'product_name': ('present', [gv('Dedicated pools', 0, 1, aliases=['Dedicated pool'])])})
-    r = run(gold, [cand('product_name', 'Dedicated pool', 0, 1), cand('product_name', 'dedicated pools', 0, 1)])
+    r = run(gold, [cand('product_name', 'Dedicated pool', 0, 1), cand('product_name', 'dedicated pools', 0, 1)],
+            value_norm='strict')
     p = m(r, 'A', 'product_name')
     assert (p['predictions'], p['pred_hits'], p['gold'], p['gold_hits']) == (2, 2, 1, 1)

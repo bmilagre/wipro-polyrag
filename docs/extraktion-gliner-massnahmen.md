@@ -266,9 +266,26 @@ Neubewertung derselben Kandidaten (`run_gold051.sh`, Ausgaben `measures-…/gold
   meisten (0.26 → 0.44).
 - Abstände bleiben gesichert (strict: SLM tf1-v1 − GLiNER tf1-v1 +0.092 [+0.056, +0.126];
   lenient +0.096 [+0.057, +0.132]).
-- Entscheidung offen: `product-lenient-v1` als offizielle Bewertung für `product_name`
-  übernehmen (konsistent mit product-v2) oder als Sensitivität belassen (aus Testfehlern
-  abgeleitet). Vorschlag: übernehmen, aber in der Arbeit als nachträgliche Regel kennzeichnen.
+- **Entschieden 15.11.2026:** `product-lenient-v1` ist ab jetzt die offizielle Bewertung für
+  `product_name` (Standard in `score_extraction.py` und `bootstrap_extraction.py`), weil sie die
+  Regel product-v2 auf die Vorhersage anwendet. In der Arbeit als nachträgliche, aus Testfehlern
+  abgeleitete Regel kennzeichnen. `--value-norm strict` reproduziert alle Zahlen davor; die
+  Skripte unter `scripts/gliner_measures/` setzen `strict` ausdrücklich, damit die dokumentierten
+  Werte reproduzierbar bleiben.
+
+### Offizieller Stand (Redwood 0.5.1, Test, Stufe A, product-v2, 15.11.2026)
+
+Alle mit gleicher Nachverarbeitung (Rollen-, Ersetzungs-, Datumsregel `date-cue-v1`; GLiNER
+zusätzlich Dev-Feldschwellen). Intervalle: gepaarter Bootstrap, 2000 Ziehungen.
+
+| Variante | Makro | 95 %-Intervall | Differenz zu GLiNER tf1-v1 |
+|---|---|---|---|
+| GLiNER tf1-v1 (Hauptvariante) | 0.696 | [0.647, 0.738] | – |
+| GLiNER tf1-v1-en | 0.730 | [0.682, 0.772] | +0.034 [+0.010, +0.060] |
+| SLM tf1-v1 | 0.793 | [0.757, 0.824] | +0.096 [+0.057, +0.132] |
+| SLM tf1-v2 (Redwood-Hinweise) | 0.835 | [0.796, 0.868] | +0.139 [+0.101, +0.173] |
+
+Ausgaben: `measures-20261114T134444Z/gold-0.5.1/ci-date-lenient.json`.
 
 ## Produkt: was fehlt (Gold und Bewertung)
 
@@ -334,5 +351,5 @@ scripts/gliner_measures/run_gliner_en_daterule.sh     # GLiNER tf1-v1-en + Datum
   Auswertung `run_slm_en_eval.sh`; Ergebnis folgt.
 - Rollenmarker erweitern (`Licensee`, `Buyer`, …) nur zusammen mit einem bewerteten Rollenfeld
   auf CUAD.
-- Produktgold überarbeitet: Redwood 0.5.1 (Regel product-v2). Offen: `product-lenient-v1` offiziell machen?
+- Produktgold überarbeitet: Redwood 0.5.1 (Regel product-v2); `product-lenient-v1` offiziell (15.11.2026).
 - Feinabstimmung (LoRA) mit synthetischen Familien, die nicht im Test vorkommen.

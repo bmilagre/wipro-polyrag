@@ -10,7 +10,7 @@ SLM_TEST="$HOME/wipro-polyrag/runs/slm-gemma4-e4b-test/candidates.jsonl"
 SLM_DEV="$HOME/wipro-polyrag/runs/slm-gemma4-e4b-dev/candidates.jsonl"
 until [[ -f "$RUN/EXTRACT_DONE" ]]; do sleep 30; done
 RULES=(--rule role-context-v1 --rule supersedes-trigger-v1)
-sc () { "$PY" "$EXP/scripts/score_extraction.py" "$1" "$R/extraktion" --split "$2" --out "${1%.jsonl}.tf1.json" > /dev/null; }
+sc () { "$PY" "$EXP/scripts/score_extraction.py" "$1" "$R/extraktion" --value-norm strict --split "$2" --out "${1%.jsonl}.tf1.json" > /dev/null; }
 pp () { [[ -f "$2" ]] || "$PY" "$EXP/scripts/postprocess_candidates.py" "$1" "$R/corpus.jsonl" "${@:3}" --output "$2" > /dev/null; }
 for pack in tf1-v1 tf1-v1-en; do
   dev="$RUN/development-$pack/candidates.jsonl"; test="$RUN/test-$pack/candidates.jsonl"

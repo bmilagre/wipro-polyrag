@@ -14,7 +14,7 @@ import json
 import random
 from pathlib import Path
 
-from wipro.extraction_scoring import CORE_FIELDS, VALUE_NORMS, score
+from wipro.extraction_scoring import CORE_FIELDS, DEFAULT_VALUE_NORM, VALUE_NORMS, score
 
 KEYS = ('predictions', 'pred_hits', 'gold', 'gold_hits')
 
@@ -64,7 +64,7 @@ def main():
     parser.add_argument('--run', action='append', required=True, help='name=path to candidates JSONL (repeatable)')
     parser.add_argument('--split', default='test')
     parser.add_argument('--stage', default='A', choices=('A', 'B'))
-    parser.add_argument('--value-norm', choices=VALUE_NORMS, default='strict')
+    parser.add_argument('--value-norm', choices=VALUE_NORMS, default=DEFAULT_VALUE_NORM)
     parser.add_argument('--reference', help='run name the differences refer to (default: first run)')
     parser.add_argument('--resamples', type=int, default=2000)
     parser.add_argument('--level', type=float, default=0.95)

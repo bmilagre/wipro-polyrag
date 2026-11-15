@@ -13,7 +13,7 @@ OUT="$RUN/$TAG"; mkdir -p "$OUT"
 RULES=(--rule role-context-v1 --rule supersedes-trigger-v1)
 pp () { [[ -f "$2" ]] || "$PY" "$EXP/scripts/postprocess_candidates.py" "$1" "$R/corpus.jsonl" "${@:3}" --output "$2" > /dev/null; }
 sc () { for s in development test; do
-          "$PY" "$EXP/scripts/score_extraction.py" "$1" "$GOLD" --split "$s" --out "${1%.jsonl}.$s.tf1.json" > /dev/null; done; }
+          "$PY" "$EXP/scripts/score_extraction.py" "$1" "$GOLD" --value-norm strict --split "$s" --out "${1%.jsonl}.$s.tf1.json" > /dev/null; done; }
 echo '{"thresholds": {"customer_name":0.5,"document_identifier":0.5,"document_type":0.5,"document_version":0.5,"effective_date":0.5,"expiration_date":0.5,"organization_name":0.5,"product_name":0.5,"supersedes_reference":0.5}}' > "$OUT/t05.json"
 for pack in tf1-v1 tf1-v1-en; do
   all="$OUT/gliner-$pack-all.jsonl"

@@ -496,6 +496,11 @@ bewertet. Regeln im Skript:
   Gold-Alternativen (`aliases`, z. B. Singular und Plural eines Produkts ab Redwood
   0.5.1). Gleiche Goldwerte an
   mehreren Stellen zählen einmal.
+- `product_name` (seit 2026-11-15, `--value-norm product-lenient-v1`, Standard): Gold und
+  Vorhersage verlieren führende Menge (`48 ×`), Regionspräfix (`EU-West`), Gattungswörter am Ende
+  (`servers`, `capacity` …) und Plural-`s`, entsprechend der Annotationsregel product-v2 von
+  Redwood 0.5.1. Die Regel ist aus Testfehlern abgeleitet und nachträglich eingeführt; Ergebnisse
+  davor entsprechen `--value-norm strict`.
 - Exakte Belegspannen werden zusätzlich als `span_exact_*` ausgewiesen.
 - `document_type` ist eine Klassifikation: Bewertet wird das Label
   (`normalized_value`), auf Stufe A ebenso. Ein reiner Textfund wie „Invoice“

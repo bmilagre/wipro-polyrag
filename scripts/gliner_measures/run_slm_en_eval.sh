@@ -11,9 +11,9 @@ F=$O/slm-tf1-v1-en-rules-date-cue-v1.jsonl
 D=$HOME/wipro-runs/gliner/measures-20261114T134444Z/split-0.5.0/daterule
 CI=$HOME/wipro-runs/gliner/measures-20261114T134444Z/split-0.5.0/ci
 echo "== same descriptions (tf1-v1-en) for both, date-cue-v1, reference GLiNER tf1-v1-en"
-$PY $EXP/scripts/bootstrap_extraction.py $GOLD --run gliner-tf1-v1-en=$D/gliner-en-date-cue-v1.jsonl \
+$PY $EXP/scripts/bootstrap_extraction.py $GOLD --value-norm strict --run gliner-tf1-v1-en=$D/gliner-en-date-cue-v1.jsonl \
   --run slm-tf1-v1-en=$F --run slm-tf1-v1=$D/slm-date-cue-v1.jsonl --out $CI/ci-same-descriptions.json
-$PY $EXP/scripts/score_extraction.py $F $GOLD --split test --out $O/slm-tf1-v1-en-rules-date-cue-v1.test.tf1.json > /dev/null
+$PY $EXP/scripts/score_extraction.py $F $GOLD --value-norm strict --split test --out $O/slm-tf1-v1-en-rules-date-cue-v1.test.tf1.json > /dev/null
 $PY - $O/slm-tf1-v1-en-rules-date-cue-v1.test.tf1.json $D/gliner-en-date-cue-v1.test.tf1.json <<'PY'
 import json, sys
 F=('customer_name','document_identifier','document_type','document_version','effective_date','expiration_date','organization_name','product_name','supersedes_reference')

@@ -10,12 +10,12 @@ RUNS=(--run gliner-tf1-v1=$D/gliner-date-cue-v1.jsonl --run gliner-tf1-v1-en=$D/
       --run slm-tf1-v1=$D/slm-date-cue-v1.jsonl --run slm-tf1-v2=$V2/slm-tf1-v2-rules-date-cue-v1.jsonl)
 [[ -n "${SLM_EN:-}" ]] && RUNS+=(--run slm-tf1-v1-en=$SLM_EN)
 echo "== gold 0.5.1, with date-cue-v1, strict"
-$PY $EXP/scripts/bootstrap_extraction.py $GOLD "${RUNS[@]}" --out $OUT/ci-date${SLM_EN:+-en}.json
+$PY $EXP/scripts/bootstrap_extraction.py $GOLD "${RUNS[@]}" --value-norm strict --out $OUT/ci-date${SLM_EN:+-en}.json
 echo "== gold 0.5.1, with date-cue-v1, product-lenient-v1"
 $PY $EXP/scripts/bootstrap_extraction.py $GOLD "${RUNS[@]}" --value-norm product-lenient-v1 --out $OUT/ci-date-lenient${SLM_EN:+-en}.json
 echo "== per field, test stage A, strict (gold 0.5.1)"
 for r in "${RUNS[@]}"; do [[ $r == --run ]] && continue; n=${r%%=*}; f=${r#*=}
-  $PY $EXP/scripts/score_extraction.py $f $GOLD --split test --out $OUT/$n.json > /dev/null
+  $PY $EXP/scripts/score_extraction.py $f $GOLD --value-norm strict --split test --out $OUT/$n.json > /dev/null
   $PY - $OUT/$n.json $n <<'PY'
 import json, sys
 F=('customer_name','document_identifier','document_type','document_version','effective_date','expiration_date','organization_name','product_name','supersedes_reference')

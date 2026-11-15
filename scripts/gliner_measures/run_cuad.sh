@@ -16,7 +16,7 @@ for pair in "gliner:$G" "slm:$S"; do
     --rule role-context-v1 --rule supersedes-trigger-v1 --output "$RUN/cuad/$name-rules.jsonl" | tail -n 12
   for v in base rules; do
     echo "== CUAD test $name $v"
-    "$PY" "$EXP/scripts/score_extraction.py" "$RUN/cuad/$name-$v.jsonl" "$C/extraktion" --split test \
+    "$PY" "$EXP/scripts/score_extraction.py" "$RUN/cuad/$name-$v.jsonl" "$C/extraktion" --value-norm strict --split test \
       --out "$RUN/cuad/$name-$v.tf1.json" | sed -n '/\[A\]/,/^$/p'
   done
 done

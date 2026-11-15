@@ -6,7 +6,7 @@ RUN=$(ls -d $HOME/wipro-runs/slm/official-redwood-0.5.0-tf1-v2-*); OUT=$RUN/redw
 C=$HOME/wipro-rag-datasets/datasets/redwood-contracts-ext/build/corpus.jsonl; GOLD=$EXP/gold-0.5.0/extraktion
 M=$HOME/wipro-runs/gliner/measures-20261114T134444Z/split-0.5.0/daterule
 $PY $EXP/scripts/postprocess_candidates.py $RUN/redwood-test/final.jsonl $C --rule date-cue-v1 --output $OUT/slm-tf1-v2-rules-date-cue-v1.jsonl
-$PY $EXP/scripts/score_extraction.py $OUT/slm-tf1-v2-rules-date-cue-v1.jsonl $GOLD --split test --out $OUT/slm-tf1-v2-rules-date-cue-v1.test.tf1.json > /dev/null
+$PY $EXP/scripts/score_extraction.py $OUT/slm-tf1-v2-rules-date-cue-v1.jsonl $GOLD --value-norm strict --split test --out $OUT/slm-tf1-v2-rules-date-cue-v1.test.tf1.json > /dev/null
 $PY - $OUT $M <<'PY' | tee $OUT/SUMMARY.txt
 import json, sys
 from pathlib import Path
