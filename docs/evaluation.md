@@ -492,7 +492,9 @@ bewertet. Regeln im Skript:
   (Unicode NFKC, Kleinschreibung, Leerzeichen; Daten als ISO-Tag bzw. -Monat aus
   ISO, „1 February 2026“, „February 1, 2026“, „01.02.2026“; Versionen ohne
   Präfix „Version“; Kennungen ohne Leerzeichen). Bei `supersedes_reference`
-  gilt auch das Verweisziel (`target`) als richtiger Wert. Gleiche Goldwerte an
+  gilt auch das Verweisziel (`target`) als richtiger Wert, bei allen Feldern die
+  Gold-Alternativen (`aliases`, z. B. Singular und Plural eines Produkts ab Redwood
+  0.5.1). Gleiche Goldwerte an
   mehreren Stellen zählen einmal.
 - Exakte Belegspannen werden zusätzlich als `span_exact_*` ausgewiesen.
 - `document_type` ist eine Klassifikation: Bewertet wird das Label

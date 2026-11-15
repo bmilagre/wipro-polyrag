@@ -117,8 +117,10 @@ def norm_value(field: str, text: str, value_norm: str = 'strict') -> str:
 
 
 def gold_aliases(field: str, value: dict, value_norm: str = 'strict') -> set[str]:
-    """Accepted normalized forms of one gold value: raw value and, for references, the target."""
+    """Accepted normalized forms of one gold value: raw value, gold `aliases` (e.g. singular and
+    plural of a product, Redwood 0.5.1) and, for references, the target."""
     forms = {norm_value(field, value['raw_value'], value_norm)}
+    forms |= {norm_value(field, a, value_norm) for a in value.get('aliases', [])}
     if value.get('target'):
         forms.add(norm_value(field, value['target'], value_norm))
     return {f for f in forms if f}

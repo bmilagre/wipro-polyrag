@@ -159,3 +159,10 @@ def test_product_lenient_is_opt_in_and_only_for_product():
     assert strict['value_norm'] == 'strict' and lenient['value_norm'] == 'product-lenient-v1'
     with pytest.raises(ValueError):
         run(gold, cands, value_norm='loose')
+
+
+def test_gold_aliases_are_accepted_values():
+    gold = gold_doc({'product_name': ('present', [gv('Dedicated pools', 0, 1, aliases=['Dedicated pool'])])})
+    r = run(gold, [cand('product_name', 'Dedicated pool', 0, 1), cand('product_name', 'dedicated pools', 0, 1)])
+    p = m(r, 'A', 'product_name')
+    assert (p['predictions'], p['pred_hits'], p['gold'], p['gold_hits']) == (2, 2, 1, 1)

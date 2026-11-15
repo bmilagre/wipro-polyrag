@@ -243,6 +243,33 @@ Spanmodus, Redwood wird im Wertmodus bewertet).
   Sensitivitätsanalyse, kein offizielles Ergebnis. Offiziell wird sie erst mit einer
   Annotationsregel im Datensatz (siehe unten, Punkt 1–2).
 
+## Produktgold 0.5.1 (Regel product-v2, 15.11.2026)
+
+`wipro-rag-datasets` Redwood 0.5.1: Singular und Plural sind Beleg, `Dedicated pool` ist als
+`aliases` akzeptierter Wert; Menge, Gattungswörter und Region gehören nicht zum Wert (Details im
+Datensatz-README). Nur `product_name` ändert sich (54 Dokumente, 60 neue Belege, 16 Testdokumente
+neu `present`). `extraction_scoring.gold_aliases` zählt `aliases` als richtige Werte.
+Neubewertung derselben Kandidaten (`run_gold051.sh`, Ausgaben `measures-…/gold-0.5.1/`):
+
+| Test, Stufe A, mit Datumsregel | Produkt strict 0.5.0 → 0.5.1 | Produkt lenient 0.5.0 → 0.5.1 | Makro strict 0.5.1 | Makro lenient 0.5.1 |
+|---|---|---|---|---|
+| GLiNER tf1-v1 | 0.016 → 0.014 | 0.256 → 0.436 | 0.649 | 0.696 |
+| GLiNER tf1-v1-en | 0.000 → 0.000 | 0.259 → 0.405 | 0.685 | 0.730 |
+| SLM tf1-v1 | 0.000 → 0.000 | 0.417 → 0.464 | 0.741 | 0.793 |
+| SLM tf1-v2 | 0.414 → 0.372 | 0.712 → 0.838 | 0.783 | 0.835 |
+
+- Das neue Gold allein hilft bei strenger Bewertung nicht: Die Modelle geben Produkte mit Menge
+  oder Gattungswort aus (`48 × L40S servers`), was nach Regel product-v2 nicht zum Wert gehört.
+  tf1-v2 verliert sogar leicht, weil 16 Testdokumente neu Produktgold haben.
+- Erst Gold 0.5.1 **und** die Normalisierung `product-lenient-v1` (die genau die Regel
+  product-v2 auf die Vorhersage anwendet) machen das Produkt messbar; GLiNER profitiert davon am
+  meisten (0.26 → 0.44).
+- Abstände bleiben gesichert (strict: SLM tf1-v1 − GLiNER tf1-v1 +0.092 [+0.056, +0.126];
+  lenient +0.096 [+0.057, +0.132]).
+- Entscheidung offen: `product-lenient-v1` als offizielle Bewertung für `product_name`
+  übernehmen (konsistent mit product-v2) oder als Sensitivität belassen (aus Testfehlern
+  abgeleitet). Vorschlag: übernehmen, aber in der Arbeit als nachträgliche Regel kennzeichnen.
+
 ## Produkt: was fehlt (Gold und Bewertung)
 
 Beide Verfahren liegen im Test bei ~0, auf der Entwicklung bei 0.45–0.75. Ursachen:
@@ -307,5 +334,5 @@ scripts/gliner_measures/run_gliner_en_daterule.sh     # GLiNER tf1-v1-en + Datum
   Auswertung `run_slm_en_eval.sh`; Ergebnis folgt.
 - Rollenmarker erweitern (`Licensee`, `Buyer`, …) nur zusammen mit einem bewerteten Rollenfeld
   auf CUAD.
-- Produktgold überarbeiten (eigenes Repo `wipro-rag-datasets`).
+- Produktgold überarbeitet: Redwood 0.5.1 (Regel product-v2). Offen: `product-lenient-v1` offiziell machen?
 - Feinabstimmung (LoRA) mit synthetischen Familien, die nicht im Test vorkommen.
