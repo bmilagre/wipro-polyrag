@@ -287,6 +287,37 @@ zusätzlich Dev-Feldschwellen). Intervalle: gepaarter Bootstrap, 2000 Ziehungen.
 
 Ausgaben: `measures-20261114T134444Z/gold-0.5.1/ci-date-lenient.json`.
 
+### Hauptvergleich mit gleichen Beschreibungen (tf1-v1-en, 15.11.2026)
+
+SLM-Lauf mit `tf1-v1-en` (`~/wipro-runs/slm/official-redwood-0.5.0-tf1-v1-en-20261115T091615Z-8ed503b463c1`,
+Commit 8ed503b, gemma4:e4b, sonst identisch zu den früheren SLM-Läufen, 182 Dokumente). Damit
+erhalten beide Verfahren wörtlich dieselben englischen Feldbeschreibungen. Gold 0.5.1, offizielle
+Bewertung product-v2, gleiche Regeln (Rolle, Ersetzung, `date-cue-v1`), Stufe A
+(`run_main_comparison.sh`, `gold-0.5.1/ci-main.json`).
+
+| Feld | GLiNER tf1-v1 | GLiNER tf1-v1-en | **SLM tf1-v1-en** | SLM tf1-v2 |
+|---|---|---|---|---|
+| Kunde | 0.753 | 0.768 | **0.841** | 0.841 |
+| Kennung | 0.907 | 0.916 | **0.951** | 0.966 |
+| Typ | 0.784 | 0.780 | **0.876** | 0.868 |
+| Version | 0.759 | 0.786 | **0.963** | 0.929 |
+| Beginn | 0.902 | 0.902 | **0.963** | 0.963 |
+| Ende | 0.750 | 0.750 | **0.800** | 0.800 |
+| Organisation | 0.788 | **0.900** | 0.682 | 0.711 |
+| Produkt | 0.436 | 0.405 | **0.687** | 0.838 |
+| Ersetzt | 0.187 | 0.364 | **0.600** | 0.600 |
+| **Makro** | 0.696 | 0.730 | **0.818** | 0.835 |
+
+- **Hauptergebnis:** SLM tf1-v1-en − GLiNER tf1-v1-en = **+0.088**, 95 %-Intervall
+  [+0.050, +0.122], 0 von 2000 Ziehungen ≤ 0. Das SLM ist in 8 von 9 Feldern besser, GLiNER nur
+  bei Organisation (0.90 gegen 0.68).
+- Englische Beschreibungen helfen beiden: GLiNER +0.034, SLM +0.026 gegenüber tf1-v1.
+- tf1-v2 (Redwood-Hinweise, nur SLM) bringt nur noch +0.017 über tf1-v1-en, vor allem beim
+  Produkt; der Vorsprung des SLM kommt also nicht aus den Hinweisen.
+- Verbleibende Unterschiede: Eingabeschema (GLiNER zwei Durchläufe, 12 Labels in Pass 2,
+  Ablenk-Labels), Feldschwellen nur bei GLiNER, Rollen- und Produktregel aus Testfehlern
+  abgeleitet, Test mehrfach angesehen; GLiNER ≈ 17-mal schneller, nur CPU.
+
 ## Produkt: was fehlt (Gold und Bewertung)
 
 Beide Verfahren liegen im Test bei ~0, auf der Entwicklung bei 0.45–0.75. Ursachen:
@@ -346,9 +377,9 @@ scripts/gliner_measures/run_gliner_en_daterule.sh     # GLiNER tf1-v1-en + Datum
 - SLM auf 0.5.0 mit `tf1-v2` gerechnet (erledigt). Offen: SLM mit `tf1-v1-en`, damit beide
   Verfahren exakt dieselben Beschreibungen erhalten.
 - Konfidenzintervalle: erledigt (Abschnitt „Konfidenzintervalle“).
-- SLM mit `tf1-v1-en`: Lauf gestartet 15.11.2026
-  (`~/wipro-runs/slm/official-redwood-0.5.0-tf1-v1-en-20261115T091615Z-8ed503b463c1`),
-  Auswertung `run_slm_en_eval.sh`; Ergebnis folgt.
+- SLM mit `tf1-v1-en`: erledigt (Abschnitt „Hauptvergleich mit gleichen Beschreibungen“).
+- GLiNER mit einzelnen Feldern oder kleinen Gruppen pro Durchlauf (Labelkonkurrenz in Pass 2):
+  zuerst klären, ob Brunos Experimente 1–5 das schon geprüft haben; sonst nur auf Entwicklung.
 - Rollenmarker erweitern (`Licensee`, `Buyer`, …) nur zusammen mit einem bewerteten Rollenfeld
   auf CUAD.
 - Produktgold überarbeitet: Redwood 0.5.1 (Regel product-v2); `product-lenient-v1` offiziell (15.11.2026).
