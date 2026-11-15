@@ -195,6 +195,54 @@ GLiNER `tf1-v1-en` mit Datumsregel (`run_gliner_en_daterule.sh`).
 - GLiNER `tf1-v1-en` ist nach Entwicklung nicht die Hauptvariante; die Zeile zeigt die obere
   Grenze, nicht den eingefrorenen Stand.
 
+## Konfidenzintervalle (gepaarter Bootstrap, 15.11.2026)
+
+`scripts/bootstrap_extraction.py`: 2000 Ziehungen über die 182 Testdokumente, für alle Läufe
+dieselben Dokumente (gepaart), Zählungen wie `score_extraction.py`, 95 %-Perzentilintervall,
+Seed 0. Die Punktwerte stimmen mit den Tabellen oben überein. Ausgaben unter
+`measures-20261114T134444Z/split-0.5.0/ci/` (`run_ci.sh`).
+
+| Test 0.5.0, Stufe A | Makro | 95 %-Intervall | Differenz zu GLiNER tf1-v1 | Intervall Differenz |
+|---|---|---|---|---|
+| *ohne Datumsregel:* GLiNER tf1-v1 offiziell | 0.633 | [0.587, 0.673] | – | – |
+| *ohne Datumsregel:* SLM tf1-v1 + Regeln | 0.651 | [0.607, 0.687] | +0.018 | [−0.021, +0.052] |
+| GLiNER tf1-v1 + Datum | 0.650 | [0.603, 0.689] | – | – |
+| GLiNER tf1-v1-en + Datum | 0.685 | [0.638, 0.726] | +0.036 | [+0.013, +0.062] |
+| SLM tf1-v1 + Regeln + Datum | 0.741 | [0.707, 0.771] | +0.091 | [+0.056, +0.126] |
+| SLM tf1-v2 + Regeln + Datum | 0.788 | [0.746, 0.823] | +0.138 | [+0.101, +0.172] |
+
+- Ohne gemeinsame Datumsregel ist der SLM-Vorsprung **nicht gesichert** (Intervall schliesst 0
+  ein, in 17 % der Ziehungen ist GLiNER gleich gut oder besser).
+- Mit gemeinsamer Datumsregel ist der Vorsprung des SLM in jeder Variante gesichert (0 von 2000
+  Ziehungen ≤ 0), auch gegen die bessere GLiNER-Variante tf1-v1-en.
+- Die englische Übersetzung verbessert GLiNER gesichert um +0.036 (auf Test; Hauptvariante bleibt
+  nach Entwicklung tf1-v1).
+- Vorbehalt: Bootstrap über Dokumente erfasst nur die Stichprobe, nicht die Wahl von Regeln und
+  Schwellen; die Dokumente teilen Organisationen und Vorlagen, die Intervalle sind daher eher zu eng.
+
+## Produkt: Sensitivitätsbewertung (`product-lenient-v1`, 15.11.2026)
+
+Opt-in in `extraction_scoring.py` / `score_extraction.py --value-norm product-lenient-v1`; Standard
+bleibt `strict` (offiziell). Nur für `product_name`, für Gold und Vorhersage gleich: führende
+Menge (`48 ×`), Regionspräfix (`EU-West`), Gattungswörter am Ende (`servers`, `capacity`, `GPUs` …)
+und Plural-`s` fallen weg. Das Gold bleibt unverändert (fehlende Singular-Belege betreffen nur den
+Spanmodus, Redwood wird im Wertmodus bewertet).
+
+| Test 0.5.0, Stufe A, Produkt-F1 | strict | lenient | P / R lenient | Makro lenient |
+|---|---|---|---|---|
+| GLiNER tf1-v1 + Datum | 0.016 | 0.256 | 0.29 / 0.23 | 0.676 |
+| GLiNER tf1-v1-en + Datum | 0.000 | 0.259 | 0.23 / 0.29 | 0.714 |
+| SLM tf1-v1 + Regeln + Datum | 0.000 | 0.417 | 0.65 / 0.31 | 0.787 |
+| SLM tf1-v2 + Regeln + Datum | 0.414 | 0.712 | 0.70 / 0.72 | 0.821 |
+
+- Das Produktfeld war fast nur ein Bewertungsproblem: mit gleicher, toleranter Normalisierung
+  erkennen beide Verfahren Produkte; das SLM deutlich besser.
+- Die Rangfolge der Verfahren ändert sich nicht; der Abstand SLM tf1-v1 − GLiNER tf1-v1 wächst
+  leicht (+0.111, Intervall [+0.074, +0.146]).
+- Die Regel ist aus den Fehlerbildern im Test abgeleitet (Diagnose oben) und daher nur eine
+  Sensitivitätsanalyse, kein offizielles Ergebnis. Offiziell wird sie erst mit einer
+  Annotationsregel im Datensatz (siehe unten, Punkt 1–2).
+
 ## Produkt: was fehlt (Gold und Bewertung)
 
 Beide Verfahren liegen im Test bei ~0, auf der Entwicklung bei 0.45–0.75. Ursachen:
@@ -253,7 +301,10 @@ scripts/gliner_measures/run_gliner_en_daterule.sh     # GLiNER tf1-v1-en + Datum
 - Erledigt mit Redwood 0.5.0 und offiziellem Lauf (siehe oben).
 - SLM auf 0.5.0 mit `tf1-v2` gerechnet (erledigt). Offen: SLM mit `tf1-v1-en`, damit beide
   Verfahren exakt dieselben Beschreibungen erhalten.
-- Konfidenzintervalle (Bootstrap über Dokumente) für die Makro-Differenzen.
+- Konfidenzintervalle: erledigt (Abschnitt „Konfidenzintervalle“).
+- SLM mit `tf1-v1-en`: Lauf gestartet 15.11.2026
+  (`~/wipro-runs/slm/official-redwood-0.5.0-tf1-v1-en-20261115T091615Z-8ed503b463c1`),
+  Auswertung `run_slm_en_eval.sh`; Ergebnis folgt.
 - Rollenmarker erweitern (`Licensee`, `Buyer`, …) nur zusammen mit einem bewerteten Rollenfeld
   auf CUAD.
 - Produktgold überarbeiten (eigenes Repo `wipro-rag-datasets`).

@@ -19,6 +19,11 @@ Modes:
 
 Gold fields with review_status `ambiguous` or `unreviewed` are not scored; predictions there are
 counted as `unscored_predictions`. `not_stated` turns every prediction into a false positive.
+
+Value normalization (`value_norm`): `strict` (default, official) or `product-lenient-v1`
+(sensitivity analysis only): for product_name, gold and prediction both drop a leading quantity
+(`48 ×`), a region prefix (`EU-West`), trailing generic words (`servers`, `capacity` ...) and a
+plural `s`, so `48 × L40S servers` matches `L40S` and `Dedicated pool` matches `Dedicated pools`.
 """
 from __future__ import annotations
 
@@ -31,6 +36,10 @@ CORE_FIELDS = ('document_type', 'document_identifier', 'document_version', 'effe
                'supersedes_reference')
 SCORED_STATUSES = ('present', 'not_stated')
 STAGES = ('A', 'B', 'B_confirmed')
+VALUE_NORMS = ('strict', 'product-lenient-v1')
+_QUANTITY = re.compile(r'^\d[\d,.\s]*\s*(?:×|x|\*)?\s*')
+_REGION = re.compile(r'^(?:eu|us|uk|ap|apac|emea|ch)[\s-]+(?:west|east|north|south|central)\s+')
+_GENERIC_TAIL = re.compile(r'(?:\s+(?:servers?|nodes?|instances?|capacity|gpus?|units?|plan|tier|service))+$')
 
 # Provisional; to be fixed on CUAD development contracts and frozen before the test (E34).
 DEFAULT_ROLE_WORDS = frozenset({
@@ -86,7 +95,15 @@ def norm_date(text: str) -> str | None:
     return None
 
 
-def norm_value(field: str, text: str) -> str:
+def norm_product_lenient(t: str) -> str:
+    t = _REGION.sub('', _QUANTITY.sub('', t))
+    t = _GENERIC_TAIL.sub('', t).strip()
+    return re.sub(r'(?<=[a-z]{3})s$', '', t)
+
+
+def norm_value(field: str, text: str, value_norm: str = 'strict') -> str:
+    if field == 'product_name' and value_norm == 'product-lenient-v1':
+        return norm_product_lenient(norm_text(text))
     if field in ('effective_date', 'expiration_date'):
         return norm_date(text) or norm_text(text)
     t = norm_text(text)
@@ -99,11 +116,11 @@ def norm_value(field: str, text: str) -> str:
     return t
 
 
-def gold_aliases(field: str, value: dict) -> set[str]:
+def gold_aliases(field: str, value: dict, value_norm: str = 'strict') -> set[str]:
     """Accepted normalized forms of one gold value: raw value and, for references, the target."""
-    forms = {norm_value(field, value['raw_value'])}
+    forms = {norm_value(field, value['raw_value'], value_norm)}
     if value.get('target'):
-        forms.add(norm_value(field, value['target']))
+        forms.add(norm_value(field, value['target'], value_norm))
     return {f for f in forms if f}
 
 
@@ -135,9 +152,10 @@ def _counts() -> dict:
 
 
 # ----------------------------------------------------------------------------- per document
-def score_value(field: str, gold: dict, preds: list[dict], stage: str, c: dict) -> None:
+def score_value(field: str, gold: dict, preds: list[dict], stage: str, c: dict,
+                value_norm: str = 'strict') -> None:
     # the same value annotated twice (e.g. at two positions) is one gold value
-    gold_forms = list({frozenset(gold_aliases(field, v)) for v in gold['values']} - {frozenset()})
+    gold_forms = list({frozenset(gold_aliases(field, v, value_norm)) for v in gold['values']} - {frozenset()})
     values = set()
     for p in preds:
         # document_type is a classification: the label is the model output itself, so it is
@@ -147,7 +165,7 @@ def score_value(field: str, gold: dict, preds: list[dict], stage: str, c: dict) 
             normalized = p['label']
         # Rule normalization (e.g. ISO date) is applied first, then the same comparison form as
         # gold; the rules keep raw case and spacing for names and identifiers.
-        values.add(norm_value(field, normalized or p.get('raw_value') or ''))
+        values.add(norm_value(field, normalized or p.get('raw_value') or '', value_norm))
     values.discard('')
     c['predictions'] += len(values)
     c['pred_hits'] += sum(1 for v in values if any(v in forms for forms in gold_forms))
@@ -190,14 +208,17 @@ def score_names(gold: dict, preds: list[dict], c: dict, role_words) -> None:
 
 # ----------------------------------------------------------------------------- run
 def score(results: dict[str, dict], gold_docs: dict[str, dict], *, overlap: float = 0.5,
-          role_words=DEFAULT_ROLE_WORDS, splits: tuple[str, ...] | None = None) -> dict:
+          role_words=DEFAULT_ROLE_WORDS, splits: tuple[str, ...] | None = None,
+          value_norm: str = 'strict') -> dict:
     """results: doc_id -> extraction result; gold_docs: doc_id -> gold annotation.
 
     Gold documents without a prediction count with empty predictions (all gold missed) and are
     listed in `missing_predictions`.
     """
+    if value_norm not in VALUE_NORMS:
+        raise ValueError(f'unknown value_norm {value_norm!r}')
     selected = {d: g for d, g in gold_docs.items() if not splits or g.get('split', 'unsplit') in splits}
-    report = {'overlap': overlap, 'role_words': sorted(role_words), 'documents': len(selected),
+    report = {'overlap': overlap, 'value_norm': value_norm, 'role_words': sorted(role_words), 'documents': len(selected),
               'missing_predictions': sorted(set(selected) - set(results)),
               'predictions_without_gold': sorted(set(results) - set(gold_docs)), 'stages': {}}
     for doc_id in selected:
@@ -220,7 +241,7 @@ def score(results: dict[str, dict], gold_docs: dict[str, dict], *, overlap: floa
                 c = block.setdefault(field, _counts())
                 c['documents'] += 1
                 if mode == 'value':
-                    score_value(field, gold, field_preds, stage, c)
+                    score_value(field, gold, field_preds, stage, c, value_norm)
                 else:
                     score_span(gold, field_preds, c, overlap)
                     if field == 'organization_name':
