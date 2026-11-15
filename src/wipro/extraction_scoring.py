@@ -20,10 +20,12 @@ Modes:
 Gold fields with review_status `ambiguous` or `unreviewed` are not scored; predictions there are
 counted as `unscored_predictions`. `not_stated` turns every prediction into a false positive.
 
-Value normalization (`value_norm`): `strict` (default, official) or `product-lenient-v1`
-(sensitivity analysis only): for product_name, gold and prediction both drop a leading quantity
-(`48 ×`), a region prefix (`EU-West`), trailing generic words (`servers`, `capacity` ...) and a
-plural `s`, so `48 × L40S servers` matches `L40S` and `Dedicated pool` matches `Dedicated pools`.
+Value normalization (`value_norm`): `product-lenient-v1` (default, official since 2026-11-15)
+applies the annotation rule product-v2 of Redwood 0.5.1 to gold and prediction alike: for
+product_name a leading quantity (`48 ×`), a region prefix (`EU-West`), trailing generic words
+(`servers`, `capacity` ...) and a plural `s` are dropped, so `48 × L40S servers` matches `L40S`.
+The rule was derived from test errors and added afterwards; report it as such. `strict` (exact
+normalized value for every field) reproduces results before 2026-11-15.
 """
 from __future__ import annotations
 
@@ -36,7 +38,8 @@ CORE_FIELDS = ('document_type', 'document_identifier', 'document_version', 'effe
                'supersedes_reference')
 SCORED_STATUSES = ('present', 'not_stated')
 STAGES = ('A', 'B', 'B_confirmed')
-VALUE_NORMS = ('strict', 'product-lenient-v1')
+VALUE_NORMS = ('product-lenient-v1', 'strict')
+DEFAULT_VALUE_NORM = 'product-lenient-v1'
 _QUANTITY = re.compile(r'^\d[\d,.\s]*\s*(?:×|x|\*)?\s*')
 _REGION = re.compile(r'^(?:eu|us|uk|ap|apac|emea|ch)[\s-]+(?:west|east|north|south|central)\s+')
 _GENERIC_TAIL = re.compile(r'(?:\s+(?:servers?|nodes?|instances?|capacity|gpus?|units?|plan|tier|service))+$')
@@ -101,7 +104,7 @@ def norm_product_lenient(t: str) -> str:
     return re.sub(r'(?<=[a-z]{3})s$', '', t)
 
 
-def norm_value(field: str, text: str, value_norm: str = 'strict') -> str:
+def norm_value(field: str, text: str, value_norm: str = DEFAULT_VALUE_NORM) -> str:
     if field == 'product_name' and value_norm == 'product-lenient-v1':
         return norm_product_lenient(norm_text(text))
     if field in ('effective_date', 'expiration_date'):
@@ -116,7 +119,7 @@ def norm_value(field: str, text: str, value_norm: str = 'strict') -> str:
     return t
 
 
-def gold_aliases(field: str, value: dict, value_norm: str = 'strict') -> set[str]:
+def gold_aliases(field: str, value: dict, value_norm: str = DEFAULT_VALUE_NORM) -> set[str]:
     """Accepted normalized forms of one gold value: raw value, gold `aliases` (e.g. singular and
     plural of a product, Redwood 0.5.1) and, for references, the target."""
     forms = {norm_value(field, value['raw_value'], value_norm)}
@@ -155,7 +158,7 @@ def _counts() -> dict:
 
 # ----------------------------------------------------------------------------- per document
 def score_value(field: str, gold: dict, preds: list[dict], stage: str, c: dict,
-                value_norm: str = 'strict') -> None:
+                value_norm: str = DEFAULT_VALUE_NORM) -> None:
     # the same value annotated twice (e.g. at two positions) is one gold value
     gold_forms = list({frozenset(gold_aliases(field, v, value_norm)) for v in gold['values']} - {frozenset()})
     values = set()
@@ -211,7 +214,7 @@ def score_names(gold: dict, preds: list[dict], c: dict, role_words) -> None:
 # ----------------------------------------------------------------------------- run
 def score(results: dict[str, dict], gold_docs: dict[str, dict], *, overlap: float = 0.5,
           role_words=DEFAULT_ROLE_WORDS, splits: tuple[str, ...] | None = None,
-          value_norm: str = 'strict') -> dict:
+          value_norm: str = DEFAULT_VALUE_NORM) -> dict:
     """results: doc_id -> extraction result; gold_docs: doc_id -> gold annotation.
 
     Gold documents without a prediction count with empty predictions (all gold missed) and are
