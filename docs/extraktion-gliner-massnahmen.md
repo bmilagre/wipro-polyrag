@@ -130,7 +130,7 @@ nur CPU).
 Formulierung für die Arbeit: **SLM als Hauptverfahren; GLiNER als günstige Alternative oder
 Ergänzung für Organisation, wenn Rechenzeit knapp ist.** Mit gemeinsamer Datumsregel (nächster
 Abschnitt) verliert GLiNER auch den Vorsprung beim Gültigkeitsbeginn; das SLM liegt dann 0.09
-Makro-F1 vorne (0.741 gegen 0.650).
+Makro-F1 vorne (0.741 gegen 0.650); mit `tf1-v2` 0.788 (siehe „SLM neu mit tf1-v2“).
 
 ## Fairer Vergleich: gemeinsame Datumsregel (14.11.2026)
 
@@ -166,6 +166,34 @@ Neubewertung; GLiNER = Hauptvariante tf1-v1 + Schwellen + Regeln).
   Rechnungsdaten nicht und verwerfen nur Unterschrifts- und Veröffentlichungsdaten.
 - Vorbehalt: Datumshinweise sind englisch- und Redwood-nah; die Regel wurde nur auf der Entwicklung
   entworfen, der Test wurde vorher aber schon für andere Diagnosen angesehen.
+
+## SLM neu mit tf1-v2 und Gesamtvergleich (14.11.2026)
+
+Offizieller SLM-Lauf auf dem Test 0.5.0 mit Label-Pack `tf1-v2` (englisch, mit Redwood-Hinweisen),
+gemma4:e4b, sonst wie bisher (`~/wipro-runs/slm/official-redwood-0.5.0-tf1-v2-20261114T144707Z-8ed503b463c1`,
+Commit 8ed503b, 182 Dokumente, unverändert gelaufen). Danach dieselbe Nachverarbeitung wie GLiNER:
+Rollen- und Ersetzungsregel, dann `date-cue-v1` (`run_slm_v2_daterule.sh`). Zum Vergleich auch
+GLiNER `tf1-v1-en` mit Datumsregel (`run_gliner_en_daterule.sh`).
+
+| Test 0.5.0, Stufe A | Kunde | Kennung | Typ | Version | Beginn | Ende | Org. | Produkt | Ersetzt | **Makro** | Stufe B |
+|---|---|---|---|---|---|---|---|---|---|---|---|
+| GLiNER tf1-v1 offiziell + Datum | 0.753 | 0.907 | 0.784 | 0.759 | 0.902 | 0.750 | 0.788 | 0.016 | 0.187 | **0.650** | 0.652 |
+| GLiNER tf1-v1-en + Datum | 0.768 | 0.916 | 0.780 | 0.786 | 0.902 | 0.750 | 0.900 | 0.000 | 0.364 | **0.685** | 0.688 |
+| SLM tf1-v1 + Regeln + Datum | 0.841 | 0.924 | 0.873 | 1.000 | 0.963 | 0.800 | 0.667 | 0.000 | 0.600 | **0.741** | 0.742 |
+| SLM tf1-v2 roh | 0.803 | 0.966 | 0.868 | 0.929 | 0.912 | 0.649 | 0.711 | 0.414 | 0.564 | **0.757** | – |
+| SLM tf1-v2 + Regeln + Datum | 0.841 | 0.966 | 0.868 | 0.929 | 0.963 | 0.800 | 0.711 | 0.414 | 0.600 | **0.788** | 0.788 |
+
+- Mit tf1-v2 löst das SLM den Gültigkeitsbeginn schon ohne Regel (0.30 → 0.91) und erreicht als
+  einziges Verfahren Punkte beim Produkt (0.41). Version sinkt leicht (1.00 → 0.93).
+- Bester Stand je Verfahren mit gleicher Nachverarbeitung: **SLM 0.788 gegen GLiNER 0.685**
+  (+0.10). GLiNER ist nur bei Organisation klar besser (0.90 gegen 0.71) und beim Gültigkeitsbeginn
+  knapp darunter; das SLM liegt in 7 von 9 Feldern vorne oder gleich.
+- Vorbehalt: `tf1-v2` enthält Redwood-spezifische Hinweise und ist für GLiNER nicht zugelassen
+  (Beschreibungen fliessen dort nicht gleich ein). Der Abstand von 0.741 auf 0.788 ist
+  Prompt-Arbeit am SLM, also ungleicher Optimierungsaufwand in die andere Richtung. Der faire
+  Kern bleibt: gleiche Beschreibungen und Regeln → SLM 0.741 gegen GLiNER 0.650/0.685.
+- GLiNER `tf1-v1-en` ist nach Entwicklung nicht die Hauptvariante; die Zeile zeigt die obere
+  Grenze, nicht den eingefrorenen Stand.
 
 ## Produkt: was fehlt (Gold und Bewertung)
 
@@ -216,13 +244,15 @@ scripts/gliner_measures/run_eval.sh $RUN      # Pane "bewertung", wartet auf EXT
 scripts/gliner_measures/run_cuad.sh $RUN      # optional, CUAD-Kontrolle
 scripts/gliner_measures/run_resplit.sh $RUN <gold-0.5.0/extraktion> split-0.5.0  # neuer Split
 scripts/gliner_measures/run_daterule.sh $RUN <gold-0.5.0/extraktion>              # Datumsregel
+scripts/gliner_measures/run_slm_v2_daterule.sh        # SLM tf1-v2 + Regeln + Datumsregel
+scripts/gliner_measures/run_gliner_en_daterule.sh     # GLiNER tf1-v1-en + Datumsregel
 ```
 
 ## Offen
 
 - Erledigt mit Redwood 0.5.0 und offiziellem Lauf (siehe oben).
-- SLM auf 0.5.0 mit gemeinsamem Label-Pack neu rechnen, damit beide Verfahren dieselben
-  Beschreibungen erhalten (bisherige SLM-Kandidaten stammen aus dem Lauf vor den Label-Packs).
+- SLM auf 0.5.0 mit `tf1-v2` gerechnet (erledigt). Offen: SLM mit `tf1-v1-en`, damit beide
+  Verfahren exakt dieselben Beschreibungen erhalten.
 - Konfidenzintervalle (Bootstrap über Dokumente) für die Makro-Differenzen.
 - Rollenmarker erweitern (`Licensee`, `Buyer`, …) nur zusammen mit einem bewerteten Rollenfeld
   auf CUAD.
