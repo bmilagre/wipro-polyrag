@@ -1,0 +1,17 @@
+{
+  "labels_pack": "tf1-v1-en",
+  "schema_version": "1.0.0",
+  "status": "ablation_language_only",
+  "source": "Literal English translation of the tf1-v1 core descriptions (extraction-v1.json); no added examples or rules.",
+  "fields": {
+    "document_type": "Content type of the source document; the source system is not a document type.",
+    "document_identifier": "Explicit own identifier of the source document; no identifier of mentioned records.",
+    "document_version": "Own version of the source document; no product or contract version.",
+    "effective_date": "Evidenced actual start of validity of the source document; note conditions without a date separately.",
+    "expiration_date": "Evidenced end of validity of the source document; a missing value does not mean unlimited validity.",
+    "organization_name": "Explicit mention of an organization; resolve short forms separately with evidence.",
+    "customer_name": "Organization or person with an evidenced customer role; do not assign prospects automatically. Payment is not a necessary condition.",
+    "product_name": "Named software, hardware, platform or model; no generic procedures.",
+    "supersedes_reference": "Explicit supersession: subject supersedes target; version succession alone does not prove supersession."
+  }
+}

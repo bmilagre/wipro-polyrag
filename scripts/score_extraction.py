@@ -12,7 +12,7 @@ import argparse
 import json
 from pathlib import Path
 
-from wipro.extraction_scoring import DEFAULT_ROLE_WORDS, score
+from wipro.extraction_scoring import DEFAULT_ROLE_WORDS, DEFAULT_VALUE_NORM, VALUE_NORMS, score
 
 
 def main():
@@ -22,6 +22,8 @@ def main():
     parser.add_argument('--split', action='append', help='only these splits (repeatable); default all')
     parser.add_argument('--overlap', type=float, default=0.5, help='span mode: share of predicted characters inside gold')
     parser.add_argument('--role-words', type=Path, help='file with one role word per line (span mode, organization_name)')
+    parser.add_argument('--value-norm', choices=VALUE_NORMS, default=DEFAULT_VALUE_NORM,
+                        help='product-lenient-v1 (official, product rule product-v2) or strict (results before 2026-11-15)')
     parser.add_argument('--out', type=Path)
     args = parser.parse_args()
     if not 0 < args.overlap <= 1:
@@ -45,7 +47,7 @@ def main():
         role_words = frozenset(w.strip().casefold() for w in args.role_words.read_text(encoding='utf-8').splitlines() if w.strip())
 
     report = score(results, gold, overlap=args.overlap, role_words=role_words,
-                   splits=tuple(args.split) if args.split else None)
+                   splits=tuple(args.split) if args.split else None, value_norm=args.value_norm)
     report['inputs'] = {'predictions': str(args.predictions), 'gold': str(args.gold)}
     if args.out:
         args.out.write_text(json.dumps(report, ensure_ascii=False, indent=2) + '\n', encoding='utf-8')

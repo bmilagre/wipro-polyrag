@@ -15,6 +15,7 @@ from wipro.gliner_strategy import (
     pass1_entity_labels,
     pass2_entity_labels,
     resolve_gliner_labels_pack,
+    strategy_manifest_fields,
 )
 
 # Frozen digests from runs/gliner-diagnostics/experiment-6/labels_manifest.json
@@ -74,6 +75,21 @@ def test_optimized_defaults_to_frozen_tf1_v1_and_rejects_v2():
         resolve_gliner_labels_pack(OPTIMIZED_TWOPASS, 'tf1-v2')
     assert resolve_gliner_labels_pack('original', None) == 'tf1-v2'
     assert resolve_gliner_labels_pack('original', 'tf1-v1') == 'tf1-v1'
+
+
+def test_optimized_accepts_tf1_v1_en_only_as_explicit_language_ablation():
+    assert resolve_gliner_labels_pack(OPTIMIZED_TWOPASS, 'tf1-v1-en') == 'tf1-v1-en'
+    p1, p2 = pass1_entity_labels('tf1-v1-en'), pass2_entity_labels('tf1-v1-en')
+    assert list(p1) == list(CORE_FIELDS)
+    assert list(p2) == list(EIGHT_FIELDS) + list(DISTRACTOR_ORDER)
+    assert labels_dict_sha256(p1) != EXP6_PASS1_SHA
+    manifest = strategy_manifest_fields(OPTIMIZED_TWOPASS, 'tf1-v1-en')
+    assert manifest['language_ablation'] is True
+    assert strategy_manifest_fields(OPTIMIZED_TWOPASS, 'tf1-v1')['language_ablation'] is False
+    processed, _ = extract_document_optimized_twopass(
+        Document('d1', TEXT), GlinerLabelExtractor(RecordingGliner(), label_vocab=['invoice']),
+        labels_pack='tf1-v1-en', validate=False)
+    assert processed['twopass']['labels_pack'] == 'tf1-v1-en'
 
 
 def test_pass1_schema_is_full_nine_not_type_alone_and_matches_exp6_hash():
