@@ -29,7 +29,10 @@ DEFAULT_CORPUS = PROJECT.parent / "wipro-rag-datasets/datasets/redwood-contracts
 NAMES = {"document_type": "Dokumenttyp", "document_identifier": "Dokumentkennung",
          "document_version": "Version", "effective_date": "Gültigkeitsbeginn",
          "expiration_date": "Gültigkeitsende", "organization_name": "Organisation",
-         "customer_name": "Kunde", "product_name": "Produkt", "supersedes_reference": "Ersetzungsverweis"}
+         "customer_name": "Kunde", "product_name": "Produkt", "supersedes_reference": "Ersetzungsverweis",
+         "supplier_name": "Anbieter / Lieferant", "contract_identifier": "Vertragskennung",
+         "amends_reference": "Änderungsverweis", "references_document": "Dokumentverweis",
+         "email_address": "E-Mail-Adresse"}
 
 st.set_page_config(page_title="Extraktionsvergleich", layout="wide")
 st.markdown("""<style>
@@ -145,7 +148,7 @@ else:
 if all(rows) and rows[0].get("text_sha256") != rows[1].get("text_sha256"):
     st.error("Die Runs verwenden unterschiedliche Textversionen dieses Dokuments. Der Vergleich zeigt ihre jeweiligen Ergebnisse; Textmarkierungen werden nur bei passendem Hash angezeigt.")
 
-all_fields, summary = field_summary(rows, NAMES)
+all_fields, summary = field_summary(rows, NAMES, base_fields=tuple(NAMES)[:9])
 if gold:
     for field_name, annotation in gold.get("fields", {}).items():
         if field_name not in all_fields and annotation.get("review_status") != "unreviewed":

@@ -22,7 +22,7 @@ import time
 
 from wipro.corpus import read_jsonl
 from wipro.extraction import extract_document
-from wipro.extraction_schema import LABELS_PACKS
+from wipro.extraction_schema import TF1_LABELS_PACKS
 from wipro.extraction_validation import RULE_VERSION
 from wipro.gliner_extraction import GlinerLabelExtractor
 from wipro.gliner_strategy import (
@@ -48,7 +48,7 @@ def main():
     parser.add_argument('--strategy', default=DEFAULT_GLINER_STRATEGY, choices=GLINER_STRATEGIES,
                         help=f'GLiNER method (default: {DEFAULT_GLINER_STRATEGY}; '
                              f'{OPTIMIZED_TWOPASS} is opt-in experiment-6 two-pass)')
-    parser.add_argument('--labels-pack', default=None, choices=LABELS_PACKS,
+    parser.add_argument('--labels-pack', default=None, choices=TF1_LABELS_PACKS,
                         help='field descriptions; default tf1-v2 for original, frozen tf1-v1 for '
                              f'{OPTIMIZED_TWOPASS} (incompatible with tf1-v2)')
     parser.add_argument('--threshold', type=float, default=0.5, help='entity threshold; choose on development, then freeze')

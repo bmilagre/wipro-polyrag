@@ -91,8 +91,8 @@ def gold_evidence(gold, fields):
             for evidence in value.get("evidence", [])]
 
 
-def field_summary(rows, names):
-    fields = list(dict.fromkeys(list(names) + [field for row in rows if row
+def field_summary(rows, names, base_fields=None):
+    fields = list(dict.fromkeys(list(base_fields if base_fields is not None else names) + [field for row in rows if row
         for field in row.get("requested_fields", [])] + sorted({c.get("field", "")
         for row in rows if row for c in row.get("candidates", [])})))
     summary = []

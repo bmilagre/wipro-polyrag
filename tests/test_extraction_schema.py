@@ -1,6 +1,7 @@
 import pytest
 from wipro.extraction import CORE_FIELDS
-from wipro.extraction_schema import (LABELS_PACKS, annotation_template, labels_pack_sha256,
+from wipro.extraction_schema import (FIELD_NAMES, LABELS_PACKS, SLM_V3_FIELDS, SLM_V3_LABELS_PACK,
+                                     annotation_template, labels_pack_sha256,
                                      load_labels_pack, load_schema)
 from wipro.slm_extraction import user_prompt
 
@@ -10,6 +11,19 @@ def test_labels_pack_tf1_v2_is_default_and_covers_core_fields():
     assert set(labels) == set(CORE_FIELDS)
     assert labels['customer_name'] != load_labels_pack('tf1-v1')['customer_name']
     assert 'Bill to' in labels['customer_name'] or 'Customer:' in labels['customer_name']
+
+
+def test_slm_v3_has_exactly_the_selected_five_extra_fields():
+    labels = load_labels_pack(SLM_V3_LABELS_PACK)
+    assert tuple(labels) == SLM_V3_FIELDS
+    assert len(labels) == 14
+    assert set(labels) <= set(FIELD_NAMES)
+    assert {field: labels[field] for field in CORE_FIELDS} == load_labels_pack('tf1-v2')
+    assert set(labels) - set(CORE_FIELDS) == {
+        'supplier_name', 'contract_identifier',
+        'amends_reference', 'references_document', 'email_address'}
+    for legacy in ('tf1-v1', 'tf1-v1-en', 'tf1-v2'):
+        assert tuple(load_labels_pack(legacy)) == CORE_FIELDS
 
 
 def test_labels_pack_tf1_v1_matches_schema_descriptions():

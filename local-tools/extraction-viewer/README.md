@@ -29,6 +29,8 @@ Auf der VM liegen Runs getrennt unter `/home/projectadmin/wipro-runs/gliner/` un
 2. Dokument suchen und auswählen.
 3. Attribute mit Gold-Sollwerten vergleichen; unter **Textbelege** die markierten Stellen prüfen. Hover zeigt den Attributnamen.
 
+Das Profil `slm-v3-v1` enthält 14 Attribute. Die App erkennt die angefragten Felder aus der Run-Datei und zeigt auch neue Felder ohne Fund an. Alte Runs werden dadurch nicht erweitert.
+
 **Kein Fund** bedeutet nicht, dass das Attribut im Dokument fehlt.
 
 Fehlende oder nicht annotierte Gold-Referenzen sind keine Lösungen. Korpus und Gold müssen zur Run-Version passen. Die App verändert keine Ergebnisse.

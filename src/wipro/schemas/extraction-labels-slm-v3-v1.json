@@ -1,0 +1,22 @@
+{
+  "labels_pack": "slm-v3-v1",
+  "schema_version": "1.0.0",
+  "status": "opt_in_slm_v3",
+  "fields": {
+    "document_type": "Content type of this source document (for example order form, invoice, MSA); not the source system or file format.",
+    "document_identifier": "Explicit identifier of this source document itself; not identifiers of other mentioned contracts, orders, or tickets.",
+    "document_version": "Version of this source document itself; not a product version, model size, or another contract's version.",
+    "effective_date": "Document-wide effective or validity start date of this source document. Do not extract invoice date, signature date, publication date, or event dates as effective_date.",
+    "expiration_date": "Document-wide expiration or validity end date of this source document. Do not extract payment due dates or unrelated event dates as expiration_date.",
+    "organization_name": "Explicit organization or company name mentioned in the text; resolve short forms only when the referent is clear in the excerpt.",
+    "customer_name": "Organization or person with an explicit customer role, for example after Customer:, Bill to:, or (\"Customer\"). Do not treat senders, signatories, or contacts alone as customer_name.",
+    "product_name": "Named software, hardware, platform, or model (for example Hosted API, L40S). Do not extract generic processes or unnamed service categories.",
+    "supersedes_reference": "Text span that explicitly states this document supersedes, replaces, or succeeds another identifiable document. A version number alone does not prove supersession.",
+    "supplier_name": "Named organization or person with an explicit supplier or provider role in a stated business relationship. Copy the name, not the generic role word. A contact, signatory or sender alone does not establish the supplier role.",
+    "contract_identifier": "Explicit identifier of a contract mentioned in this document, with clear contract context. Keep it separate from the identifier of the source document; an identifier can belong to both fields only when both meanings are explicitly supported.",
+    "amends_reference": "Explicit reference to an identifiable target document that this document amends or supplements. Copy the target identifier, name or filename. A mere mention, planned attachment or supersession alone does not establish amendment.",
+    "references_document": "Explicit reference to another identifiable document. Copy the referenced identifier, document name or filename. Do not infer the referenced content or copy this source document's own identifier without a reference to another document.",
+    "email_address": "Email address explicitly written in the document. Copy the address only, without surrounding labels or display names. Do not construct addresses from names or domains."
+  },
+  "base_labels_pack": "tf1-v2"
+}

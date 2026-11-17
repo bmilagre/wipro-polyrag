@@ -15,7 +15,7 @@ import json
 import math
 
 from .extraction import CORE_FIELDS, build_candidates_from_entities
-from .extraction_schema import DEFAULT_LABELS_PACK, load_labels_pack, labels_pack_sha256
+from .extraction_schema import DEFAULT_LABELS_PACK, TF1_LABELS_PACKS, load_labels_pack, labels_pack_sha256
 
 GLINER_STRATEGIES = ('original', 'optimized-twopass')
 DEFAULT_GLINER_STRATEGY = 'original'
@@ -48,6 +48,8 @@ def resolve_gliner_labels_pack(strategy: str, labels_pack: str | None) -> str:
     if strategy not in GLINER_STRATEGIES:
         raise ValueError(f'Unknown GLiNER strategy {strategy!r}; choose one of {GLINER_STRATEGIES}')
     if strategy == 'original':
+        if labels_pack is not None and labels_pack not in TF1_LABELS_PACKS:
+            raise ValueError(f'GLiNER requires a nine-field TF1 pack, got {labels_pack!r}')
         return labels_pack if labels_pack is not None else DEFAULT_LABELS_PACK
     # optimized-twopass
     if labels_pack is None:

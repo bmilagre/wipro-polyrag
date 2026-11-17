@@ -1,0 +1,14 @@
+{
+  "schema_version": "relations-v1",
+  "entity_kinds": ["Document", "Contract", "Organization", "Person", "Product", "Pool", "Location", "Service", "Project"],
+  "relations": {
+    "DESCRIBES": {"source": ["Document"], "target": ["Contract", "Organization", "Person", "Product", "Pool", "Location", "Service", "Project"], "description": "The source document explicitly describes this named subject. A mere mention or reference does not suffice."},
+    "HAS_PARTY": {"source": ["Contract"], "target": ["Organization", "Person"], "description": "The identified contract explicitly has this named customer or supplier. Copy the role and evidence connecting that contract to that party."},
+    "REFERENCES": {"source": ["Document"], "target": ["Document"], "description": "The source document explicitly refers to the identified target document, without implying amendment or replacement."},
+    "AMENDS": {"source": ["Document"], "target": ["Document"], "description": "The source document explicitly amends or supplements the target document. Copy the affected scope; do not infer whole-document changes."},
+    "SUPERSEDES": {"source": ["Document"], "target": ["Document"], "description": "The source document explicitly replaces or supersedes the target document. Copy the affected scope; a version sequence does not suffice."},
+    "MENTIONS": {"source": ["Document"], "target": ["Contract", "Organization", "Person", "Product", "Pool", "Location", "Service", "Project"], "description": "The document explicitly mentions a named entity. This makes no assertion about a contractual role, product assignment or validity."},
+    "HAS_PRODUCT": {"source": ["Contract"], "target": ["Product"], "description": "The identified contract explicitly includes or covers this named product. Co-occurrence alone does not suffice."},
+    "APPLIES_TO": {"source": ["Document"], "target": ["Pool", "Location", "Service", "Product", "Project", "Contract", "Organization", "Person"], "description": "The source document or an explicitly identified provision applies to this named object. Copy scope and conditions verbatim; do not generalize a partial provision."}
+  }
+}

@@ -22,9 +22,38 @@ import httpx
 
 from wipro.corpus import read_jsonl
 from wipro.extraction import extract_document
-from wipro.extraction_schema import DEFAULT_LABELS_PACK, LABELS_PACKS, labels_pack_sha256
+from wipro.extraction_schema import (DEFAULT_LABELS_PACK, LABELS_PACKS, SLM_V3_LABELS_PACK,
+                                     labels_pack_sha256, load_labels_pack)
 from wipro.extraction_validation import RULE_VERSION
 from wipro.slm_extraction import SYSTEM_PROMPT, OllamaSlmExtractor
+
+
+def resume_ids(output: Path, labels_pack: str) -> set[str]:
+    """Do not mix profiles when resuming an extraction file."""
+    if not output.exists():
+        return set()
+    fields = list(load_labels_pack(labels_pack))
+    pack_hash = labels_pack_sha256(labels_pack)
+    manifest_path = output.with_suffix('.manifest.json')
+    if manifest_path.exists():
+        manifest = json.loads(manifest_path.read_text(encoding='utf-8'))
+        if manifest.get('labels_pack', labels_pack) != labels_pack or manifest.get('labels_pack_sha256', pack_hash) != pack_hash:
+            raise ValueError('Existing output uses different labels; choose a new output path.')
+    done = set()
+    for line in output.read_text(encoding='utf-8').splitlines():
+        if not line.strip():
+            continue
+        row = json.loads(line)
+        if row['doc_id'] in done:
+            raise ValueError(f"Duplicate doc_id in existing output: {row['doc_id']}")
+        if row.get('labels_pack', labels_pack) != labels_pack or row.get('labels_pack_sha256', pack_hash) != pack_hash:
+            raise ValueError('Existing output uses different labels; choose a new output path.')
+        if row.get('requested_fields', fields) != fields:
+            raise ValueError('Existing output uses different fields; choose a new output path.')
+        if labels_pack == SLM_V3_LABELS_PACK and not all(key in row for key in ('labels_pack', 'labels_pack_sha256', 'requested_fields')):
+            raise ValueError('Cannot resume a 14-field run from unversioned rows; choose a new output path.')
+        done.add(row['doc_id'])
+    return done
 
 
 def main():
@@ -38,27 +67,27 @@ def main():
     parser.add_argument('--split', help='take all gold documents of this split')
     parser.add_argument('--labels', type=Path, help='document_type labels, one per line')
     parser.add_argument('--labels-pack', default=DEFAULT_LABELS_PACK, choices=LABELS_PACKS,
-                        help=f'field descriptions for GLiNER and SLM (default: {DEFAULT_LABELS_PACK})')
+                        help=f'field profile (default: {DEFAULT_LABELS_PACK}, 9 fields; {SLM_V3_LABELS_PACK}: 14 fields)')
     parser.add_argument('--seed', type=int, default=0)
-    parser.add_argument('--num-ctx', type=int, default=4096)
-    parser.add_argument('--num-predict', type=int, default=512)
+    parser.add_argument('--num-ctx', type=int, help='context tokens (default: 4096 for TF1, 8192 for the 14-field profile)')
+    parser.add_argument('--num-predict', type=int, help='answer tokens (default: 512 for TF1, 1024 for the 14-field profile)')
     parser.add_argument('--no-think', action='store_true', help='disable a thinking mode (e.g. Gemma 4)')
     parser.add_argument('--timeout', type=float, default=3600, help='HTTP timeout in seconds for Ollama requests (default: 3600)')
     args = parser.parse_args()
 
-    # Resume: read already-processed doc_ids from existing output file
-    done_ids: set[str] = set()
-    if args.output.exists():
-        with args.output.open(encoding='utf-8') as f:
-            for line in f:
-                line = line.strip()
-                if line:
-                    try:
-                        done_ids.add(json.loads(line)['doc_id'])
-                    except (json.JSONDecodeError, KeyError):
-                        pass
-        if done_ids:
-            print(f'Resuming: {len(done_ids)} already done, skipping them.', flush=True)
+    fields = list(load_labels_pack(args.labels_pack))
+    pack_hash = labels_pack_sha256(args.labels_pack)
+    extended = args.labels_pack == SLM_V3_LABELS_PACK
+    num_ctx = args.num_ctx if args.num_ctx is not None else (8192 if extended else 4096)
+    num_predict = args.num_predict if args.num_predict is not None else (1024 if extended else 512)
+    if num_ctx <= 0 or num_predict <= 0:
+        parser.error('Token budgets must be positive.')
+    try:
+        done_ids = resume_ids(args.output, args.labels_pack)
+    except (ValueError, KeyError) as exc:
+        parser.error(str(exc))
+    if done_ids:
+        print(f'Resuming: {len(done_ids)} already done, skipping them.', flush=True)
 
     gold = {}
     if args.gold:
@@ -83,6 +112,9 @@ def main():
     all_wanted = wanted - done_ids
     if {d.doc_id for d in documents} != all_wanted:
         parser.error(f'{len(all_wanted - {d.doc_id for d in documents})} requested IDs are missing from the corpus.')
+    if not documents:
+        print('All requested documents are already present; output and manifest unchanged.')
+        return
 
     total = len(wanted)
     offset = len(done_ids)
@@ -92,7 +124,7 @@ def main():
     if args.model not in tags:
         parser.error(f'Model {args.model} not available in Ollama; run: ollama pull {args.model}')
     extractor = OllamaSlmExtractor(args.ollama_url, args.model, label_vocab=vocab, seed=args.seed,
-                                   num_ctx=args.num_ctx, num_predict=args.num_predict,
+                                   num_ctx=num_ctx, num_predict=num_predict,
                                    think=False if args.no_think else None, client=client)
 
     args.output.parent.mkdir(parents=True, exist_ok=True)
@@ -105,6 +137,7 @@ def main():
             started = time.perf_counter()
             before = len(extractor.log)
             result = extract_document(document, extractor, labels_pack=args.labels_pack)
+            result['labels_pack_sha256'] = pack_hash
             result['seconds'] = time.perf_counter() - started
             results.append(result)
             # Write immediately so progress survives a crash
@@ -122,6 +155,7 @@ def main():
         'ollama_version': client.get('/api/version').json().get('version'),
         'options': extractor.options, 'think': extractor.think, 'word_window': 384, 'word_overlap': 64,
         'labels_pack': args.labels_pack, 'labels_pack_sha256': labels_pack_sha256(args.labels_pack),
+        'requested_fields': fields,
         'system_prompt_sha256': sha256(SYSTEM_PROMPT.encode()).hexdigest(),
         'document_type_labels': extractor.label_vocab, 'validation_rules': RULE_VERSION,
         'processor_sha256': {n: sha256((root / n).read_bytes()).hexdigest()
@@ -130,7 +164,7 @@ def main():
         'seconds_total': time.perf_counter() - started_all,
         'output_sha256': sha256(args.output.read_bytes()).hexdigest(),
         'input_documents': {r['doc_id']: r['text_sha256'] for r in results},
-        'status': 'TF1 SLM extraction; same processor and field rules as GLiNER; no database writes',
+        'status': 'SLM extraction; source evidence checks and conservative field rules; no database writes',
     }
     args.output.with_suffix('.manifest.json').write_text(json.dumps(manifest, indent=2) + '\n', encoding='utf-8')
     print(json.dumps({k: manifest[k] for k in ('model', 'documents', 'stats', 'seconds_total')}, indent=2))

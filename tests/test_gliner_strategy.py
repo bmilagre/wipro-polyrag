@@ -75,6 +75,10 @@ def test_optimized_defaults_to_frozen_tf1_v1_and_rejects_v2():
         resolve_gliner_labels_pack(OPTIMIZED_TWOPASS, 'tf1-v2')
     assert resolve_gliner_labels_pack('original', None) == 'tf1-v2'
     assert resolve_gliner_labels_pack('original', 'tf1-v1') == 'tf1-v1'
+    with pytest.raises(ValueError, match='nine-field'):
+        resolve_gliner_labels_pack('original', 'slm-v3-v1')
+    with pytest.raises(ValueError):
+        resolve_gliner_labels_pack(OPTIMIZED_TWOPASS, 'slm-v3-v1')
 
 
 def test_optimized_accepts_tf1_v1_en_only_as_explicit_language_ablation():

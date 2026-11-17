@@ -1,0 +1,40 @@
+# Graphen erstellen
+
+Voraussetzung: `DATABASE_URL` zeigt auf die gewünschte WIPRO-Datenbank. Dokumente und Chunks sind bereits importiert, beispielsweise mit [Attributen und Embeddings](extraktion-jsonb-import.md). Ollama stellt `gemma4:e4b` bereit.
+
+## Extrahieren und importieren
+
+Im Repo-Stamm ausführen:
+
+```sh
+uv run wipro extract-relations \
+  ../wipro-rag-datasets/datasets/redwood-contracts-ext/build/corpus.jsonl \
+  --model gemma4:e4b --no-think --output runs/slm-relations-dev/relations.jsonl
+
+uv run wipro init-graph
+uv run wipro sync-graph runs/slm-relations-dev/relations.jsonl --dry-run
+uv run wipro sync-graph runs/slm-relations-dev/relations.jsonl
+```
+
+Die Extraktion verarbeitet den angegebenen Korpus; mit `--doc-id` auf einzelne Dokumente begrenzen (mehrfach möglich). Dafür müssen auch referenzierte Zieldokumente in der Datenbank vorhanden sein. Für jeden neuen Lauf einen neuen Ausgabepfad verwenden. JSONL, Rohantworten und Manifest gemeinsam aufbewahren. Modellrevision, Prompt, Schema und Dateihash werden protokolliert. Dasselbe Modell wie bei der Attributextraktion wählen; eine Übereinstimmung beider Modellrevisionen wird nicht automatisch erzwungen.
+
+`init-graph` ergänzt bei bestehenden Datenbanken die JSONB-Spalte über `database/relations.sql` und erstellt den AGE-Graphen `wipro_knowledge`. Dafür sind Rechte für die AGE-Erweiterung erforderlich. `init-graph` und `sync-graph` benötigen kein Embedding-Modell und berechnen keine neuen Embeddings. Ein anderer Graphname wird bei beiden Befehlen mit `--graph` angegeben.
+
+## Prüfung und Speicherung
+
+Der separate SLM-Schritt extrahiert die [acht Beziehungstypen](ingestion.md#beziehungstypen-und-pflichtangaben). Die Attributextraktion allein erzeugt keine Graphkanten.
+
+- `documents.relation_candidates`: alle Relationskandidaten mit Prüfung, Modellherkunft, Belegspanne und Chunkreferenzen.
+- AGE: durch die Regeln bestätigte Kanten mit stabilen IDs, Rolle, Geltungsbereich, Bedingungen und gegebenenfalls Zeitangaben. Rohdaten und Belege bleiben im Kanten-Payload erhalten.
+
+Dokumentziele werden eindeutig über `doc_id`, Titel oder bestätigte Eigenkennung aufgelöst. Ähnliche Namen genügen nicht. Vertragsknoten benötigen eine explizite Kennung. Vollständige Organisationsnamen mit unterstütztem Rechtsformzusatz werden innerhalb des Entity-Namensraums verbunden; kurze Organisationsnamen und Personen bleiben dokumentbezogen. Standard-Namensraum ist der Graphname, anpassbar mit `--entity-namespace`.
+
+Die Regeln prüfen Originaltext, Richtung, Endpunkttypen und explizite Beziehungshinweise. Rollen, Teiländerungen und Bedingungen bleiben erhalten. Ein blosses gemeinsames Auftreten erzeugt keine Vertrags- oder Produktzuordnung. Datumsangaben werden nur bei eindeutiger Tagesgenauigkeit übernommen; die Bedeutung einschliesslicher Enddaten bleibt für das spätere Retrieval zu berücksichtigen.
+
+## Wiederholte Läufe
+
+JSONB und AGE werden für die gesamte Datei atomar aktualisiert. Identische Importe ändern nichts. Der Dry-Run meldet geplante Änderungen ohne Speicherung.
+
+Fehlgeschlagene oder abgeschnittene Extraktionen blockieren die Synchronisierung. Ungeklärte Kandidaten verhindern das Entfernen bisheriger Kanten ihres Quelldokuments; neue bestätigte Kanten können hinzukommen. Ein vollständig geprüfter Lauf ersetzt die bisherigen eigenen Kanten des Dokuments. **Eine gültige leere Relationsliste entfernt diese eigenen Kanten.** Beziehungen anderer Quelldokumente und anderer Importer bleiben erhalten. Nicht mehr verbundene Knoten werden nicht gelöscht.
+
+Die technische Pipeline ist mit PostgreSQL/AGE getestet. Qualität und Abdeckung der konservativen Relationsregeln sind noch auf Entwicklungsdaten zu messen. V3-Retrieval und automatische Pflege der typisierten Filterspalten sind weiterhin offen.

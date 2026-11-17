@@ -112,7 +112,7 @@ def norm_value(field: str, text: str, value_norm: str = DEFAULT_VALUE_NORM) -> s
     t = norm_text(text)
     if field == 'document_version':
         return re.sub(r'^(?:document version|version|ver\.?|rev\.?|v)\s*', '', t)
-    if field == 'document_identifier':
+    if field in ('document_identifier', 'contract_identifier'):
         return re.sub(r'\s+', '', t)
     if field == 'document_type':
         return re.sub(r'[\s_-]+', '_', t)
@@ -139,10 +139,10 @@ def has_valid_evidence(candidate: dict) -> bool:
     return bool(candidate['validation'].get('evidence_matches_source', False))
 
 
-def select(result: dict, stage: str) -> list[dict]:
+def select(result: dict, stage: str, fields=CORE_FIELDS) -> list[dict]:
     out = []
     for c in result['candidates']:
-        if c['field'] not in CORE_FIELDS or not has_valid_evidence(c):
+        if c['field'] not in fields or not has_valid_evidence(c):
             continue
         if stage == 'A' or (stage == 'B' and c['status'] != 'rejected') or \
                 (stage == 'B_confirmed' and c['status'] == 'confirmed'):
@@ -214,7 +214,7 @@ def score_names(gold: dict, preds: list[dict], c: dict, role_words) -> None:
 # ----------------------------------------------------------------------------- run
 def score(results: dict[str, dict], gold_docs: dict[str, dict], *, overlap: float = 0.5,
           role_words=DEFAULT_ROLE_WORDS, splits: tuple[str, ...] | None = None,
-          value_norm: str = DEFAULT_VALUE_NORM) -> dict:
+          value_norm: str = DEFAULT_VALUE_NORM, fields: tuple[str, ...] = CORE_FIELDS) -> dict:
     """results: doc_id -> extraction result; gold_docs: doc_id -> gold annotation.
 
     Gold documents without a prediction count with empty predictions (all gold missed) and are
@@ -222,8 +222,11 @@ def score(results: dict[str, dict], gold_docs: dict[str, dict], *, overlap: floa
     """
     if value_norm not in VALUE_NORMS:
         raise ValueError(f'unknown value_norm {value_norm!r}')
+    from .extraction_schema import FIELD_NAMES
+    if not fields or len(set(fields)) != len(fields) or set(fields) - set(FIELD_NAMES):
+        raise ValueError('Scoring fields must be a nonempty, unique selection from the annotation schema.')
     selected = {d: g for d, g in gold_docs.items() if not splits or g.get('split', 'unsplit') in splits}
-    report = {'overlap': overlap, 'value_norm': value_norm, 'role_words': sorted(role_words), 'documents': len(selected),
+    report = {'overlap': overlap, 'value_norm': value_norm, 'fields': list(fields), 'role_words': sorted(role_words), 'documents': len(selected),
               'missing_predictions': sorted(set(selected) - set(results)),
               'predictions_without_gold': sorted(set(results) - set(gold_docs)), 'stages': {}}
     for doc_id in selected:
@@ -235,9 +238,9 @@ def score(results: dict[str, dict], gold_docs: dict[str, dict], *, overlap: floa
             mode = 'span' if gold_doc.get('gold_granularity') == 'span' else 'value'
             block = blocks.setdefault(f"{gold_doc.get('split', 'unsplit')}/{mode}", {})
             result = results.get(doc_id, {'candidates': []})
-            preds = select(result, stage)
-            for field in CORE_FIELDS:
-                gold = gold_doc['fields'][field]
+            preds = select(result, stage, fields)
+            for field in fields:
+                gold = gold_doc['fields'].get(field, {'review_status': 'unreviewed', 'values': []})
                 field_preds = [p for p in preds if p['field'] == field]
                 if gold['review_status'] not in SCORED_STATUSES:
                     if field_preds:
