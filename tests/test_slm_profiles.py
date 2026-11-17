@@ -1,4 +1,4 @@
-"""14-field SLM extraction and scoring, without Ollama or downloaded runs."""
+"""13-field SLM extraction and scoring, without Ollama or downloaded runs."""
 import importlib.util
 from hashlib import sha256
 import json
@@ -18,11 +18,10 @@ from wipro.slm_extraction import OllamaSlmExtractor
 VALUES = {
     'supplier_name': 'Acme Ltd', 'contract_identifier': 'MSA-2025-001',
     'amends_reference': 'MSA-2024-001', 'references_document': 'schedule-a.pdf',
-    'email_address': 'support@example.test',
 }
 TEXT = ('AGREEMENT\nSupplier: Acme Ltd\nContract: MSA-2025-001\nStatus: Draft\n'
         'Issue date: 2026-01-15\nAmends MSA-2024-001.\n'
-        'See schedule-a.pdf\nEmail: support@example.test')
+        'See schedule-a.pdf')
 
 
 def script(name):
@@ -68,15 +67,15 @@ def test_all_new_fields_have_source_spans_and_no_graph_edges():
 def test_extended_fields_cannot_leak_into_legacy_profile():
     class WrongFieldExtractor:
         def extract_entities_long(self, *args, **kwargs):
-            return {'entities': {'email_address': []}}
+            return {'entities': {'references_document': []}}
     with pytest.raises(ValueError, match='Unknown extracted field'):
         extract_document(Document('d1', TEXT), WrongFieldExtractor())
 
 
-def test_hallucinated_email_is_rejected_by_the_source_check():
+def test_hallucinated_reference_is_rejected_by_the_source_check():
     def handler(request):
         return httpx.Response(200, json={'message': {'content': json.dumps({
-            'email_address': [{'text': 'invented@example.test'}]})}})
+            'references_document': [{'text': 'invented-document.pdf'}]})}})
     client = httpx.Client(base_url='http://test', transport=httpx.MockTransport(handler))
     extractor = OllamaSlmExtractor('http://test', 'test-model', label_vocab=['agreement'], client=client)
     row = extract_document(Document('d1', TEXT), extractor, labels_pack=SLM_V3_LABELS_PACK)
@@ -89,18 +88,18 @@ def test_extended_scoring_ignores_missing_or_unreviewed_gold():
     extractor = OllamaSlmExtractor('http://test', 'test-model', label_vocab=['agreement'], client=client)
     row = extract_document(Document('d1', TEXT), extractor, labels_pack=SLM_V3_LABELS_PACK)
     gold = {'doc_id': 'd1', 'text_sha256': row['text_sha256'], 'split': 'test', 'fields': {
-        'email_address': {'review_status': 'present', 'values': [{'raw_value': VALUES['email_address']}]},
+        'references_document': {'review_status': 'present', 'values': [{'raw_value': VALUES['references_document']}]},
         'supplier_name': {'review_status': 'unreviewed', 'values': []},
     }}
     report = score({'d1': row}, {'d1': gold}, fields=SLM_V3_FIELDS)
     fields = report['stages']['A']['test/value']
-    assert fields['email_address']['f1'] == 1
+    assert fields['references_document']['f1'] == 1
     assert fields['supplier_name']['unscored_predictions'] == 1
     assert fields['supplier_name']['predictions'] == 0
     assert fields['contract_identifier']['unscored_predictions'] == 1
     assert report['fields'] == list(SLM_V3_FIELDS)
     legacy = score({'d1': row}, {'d1': gold})
-    assert 'email_address' not in legacy['stages']['A']['test/value']
+    assert 'references_document' not in legacy['stages']['A']['test/value']
     assert legacy['fields'] == list(CORE_FIELDS)
 
 
@@ -144,12 +143,12 @@ def test_audit_uses_the_recorded_profile():
     labels = audit.field_labels({'labels_pack': SLM_V3_LABELS_PACK,
         'labels_pack_sha256': labels_pack_sha256(SLM_V3_LABELS_PACK)})
     assert tuple(labels) == SLM_V3_FIELDS
-    assert audit.window_stats(TEXT, [{'content': json.dumps({'email_address': [{'text': VALUES['email_address']}]})}], labels)['values'] == 1
+    assert audit.window_stats(TEXT, [{'content': json.dumps({'references_document': [{'text': VALUES['references_document']}]})}], labels)['values'] == 1
     with pytest.raises(ValueError, match='hash differs'):
         audit.field_labels({'labels_pack': SLM_V3_LABELS_PACK, 'labels_pack_sha256': 'wrong'})
 
 
-def test_scoring_cli_infers_fourteen_fields_from_run_metadata(tmp_path, monkeypatch):
+def test_scoring_cli_infers_thirteen_fields_from_run_metadata(tmp_path, monkeypatch):
     predictions = tmp_path / 'candidates.jsonl'
     gold_folder = tmp_path / 'gold'
     gold_folder.mkdir()
@@ -157,7 +156,7 @@ def test_scoring_cli_infers_fourteen_fields_from_run_metadata(tmp_path, monkeypa
     predictions.write_text(json.dumps({'doc_id': 'd1', 'text_sha256': text_hash,
         'labels_pack': SLM_V3_LABELS_PACK, 'candidates': []}) + '\n')
     (gold_folder / 'd1.json').write_text(json.dumps({'doc_id': 'd1', 'text_sha256': text_hash,
-        'fields': {'email_address': {'review_status': 'not_stated', 'values': []}}}))
+        'fields': {'references_document': {'review_status': 'not_stated', 'values': []}}}))
     output = tmp_path / 'score.json'
     monkeypatch.setattr(sys, 'argv', ['score_extraction.py', str(predictions), str(gold_folder), '--out', str(output)])
     script('score_extraction').main()

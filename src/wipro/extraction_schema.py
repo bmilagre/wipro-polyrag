@@ -15,7 +15,7 @@ _EXTRACTION_CORE_FIELDS = (
 )
 SLM_V3_FIELDS = _EXTRACTION_CORE_FIELDS + (
     'supplier_name', 'contract_identifier',
-    'amends_reference', 'references_document', 'email_address',
+    'amends_reference', 'references_document',
 )
 
 

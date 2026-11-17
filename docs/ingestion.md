@@ -69,7 +69,7 @@ Offizielle technische Referenzen, gelesen am 20. Oktober 2026: [EmbeddingGemma-M
 
 ## 5. SLM für Entitäten, Attribute und Relationen
 
-Titel aus dem Benchmark direkt übernehmen. Gemäss E37 wird `gemma4:e4b` für Entitäten/Dokumentattribute und separat für Relationen eingesetzt. Das optionale [14-Felder-Profil](extraktion-slm-14.md) erweitert die neun TF1-Kernfelder. Die [Relationsextraktion](graph-erstellung.md) prüft Belege und eindeutige Ziele vor der AGE-Synchronisierung. Modellrevision und Extraktionskonfiguration werden im jeweiligen Run festgehalten. GLiNER bleibt als TF1-Vergleich dokumentiert. Davon getrennt verwendet V3 ein SLM zur [Anfrageinterpretation](baseline.md#anfrageinterpretation) (E17).
+Titel aus dem Benchmark direkt übernehmen. Gemäss E37 wird `gemma4:e4b` für Entitäten/Dokumentattribute und separat für Relationen eingesetzt. Das optionale [13-Felder-Profil](extraktion-slm-13.md) erweitert die neun TF1-Kernfelder. Die [Relationsextraktion](graph-erstellung.md) prüft Belege und eindeutige Ziele vor der AGE-Synchronisierung. Modellrevision und Extraktionskonfiguration werden im jeweiligen Run festgehalten. GLiNER bleibt als TF1-Vergleich dokumentiert. Davon getrennt verwendet V3 ein SLM zur [Anfrageinterpretation](baseline.md#anfrageinterpretation) (E17).
 
 Beispielstruktur eines Kandidaten (Werte sind illustrativ):
 
@@ -321,7 +321,7 @@ E20, ergänzt am 17.11.2026 durch E38: Für den Graph sind acht Beziehungstypen 
 Die [separate SLM-Relationsextraktion](graph-erstellung.md) unterstützt alle acht
 Typen mit Belegen, konservativer Zielauflösung und Regelprüfung. Sie speichert
 Kandidaten in `documents.relation_candidates` und bestätigte Kanten in AGE.
-Die 14-Felder-Attributextraktion allein erzeugt keine Graphkanten.
+Die 13-Felder-Attributextraktion allein erzeugt keine Graphkanten.
 
 Eine Ergänzung belegt keine Ersetzung. Vollständige Ablösung wird nur übernommen,
 wenn der Text sie ausdrücklich stützt. Bei Teilablösung bleibt das ursprüngliche

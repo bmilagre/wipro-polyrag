@@ -51,7 +51,7 @@ def resume_ids(output: Path, labels_pack: str) -> set[str]:
         if row.get('requested_fields', fields) != fields:
             raise ValueError('Existing output uses different fields; choose a new output path.')
         if labels_pack == SLM_V3_LABELS_PACK and not all(key in row for key in ('labels_pack', 'labels_pack_sha256', 'requested_fields')):
-            raise ValueError('Cannot resume a 14-field run from unversioned rows; choose a new output path.')
+            raise ValueError('Cannot resume a 13-field run from unversioned rows; choose a new output path.')
         done.add(row['doc_id'])
     return done
 
@@ -67,10 +67,10 @@ def main():
     parser.add_argument('--split', help='take all gold documents of this split')
     parser.add_argument('--labels', type=Path, help='document_type labels, one per line')
     parser.add_argument('--labels-pack', default=DEFAULT_LABELS_PACK, choices=LABELS_PACKS,
-                        help=f'field profile (default: {DEFAULT_LABELS_PACK}, 9 fields; {SLM_V3_LABELS_PACK}: 14 fields)')
+                        help=f'field profile (default: {DEFAULT_LABELS_PACK}, 9 fields; {SLM_V3_LABELS_PACK}: 13 fields)')
     parser.add_argument('--seed', type=int, default=0)
-    parser.add_argument('--num-ctx', type=int, help='context tokens (default: 4096 for TF1, 8192 for the 14-field profile)')
-    parser.add_argument('--num-predict', type=int, help='answer tokens (default: 512 for TF1, 1024 for the 14-field profile)')
+    parser.add_argument('--num-ctx', type=int, help='context tokens (default: 4096 for TF1, 8192 for the 13-field profile)')
+    parser.add_argument('--num-predict', type=int, help='answer tokens (default: 512 for TF1, 1024 for the 13-field profile)')
     parser.add_argument('--no-think', action='store_true', help='disable a thinking mode (e.g. Gemma 4)')
     parser.add_argument('--timeout', type=float, default=3600, help='HTTP timeout in seconds for Ollama requests (default: 3600)')
     args = parser.parse_args()

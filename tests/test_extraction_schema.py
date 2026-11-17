@@ -13,15 +13,16 @@ def test_labels_pack_tf1_v2_is_default_and_covers_core_fields():
     assert 'Bill to' in labels['customer_name'] or 'Customer:' in labels['customer_name']
 
 
-def test_slm_v3_has_exactly_the_selected_five_extra_fields():
+def test_slm_v3_has_exactly_the_selected_four_extra_fields():
     labels = load_labels_pack(SLM_V3_LABELS_PACK)
     assert tuple(labels) == SLM_V3_FIELDS
-    assert len(labels) == 14
+    assert len(labels) == 13
     assert set(labels) <= set(FIELD_NAMES)
     assert {field: labels[field] for field in CORE_FIELDS} == load_labels_pack('tf1-v2')
     assert set(labels) - set(CORE_FIELDS) == {
         'supplier_name', 'contract_identifier',
-        'amends_reference', 'references_document', 'email_address'}
+        'amends_reference', 'references_document'}
+    assert 'email_address' not in labels
     for legacy in ('tf1-v1', 'tf1-v1-en', 'tf1-v2'):
         assert tuple(load_labels_pack(legacy)) == CORE_FIELDS
 

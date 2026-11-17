@@ -16,12 +16,12 @@ from wipro.extraction_import import ExtractionRun, import_action
 from wipro.extraction_schema import SLM_V3_FIELDS, labels_pack_sha256
 from wipro.store import Store
 
-TEXT = 'AGREEMENT\nVersion: 1.0\nCustomer: Acme\nEmail: contact@example.test'
+TEXT = 'AGREEMENT\nVersion: 1.0\nCustomer: Acme\nSupplier: Acme Ltd'
 
 
 def row(doc_id='d1', text=TEXT):
     entities = {}
-    for field, value in [('document_version', '1.0'), ('customer_name', 'Acme'), ('email_address', 'contact@example.test')]:
+    for field, value in [('document_version', '1.0'), ('customer_name', 'Acme'), ('supplier_name', 'Acme Ltd')]:
         start = text.index(value)
         entities[field] = [{'text': value, 'start': start, 'end': start + len(value), 'confidence': 1.0}]
     result = build_candidates_from_entities(text, doc_id, entities, SLM_V3_FIELDS)
@@ -80,8 +80,8 @@ def test_source_evidence_and_confirmation_are_checked_before_import(tmp_path, ch
 
 def test_invalid_rejected_finding_is_retained_without_chunk_links(tmp_path):
     source = row()
-    source['candidates'].append({'field': 'email_address', 'raw_value': 'invented@example.test',
-        'score': 1, 'status': 'rejected', 'evidence': {'text': 'invented@example.test', 'start': None, 'end': None},
+    source['candidates'].append({'field': 'supplier_name', 'raw_value': 'Invented Ltd',
+        'score': 1, 'status': 'rejected', 'evidence': {'text': 'Invented Ltd', 'start': None, 'end': None},
         'validation': {'evidence_matches_source': False}})
     payload = ExtractionRun.load(write_run(tmp_path, [source])).payload('d1', TEXT, chunks())
     assert payload['extraction_candidates'][-1]['evidence']['chunk_ids'] == []

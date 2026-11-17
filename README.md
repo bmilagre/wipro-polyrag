@@ -90,7 +90,7 @@ Redwood 0.4.0 und Testkatalog pro Klasse, getrennt nach Entwicklung und Test.
 
 ## Extraktion (TF1)
 
-Die SLM-Extraktion unterstützt zusätzlich ein optionales [Profil mit 14 Attributen](docs/extraktion-slm-14.md). Die bisherigen TF1-Profile behalten ihre neun Kernfelder.
+Die SLM-Extraktion unterstützt zusätzlich ein optionales [Profil mit 13 Attributen](docs/extraktion-slm-13.md). Die bisherigen TF1-Profile behalten ihre neun Kernfelder.
 
 [JSONB-Import](docs/extraktion-jsonb-import.md): Extraktionen beim Dokument-/Embedding-Import mit `wipro ingest --extractions` speichern oder mit `wipro import-extractions` nachträglich übernehmen.
 

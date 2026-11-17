@@ -31,8 +31,7 @@ NAMES = {"document_type": "Dokumenttyp", "document_identifier": "Dokumentkennung
          "expiration_date": "Gültigkeitsende", "organization_name": "Organisation",
          "customer_name": "Kunde", "product_name": "Produkt", "supersedes_reference": "Ersetzungsverweis",
          "supplier_name": "Anbieter / Lieferant", "contract_identifier": "Vertragskennung",
-         "amends_reference": "Änderungsverweis", "references_document": "Dokumentverweis",
-         "email_address": "E-Mail-Adresse"}
+         "amends_reference": "Änderungsverweis", "references_document": "Dokumentverweis"}
 
 st.set_page_config(page_title="Extraktionsvergleich", layout="wide")
 st.markdown("""<style>

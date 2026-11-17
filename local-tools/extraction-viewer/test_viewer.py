@@ -179,11 +179,11 @@ class AppTests(unittest.TestCase):
         self.assertEqual(len(app.exception), 0)
         self.assertTrue(any('unterschiedliche oder unbekannte Textversionen' in warning.value for warning in app.warning))
 
-    def test_extended_run_displays_fourteen_fields_even_without_new_findings(self):
+    def test_extended_run_displays_thirteen_fields_even_without_new_findings(self):
         core = ['document_type', 'document_identifier', 'document_version', 'effective_date',
                 'expiration_date', 'organization_name', 'customer_name', 'product_name', 'supersedes_reference']
         extra = ['supplier_name', 'contract_identifier',
-                 'amends_reference', 'references_document', 'email_address']
+                 'amends_reference', 'references_document']
         for folder, fields in ((self.gliner, core), (self.slm, core + extra)):
             path = folder / 'final.jsonl'
             rows = [json.loads(line) for line in path.read_text().splitlines()]
@@ -192,13 +192,13 @@ class AppTests(unittest.TestCase):
             path.write_text(''.join(json.dumps(row) + '\n' for row in rows))
         app = self.app()
         table = app.dataframe[0].value
-        self.assertEqual(len(table), 14)
-        self.assertIn('E-Mail-Adresse', list(table['Attribut']))
-        email = table[table['Attribut'] == 'E-Mail-Adresse'].iloc[0]
+        self.assertEqual(len(table), 13)
+        self.assertIn('Dokumentverweis', list(table['Attribut']))
+        reference = table[table['Attribut'] == 'Dokumentverweis'].iloc[0]
         gliner_column = next(c for c in table.columns if c.startswith('GLiNER'))
         slm_column = next(c for c in table.columns if c.startswith('SLM'))
-        self.assertEqual(email[gliner_column], 'Nicht angefragt')
-        self.assertEqual(email[slm_column], 'Kein Fund')
+        self.assertEqual(reference[gliner_column], 'Nicht angefragt')
+        self.assertEqual(reference[slm_column], 'Kein Fund')
 
 
 if __name__ == '__main__':

@@ -15,8 +15,7 @@
     "supplier_name": "Named organization or person with an explicit supplier or provider role in a stated business relationship. Copy the name, not the generic role word. A contact, signatory or sender alone does not establish the supplier role.",
     "contract_identifier": "Explicit identifier of a contract mentioned in this document, with clear contract context. Keep it separate from the identifier of the source document; an identifier can belong to both fields only when both meanings are explicitly supported.",
     "amends_reference": "Explicit reference to an identifiable target document that this document amends or supplements. Copy the target identifier, name or filename. A mere mention, planned attachment or supersession alone does not establish amendment.",
-    "references_document": "Explicit reference to another identifiable document. Copy the referenced identifier, document name or filename. Do not infer the referenced content or copy this source document's own identifier without a reference to another document.",
-    "email_address": "Email address explicitly written in the document. Copy the address only, without surrounding labels or display names. Do not construct addresses from names or domains."
+    "references_document": "Explicit reference to another identifiable document. Copy the referenced identifier, document name or filename. Do not infer the referenced content or copy this source document's own identifier without a reference to another document."
   },
   "base_labels_pack": "tf1-v2"
 }

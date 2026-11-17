@@ -7,7 +7,7 @@ Voraussetzung: `DATABASE_URL` zeigt auf die gewünschte PostgreSQL-Datenbank mit
 ```sh
 uv run wipro ingest \
   ../wipro-rag-datasets/datasets/redwood-contracts-ext/build/corpus.jsonl \
-  --extractions runs/slm-14-dev/candidates.jsonl
+  --extractions runs/slm-13-dev/candidates.jsonl
 ```
 
 Dokument, Chunks, Embeddings und JSONB werden je Dokument gemeinsam gespeichert. Bereits vorhandene Dokumente erhalten die Extraktionen ohne neue Embeddings. Für Korpusdokumente ohne Extraktion bleibt JSONB unverändert. Extraktions-IDs müssen im angegebenen Korpus vorkommen.
@@ -15,8 +15,8 @@ Dokument, Chunks, Embeddings und JSONB werden je Dokument gemeinsam gespeichert.
 ## Nachträglich für vorhandene Dokumente
 
 ```sh
-uv run wipro import-extractions runs/slm-14-dev/candidates.jsonl --dry-run
-uv run wipro import-extractions runs/slm-14-dev/candidates.jsonl
+uv run wipro import-extractions runs/slm-13-dev/candidates.jsonl --dry-run
+uv run wipro import-extractions runs/slm-13-dev/candidates.jsonl
 ```
 
 Dieser Aufruf benötigt weder Ollama noch eine Embedding-Konfiguration. Alle referenzierten Dokumente müssen bereits importiert sein. Die komplette Datei wird in einer Transaktion übernommen; bei einem Fehler wird nichts davon gespeichert.
@@ -24,7 +24,7 @@ Dieser Aufruf benötigt weder Ollama noch eine Embedding-Konfiguration. Alle ref
 Identische Importe sind unverändert. Abweichende vorhandene JSONB-Daten werden standardmässig abgelehnt. Bewusst ersetzen:
 
 ```sh
-uv run wipro import-extractions runs/slm-14-dev/candidates.jsonl --replace
+uv run wipro import-extractions runs/slm-13-dev/candidates.jsonl --replace
 ```
 
 Beim gemeinsamen Import entsprechend `--replace-extractions` verwenden. Eine Ersetzung tauscht den bisherigen JSONB-Stand des betroffenen Dokuments aus; es wird keine zusätzliche Historientabelle angelegt. Dokumente ohne Extraktion sind davon nicht betroffen.
@@ -48,7 +48,7 @@ from pathlib import Path
 from wipro.extraction_import import ExtractionRun
 from wipro.store import Store
 
-run = ExtractionRun.load(Path("runs/slm-14-dev/candidates.jsonl"))
+run = ExtractionRun.load(Path("runs/slm-13-dev/candidates.jsonl"))
 store = Store(dsn)  # bestehende PostgreSQL-Verbindungszeichenfolge
 try:
     result = store.import_extractions(run)  # optional: dry_run=True oder replace=True
