@@ -118,19 +118,32 @@ Neubewertung (`run_resplit.sh`, Kandidaten aus der früheren Extraktion) weicht 
 0.0009 ab (0.6338 gegen 0.6329); die Extraktion wurde neu gerechnet, kleine Unterschiede zwischen
 CPU-Läufen sind zu erwarten. Die Nebenvariante und die SLM-Zahlen sind gleich.
 
-### Fazit GLiNER gegen SLM (Stand 14.11.2026)
+### Fazit GLiNER gegen SLM (Stand 17.11.2026)
 
-Feldweise liegt das SLM in 6 von 9 Feldern vorne (klar bei Dokumenttyp, Dokumentversion und
-Ersetzungsverweis), GLiNER nur in 2 (Gültigkeitsbeginn, Organisation); Produkt scheitert bei beiden.
-Der gleiche Makro-F1 entsteht fast nur durch den GLiNER-Vorsprung beim Gültigkeitsbeginn (+0.60).
-Bei der Qualität spricht weiterhin mehr für das SLM; GLiNER ist nach den Massnahmen
-konkurrenzfähig, aber nicht gleichwertig. Sein Argument bleibt der Aufwand (≈17-mal schneller,
-nur CPU).
+Massgeblich ist der Hauptvergleich mit gleichen Beschreibungen (`tf1-v1-en`), gleicher
+Nachverarbeitung (Rolle, Ersetzung, `date-cue-v1`), Gold 0.5.1 und offizieller Produktbewertung
+product-v2 (Abschnitt „Hauptvergleich mit gleichen Beschreibungen“):
 
-Formulierung für die Arbeit: **SLM als Hauptverfahren; GLiNER als günstige Alternative oder
-Ergänzung für Organisation, wenn Rechenzeit knapp ist.** Mit gemeinsamer Datumsregel (nächster
-Abschnitt) verliert GLiNER auch den Vorsprung beim Gültigkeitsbeginn; das SLM liegt dann 0.09
-Makro-F1 vorne (0.741 gegen 0.650); mit `tf1-v2` 0.788 (siehe „SLM neu mit tf1-v2“).
+- **SLM 0.818 gegen GLiNER 0.730 Makro-F1 (Stufe A, Test), Differenz +0.088, 95 %-Intervall
+  [+0.050, +0.122]**; in keiner der 2000 Bootstrap-Ziehungen ist GLiNER gleich gut oder besser.
+  Gegen die GLiNER-Hauptvariante `tf1-v1` (0.697) beträgt der Abstand +0.12.
+- Das SLM ist in **8 von 9 Feldern** besser, deutlich bei Version (0.96 gegen 0.79), Produkt
+  (0.69 gegen 0.41) und Ersetzungsverweis (0.60 gegen 0.36). GLiNER liegt nur bei Organisation
+  vorne (0.90 gegen 0.68).
+- Der Vorsprung stammt nicht aus Redwood-spezifischen Hinweisen: `tf1-v2` bringt dem SLM nur noch
+  +0.017 (0.835).
+- GLiNERs Argument bleibt der Aufwand: ≈17-mal schneller (1.7 s gegen 29 s je Dokument), nur CPU.
+
+Formulierung für die Arbeit: **Das SLM wird für die Extraktion eingesetzt (Entitäten,
+Dokumentattribute und Relationen, siehe E37 in den [Entscheidungen](entscheidungen.md)). GLiNER
+ist eine günstigere, aber in der Qualität gesichert schwächere Alternative; einzig bei
+Organisation ist es besser.** Vorbehalte: Rollen-, Datums- und Produktregel sind teils aus
+Testfehlern abgeleitet, der Test wurde mehrfach angesehen, und Relationen wurden nur über den
+Ersetzungsverweis gemessen, nicht gegen GLiREL.
+
+Früherer Stand (14.11.2026, ohne gemeinsame Datumsregel): gleicher Makro-F1 (0.634 gegen 0.629),
+der fast nur auf GLiNERs Konfidenzfilter beim Gültigkeitsbeginn beruhte; dieser Gleichstand war
+ein Verfahrensunterschied, kein Modellvorteil (Abschnitt „Fairer Vergleich“).
 
 ## Fairer Vergleich: gemeinsame Datumsregel (14.11.2026)
 
@@ -380,8 +393,7 @@ scripts/gliner_measures/run_gliner_en_daterule.sh     # GLiNER tf1-v1-en + Datum
 ## Offen
 
 - Erledigt mit Redwood 0.5.0 und offiziellem Lauf (siehe oben).
-- SLM auf 0.5.0 mit `tf1-v2` gerechnet (erledigt). Offen: SLM mit `tf1-v1-en`, damit beide
-  Verfahren exakt dieselben Beschreibungen erhalten.
+- SLM auf 0.5.0 mit `tf1-v2` gerechnet (erledigt).
 - Konfidenzintervalle: erledigt (Abschnitt „Konfidenzintervalle“).
 - SLM mit `tf1-v1-en`: erledigt (Abschnitt „Hauptvergleich mit gleichen Beschreibungen“).
 - GLiNER mit einzelnen Feldern oder kleinen Gruppen pro Durchlauf (Labelkonkurrenz in Pass 2):
