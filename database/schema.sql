@@ -57,6 +57,8 @@ CREATE TABLE documents (
         CHECK (jsonb_typeof(attributes) = 'object'),
     extraction_candidates  jsonb NOT NULL DEFAULT '[]'::jsonb
         CHECK (jsonb_typeof(extraction_candidates) = 'array'),
+    relation_candidates    jsonb NOT NULL DEFAULT '{}'::jsonb
+        CHECK (jsonb_typeof(relation_candidates) = 'object'),
     ingested_at            timestamptz NOT NULL DEFAULT CURRENT_TIMESTAMP,
     updated_at             timestamptz NOT NULL DEFAULT CURRENT_TIMESTAMP,
     CHECK (valid_from IS NULL OR valid_to IS NULL OR valid_from < valid_to),
@@ -73,7 +75,9 @@ COMMENT ON COLUMN documents.original_text IS
 COMMENT ON COLUMN documents.valid_to IS
     'Exklusive Grenze nach dokumentierter Normalisierung; NULL allein beweist keine Gültigkeit.';
 COMMENT ON COLUMN documents.extraction_candidates IS
-    'GLiNER v2.5/GLiNER2- und GLiREL-Kandidaten inkl. Evidenz, doc_id/chunk_id, Offsets, Modell, Score, Status und Prüfung; SLM separat für TF1.';
+    'Modellfunde inklusive verworfener und bestätigter Kandidaten, Belegen, doc_id/chunk_ids, Score, Prüfung und run_id; Modellherkunft in attributes.provenance.';
+COMMENT ON COLUMN documents.attributes IS
+    'extraction-jsonb-v1: bestätigte Werte unter values, provenance mit Modellrevision und Manifestkette; Import über ingest --extractions oder import-extractions.';
 
 CREATE TABLE chunks (
     chunk_id                text PRIMARY KEY CHECK (length(chunk_id) > 0),

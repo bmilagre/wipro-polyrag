@@ -11,9 +11,10 @@ V1, V2 und V3 sind Retrieval-Verfahren. Für einen Vergleich laufen sie
 nacheinander auf demselben Bestand in `wipro_v3`, mit identischen Chunks und
 derselben Embedding-Konfiguration. Die Kandidatenstufe der automatischen Extraktion ist begonnen
 (siehe [Ingestion](ingestion.md#entwicklungsstand-der-automatischen-extraktion-09112026)).
-Erste konservative Feldprüfungen für Eigenangaben, Datumsrollen und
-Vertragsrollen sind integriert. Auflösung von Vertragsgegenstand/Geltungsbereich,
-Datenbankübernahme, V3-Quellenwahl und Antwortgenerierung stehen noch aus.
+Konservative Feldprüfungen, [JSONB-Import](extraktion-jsonb-import.md) und
+[Relationsextraktion mit AGE-Synchronisierung](graph-erstellung.md) sind integriert.
+Die Entitätsauflösung ist auf Entwicklung zu prüfen; V3-Quellenwahl und
+Antwortgenerierung stehen noch aus.
 
 ## Starten
 

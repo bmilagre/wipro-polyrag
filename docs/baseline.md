@@ -73,7 +73,7 @@ Geplanter Ablauf:
 5. Innerhalb der zugelassenen Kandidaten mit denselben Embeddings und derselben Cosine-Sortierung wie V1 suchen; Gleichstände über `chunk_id` auflösen.
 6. Höchstens fünf Text-Chunks als Kontext liefern und das gemeinsame Kontextbudget einhalten. Graphtripel ersetzen keine Textbelege.
 
-Die technische Entitätsauflösung und die endgültige Suchkonfiguration sind auf Entwicklungsfällen zu prüfen und vor der Hauptmessung festzulegen. Ungeprüfte GLiNER-/GLiREL-Kandidaten dürfen weder harte Zeitfilter noch bestätigte Graphkanten erzeugen. V3 ist geplant, noch nicht implementiert.
+Die technische Entitätsauflösung und die endgültige Suchkonfiguration sind auf Entwicklungsfällen zu prüfen und vor der Hauptmessung festzulegen. Ungeprüfte Extraktionskandidaten dürfen weder harte Zeitfilter noch bestätigte Graphkanten erzeugen. JSONB-Import und AGE-Synchronisierung sind implementiert; das V3-Retrieval steht noch aus.
 
 ### Graphsuche und Kandidatenauswahl
 
@@ -90,6 +90,14 @@ bleiben wirksam.
 | `HAS_PARTY` | Verträge anhand der gefragten Partei und ihrer belegten Rolle eingrenzen |
 | `AMENDS`, `SUPERSEDES` | Zugehörige Änderungen und Ablösungen erschliessen; anschliessend Zeit und Geltungsbereich prüfen |
 | `REFERENCES` | Ergänzende Dokumente berücksichtigen, soweit der Verweis für den gesuchten Sachverhalt relevant ist |
+| `MENTIONS` | Dokumente mit belegten Erwähnungen der gesuchten Entität erschliessen; daraus keine Vertragsrolle oder Gültigkeit ableiten |
+| `HAS_PRODUCT` | Verträge mit einer belegten Zuordnung zum gesuchten Produkt finden |
+| `APPLIES_TO` | Dokumente und einzelne Regelungen dem gesuchten Pool, Standort oder Service zuordnen; Bedingungen, Zeit und Geltungsbereich berücksichtigen |
+
+Die drei ergänzten Typen sind in E38 definiert. Die separate
+[Relationsextraktion und AGE-Synchronisierung](graph-erstellung.md) unterstützt
+alle acht Typen. Die Qualität der Regeln und die Verwendung im Retrieval sind
+noch zu prüfen beziehungsweise umzusetzen.
 
 Eine Abfrage darf gespeicherte Kanten in beiden Richtungen verfolgen. Die
 fachliche Richtung und Bedeutung der Beziehung bleiben dabei erhalten; eine

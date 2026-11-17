@@ -68,8 +68,7 @@ def extract_document(document, extractor, *, threshold=0.5, labels_pack: str = D
     if not math.isfinite(threshold) or not 0 <= threshold <= 1:
         raise ValueError('Extraction threshold must be finite and between 0 and 1.')
     labels = load_labels_pack(labels_pack)
-    if set(labels) != set(CORE_FIELDS):
-        raise ValueError(f'Labels pack {labels_pack!r} must cover exactly the core fields.')
+    wanted = tuple(labels)
     result = extractor.extract_entities_long(
         document.text, labels, threshold=threshold, chunk_size=384, chunk_overlap=64,
         batch_size=1, include_spans=True, include_confidence=True)
@@ -77,10 +76,10 @@ def extract_document(document, extractor, *, threshold=0.5, labels_pack: str = D
         raise ValueError('Extractor returned an unexpected entity structure.')
     entities = {}
     for field, values in result['entities'].items():
-        if field not in CORE_FIELDS:
+        if field not in wanted:
             raise ValueError(f'Unknown extracted field: {field}')
         entities[field] = values
     row = build_candidates_from_entities(
-        document.text, document.doc_id, entities, CORE_FIELDS, validate=True)
-    return {k: row[k] for k in ('schema_version', 'doc_id', 'text_sha256', 'candidates',
-                                'confirmed_attributes', 'confirmed_edges')}
+        document.text, document.doc_id, entities, wanted, validate=True)
+    row['labels_pack'] = labels_pack
+    return row

@@ -18,6 +18,7 @@ from .config import digest, text_hash
 from .corpus import Document
 from .embedding import DEFAULT_BATCH_SIZE, validate_batch_size, validate_vector
 from .fusion import RRF_CONFIG, rrf_fuse
+from .extraction_import import import_action
 
 
 DEFAULT_DOCUMENT_BATCH_SIZE = 64
@@ -33,6 +34,8 @@ class IngestStats:
     embedded_chunks: int = 0
     embedding_groups: int = 0
     embedding_requests: int = 0
+    extraction_updates: int = 0
+    extraction_unchanged: int = 0
 
     def summary(self, *, new_documents: int) -> dict:
         elapsed = max(time.perf_counter() - self.started_at, 1e-9)
@@ -45,6 +48,8 @@ class IngestStats:
             "embedded_chunks": self.embedded_chunks,
             "embedding_groups": self.embedding_groups,
             "embedding_requests": self.embedding_requests,
+            "extraction_updates": self.extraction_updates,
+            "extraction_unchanged": self.extraction_unchanged,
             "new_documents_per_second": round(new_documents / elapsed, 6),
             "embedded_chunks_per_second": round(self.embedded_chunks / elapsed, 6),
         }
@@ -187,7 +192,33 @@ class Store:
                 self._check_existing(doc, chunks, existing[doc.doc_id], chunk_ids[doc.doc_id])
         return existing
 
-    def _save_document(self, doc, chunks, embeddings, manifest, *, progress=None):
+    def _apply_extraction(self, doc_id, payload, *, replace=False, dry_run=False):
+        old = self.conn.execute('SELECT * FROM documents WHERE doc_id=%s FOR UPDATE', (doc_id,)).fetchone()
+        if old is None:
+            raise ValueError(f'{doc_id}: document has not been imported.')
+        if text_hash(old['original_text']) != payload['attributes']['text_sha256'] or old['original_text_sha256'] != payload['attributes']['text_sha256']:
+            raise ValueError(f'{doc_id}: extraction and stored source hashes differ.')
+        action = import_action(old, payload, replace=replace)
+        if action == 'updated' and not dry_run:
+            self.conn.execute('UPDATE documents SET attributes=%s, extraction_candidates=%s WHERE doc_id=%s',
+                              (Jsonb(payload['attributes']), Jsonb(payload['extraction_candidates']), doc_id))
+        return action
+
+    def import_extractions(self, run, *, replace=False, dry_run=False):
+        """Atomically import JSONB for existing sources, without embeddings or AGE writes."""
+        counts = {'updated': 0, 'unchanged': 0}
+        with self.conn.transaction():
+            for doc_id in sorted(run.rows):
+                old = self.conn.execute('SELECT * FROM documents WHERE doc_id=%s FOR UPDATE', (doc_id,)).fetchone()
+                if old is None:
+                    raise ValueError(f'{doc_id}: document has not been imported.')
+                chunks = self.conn.execute('SELECT chunk_id,char_start,char_end FROM chunks WHERE doc_id=%s ORDER BY chunk_index', (doc_id,)).fetchall()
+                payload = run.payload(doc_id, old['original_text'], chunks)
+                counts[self._apply_extraction(doc_id, payload, replace=replace, dry_run=dry_run)] += 1
+        return {**counts, 'dry_run': dry_run, 'run_id': run.provenance['run_id']}
+
+    def _save_document(self, doc, chunks, embeddings, manifest, *, progress=None,
+                       extraction_payload=None, replace_extractions=False, stats=None):
         if len(embeddings) != len(chunks):
             raise ValueError("Embedding count does not match the document's chunk count.")
         for embedding in embeddings:
@@ -205,6 +236,13 @@ class Store:
                     "SELECT chunk_id FROM chunks WHERE doc_id=%s ORDER BY chunk_index", (doc.doc_id,),
                 ).fetchall()]
                 self._check_existing(doc, chunks, old, chunk_ids)
+                if extraction_payload is not None:
+                    action = self._apply_extraction(doc.doc_id, extraction_payload, replace=replace_extractions)
+                    if stats is not None:
+                        if action == 'updated':
+                            stats.extraction_updates += 1
+                        else:
+                            stats.extraction_unchanged += 1
                 return "unchanged"
             if progress:
                 progress(f"Dokument {doc.doc_id}: {len(chunks)} Chunks in PostgreSQL speichern")
@@ -232,12 +270,17 @@ class Store:
                           embedding_input_sha256,embedding)
                         VALUES (%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s::vector)
                     """, parameters)
+            if extraction_payload is not None:
+                self._apply_extraction(doc.doc_id, extraction_payload, replace=replace_extractions)
+                if stats is not None:
+                    stats.extraction_updates += 1
         return "inserted"
 
     def ingest_many(self, documents, manifest: dict, embedder, *,
                     batch_size: int = DEFAULT_BATCH_SIZE,
                     document_batch_size: int = DEFAULT_DOCUMENT_BATCH_SIZE,
-                    progress=None, stats: IngestStats | None = None):
+                    progress=None, stats: IngestStats | None = None,
+                    extractions=None, replace_extractions=False):
         """Embed a bounded group of documents together, commit each document separately.
 
         Yields one result per document, only after commit or full verification of
@@ -266,6 +309,14 @@ class Store:
             if progress:
                 progress(f"Gruppe: {len(group)} Dokumente in PostgreSQL pruefen")
             existing = self._existing_group(prepared)
+            extraction_payloads = {}
+            if extractions is not None:
+                for doc, chunks in prepared:
+                    if doc.doc_id in extractions.rows:
+                        payload = extractions.payload(doc.doc_id, doc.text, chunks)
+                        if doc.doc_id in existing:
+                            import_action(existing[doc.doc_id], payload, replace=replace_extractions)
+                        extraction_payloads[doc.doc_id] = payload
             stats.lookup_seconds += time.perf_counter() - started
             new = [(doc, chunks) for doc, chunks in prepared if doc.doc_id not in existing]
             texts = [chunk.chunk_text for _, chunks in new for chunk in chunks]
@@ -296,17 +347,29 @@ class Store:
                 offset += len(chunks)
             for doc, chunks in prepared:
                 if doc.doc_id in existing:
+                    if doc.doc_id in extraction_payloads:
+                        started = time.perf_counter()
+                        with self.conn.transaction():
+                            action = self._apply_extraction(doc.doc_id, extraction_payloads[doc.doc_id], replace=replace_extractions)
+                        stats.write_seconds += time.perf_counter() - started
+                        if action == 'updated':
+                            stats.extraction_updates += 1
+                        else:
+                            stats.extraction_unchanged += 1
                     yield "unchanged"
                     continue
                 started = time.perf_counter()
-                result = self._save_document(doc, chunks, by_doc[doc.doc_id], manifest, progress=progress)
+                result = self._save_document(doc, chunks, by_doc[doc.doc_id], manifest, progress=progress,
+                    extraction_payload=extraction_payloads.get(doc.doc_id), replace_extractions=replace_extractions, stats=stats)
                 stats.write_seconds += time.perf_counter() - started
                 yield result
 
     def ingest(self, doc: Document, manifest: dict, embedder, *,
-               batch_size: int = DEFAULT_BATCH_SIZE, progress=None) -> str:
+               batch_size: int = DEFAULT_BATCH_SIZE, progress=None,
+               extractions=None, replace_extractions=False) -> str:
         return next(self.ingest_many([doc], manifest, embedder, batch_size=batch_size,
-                                     document_batch_size=1, progress=progress))
+                                     document_batch_size=1, progress=progress,
+                                     extractions=extractions, replace_extractions=replace_extractions))
 
     def _verify_ready(self, manifest: dict):
         row = self.verify(manifest, retrieval=True)

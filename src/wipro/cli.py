@@ -75,6 +75,36 @@ def main():
                         help="Add a further corpus file to a finished import (e.g. a test-set extension)")
     ingest.add_argument("--no-progress", action="store_true",
                         help="Disable terminal progress on stderr (JSON summary is unchanged)")
+    ingest.add_argument('--extractions', type=Path, help='Import extraction-candidates-v2 JSONL with each document')
+    ingest.add_argument('--extraction-manifest', type=Path, help='Optional manifest path; default beside the extraction file')
+    ingest.add_argument('--replace-extractions', action='store_true', help='Explicitly replace different existing JSONB extractions')
+    imports = sub.add_parser('import-extractions', help='Import extraction JSONB for existing documents; no Ollama calls')
+    imports.add_argument('extractions', type=Path)
+    imports.add_argument('--manifest', type=Path, help='Default: extraction file with .manifest.json suffix')
+    imports.add_argument('--replace', action='store_true', help='Explicitly replace different existing JSONB extractions')
+    imports.add_argument('--dry-run', action='store_true', help='Check the complete import without writing')
+    relations = sub.add_parser('extract-relations', help='Extract the eight relation types with a local SLM')
+    relations.add_argument('corpus', type=Path)
+    relations.add_argument('--model', required=True)
+    relations.add_argument('--output', type=Path, required=True)
+    relations.add_argument('--ollama-url', default='http://localhost:11434')
+    relations.add_argument('--doc-id', action='append', default=[])
+    relations.add_argument('--num-ctx', type=int, default=8192)
+    relations.add_argument('--num-predict', type=int, default=2048)
+    thinking = relations.add_mutually_exclusive_group()
+    thinking.add_argument('--no-think', dest='think', action='store_false', help='Disable thinking (default)')
+    thinking.add_argument('--think', dest='think', action='store_true', help='Enable model thinking; may require a larger answer budget')
+    relations.set_defaults(think=False)
+    relations.add_argument('--timeout', type=float, default=3600)
+    graph_init = sub.add_parser('init-graph', help='Add relation JSONB storage and initialize the AGE graph')
+    graph_init.add_argument('--graph', default='wipro_knowledge')
+    graph_init.add_argument('--migration', type=Path, default=Path('database/relations.sql'))
+    graph_sync = sub.add_parser('sync-graph', help='Resolve a complete relation run and atomically synchronize JSONB and AGE')
+    graph_sync.add_argument('relations', type=Path)
+    graph_sync.add_argument('--manifest', type=Path)
+    graph_sync.add_argument('--graph', default='wipro_knowledge')
+    graph_sync.add_argument('--entity-namespace', help='Exact-name entity namespace; default is the graph name')
+    graph_sync.add_argument('--dry-run', action='store_true')
     bm25 = sub.add_parser("init-bm25", help="V2: build the BM25 index after a finished import")
     bm25.add_argument("--ddl", type=Path, default=Path("database/bm25.sql"))
     bm25.add_argument("--repin", action="store_true",
@@ -93,6 +123,41 @@ def main():
             validate_batch_size(args.document_batch_size)
         except ValueError as exc:
             parser.error(str(exc))
+        if not args.extractions and (args.extraction_manifest or args.replace_extractions):
+            parser.error('--extraction-manifest and --replace-extractions require --extractions.')
+    if args.command == 'import-extractions':
+        from .extraction_import import ExtractionRun
+        run = ExtractionRun.load(args.extractions, args.manifest)
+        dsn = os.environ.get('DATABASE_URL')
+        if not dsn:
+            raise ValueError('Set DATABASE_URL to the target experiment database.')
+        store = Store(dsn)
+        try:
+            emit(store.import_extractions(run, replace=args.replace, dry_run=args.dry_run))
+        finally:
+            store.close()
+        return
+    if args.command == 'extract-relations':
+        from .relation_extraction import extract_to_file
+        emit(extract_to_file(args.corpus, args.output, model=args.model, ollama_url=args.ollama_url,
+                            doc_ids=args.doc_id, num_ctx=args.num_ctx, num_predict=args.num_predict,
+                            think=args.think, timeout=args.timeout))
+        return
+    if args.command in ('init-graph', 'sync-graph'):
+        from .graph_store import GraphStore
+        from .relation_resolution import RelationRun
+        run = RelationRun.load(args.relations, args.manifest) if args.command == 'sync-graph' else None
+        dsn = os.environ.get('DATABASE_URL')
+        if not dsn:
+            raise ValueError('Set DATABASE_URL to the target experiment database.')
+        store = Store(dsn)
+        try:
+            graph = GraphStore(store.conn, args.graph)
+            emit(graph.initialize(args.migration) if args.command == 'init-graph' else
+                 graph.sync(run, dry_run=args.dry_run, namespace=args.entity_namespace))
+        finally:
+            store.close()
+        return
     if args.command == "download-benchmark":
         from .benchmark import download_benchmark
         emit(download_benchmark(args.out, revision=args.revision,
@@ -128,8 +193,11 @@ def main():
             emit({"initialized": True, "dimension": manifest["dimension"], "config_id": digest(manifest)})
         elif args.command == "ingest":
             from .benchmark import file_hash
+            from .extraction_import import ExtractionRun
+            extractions = ExtractionRun.load(args.extractions, args.extraction_manifest) if args.extractions else None
             corpus_hash = file_hash(args.corpus, progress=progress.message)
-            document_count = progress.validation(read_jsonl(args.corpus))
+            documents = read_jsonl(args.corpus)
+            document_count = progress.validation(extractions.validate_corpus(documents) if extractions else documents)
             if not document_count:
                 raise ValueError("Corpus contains no documents.")
             if file_hash(args.corpus, progress=progress.message) != corpus_hash:
@@ -139,9 +207,12 @@ def main():
             progress.start(document_count)
             stats = IngestStats()
             next_report = time.perf_counter() + 30
+            extraction_options = ({'extractions': extractions, 'replace_extractions': args.replace_extractions}
+                                  if extractions is not None else {})
             for result in store.ingest_many(
                 read_jsonl(args.corpus), manifest, embedder, batch_size=args.batch_size,
                 document_batch_size=args.document_batch_size, progress=progress.status, stats=stats,
+                **extraction_options,
             ):
                 counts[result] += 1
                 progress.advance(result)

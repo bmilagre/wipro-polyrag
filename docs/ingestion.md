@@ -67,9 +67,9 @@ Offizielle technische Referenzen, gelesen am 20. Oktober 2026: [EmbeddingGemma-M
 
 `model_token_count` speichert die geprüfte vollständige Dokumenteingabe. `embedding_model` enthält Modell plus Revision/Digest, `embedding_config_id` referenziert die vollständige Laufkonfiguration. `embedding_input_sha256` identifiziert die tatsächlich eingebettete Eingabe einschliesslich Zusätzen. Diese Konfiguration gehört in den Experimentnachweis; V1 bindet sie bereits über das Datenbankmanifest.
 
-## 5. GLiNER/GLiNER2 für Entitäten und Attribute, GLiREL für Relationen
+## 5. SLM für Entitäten, Attribute und Relationen
 
-Titel aus dem Benchmark direkt übernehmen. Zunächst Kandidaten für Eigenkennung, Version, Gültigkeitsbeginn/-ende und Vorgängerverweise extrahieren. Festgelegt sind GLiNER v2.5 beziehungsweise GLiNER2 für Entitäten/Dokumentattribute und GLiREL für Relationen. Konkrete Checkpoints, Revisionen, Labels und Schwellen werden auf Entwicklungsdaten festgeschrieben. Für die Dokumentextraktion dient ein SLM als TF1-Vergleich auf einer geeigneten manuell annotierten Stichprobe. Davon getrennt verwendet V3 ein SLM zur [Anfrageinterpretation](baseline.md#anfrageinterpretation) (E17).
+Titel aus dem Benchmark direkt übernehmen. Gemäss E37 wird `gemma4:e4b` für Entitäten/Dokumentattribute und separat für Relationen eingesetzt. Das optionale [13-Felder-Profil](extraktion-slm-13.md) erweitert die neun TF1-Kernfelder. Die [Relationsextraktion](graph-erstellung.md) prüft Belege und eindeutige Ziele vor der AGE-Synchronisierung. Modellrevision und Extraktionskonfiguration werden im jeweiligen Run festgehalten. GLiNER bleibt als TF1-Vergleich dokumentiert. Davon getrennt verwendet V3 ein SLM zur [Anfrageinterpretation](baseline.md#anfrageinterpretation) (E17).
 
 Beispielstruktur eines Kandidaten (Werte sind illustrativ):
 
@@ -275,9 +275,13 @@ bleiben nachvollziehbar.
 
 Ungeprüfte Angaben bleiben in `extraction_candidates`. Nur bestätigte Angaben
 werden in `attributes` übernommen; ihre Belege und Zuordnungen bleiben dabei
-erhalten. Das genaue JSONB-Format und die Konsistenzprüfung sind vor der
-Implementierung versioniert festzulegen. Bestehende Referenzannotationen und
-Feldbedeutungen werden dabei nicht stillschweigend umgedeutet.
+erhalten. Der [JSONB-Import](extraktion-jsonb-import.md) implementiert das Format
+`extraction-jsonb-v1` mit Modellherkunft, Belegprüfung und Chunkreferenzen.
+Er ist zusammen mit dem Dokument-/Embedding-Import und separat für bereits
+gespeicherte Dokumente verfügbar. Bestehende Referenzannotationen und
+Feldbedeutungen werden dabei nicht umgedeutet. Die Pflege typisierter
+Filterspalten bleibt separat umzusetzen. Die [AGE-Synchronisierung](graph-erstellung.md)
+verwendet einen eigenen Relationslauf.
 
 Die Datumsfelder `documents.valid_from`, `valid_to` und `validity_status`
 repräsentieren ausschliesslich belegte dokumentweite Gültigkeit. Ein Datum,
@@ -297,11 +301,11 @@ Geltungsbereich, gegebenenfalls Wirksamkeitszeitraum und Belegverweise fest.
 Damit sind Kunden- und Lieferantenrollen im betreffenden Vertragskontext
 abbildbar. Dokumentverweise unterscheiden Erwähnung, Ergänzung und Ablösung;
 bestätigte Kanten benötigen eindeutige Ziele und eine belegte Richtung.
-Die konkreten Beziehungstypen und ihre Pflichtangaben sind in E20 festgelegt.
+Die konkreten Beziehungstypen und ihre Pflichtangaben sind in E20 und E38 festgelegt.
 
 #### Beziehungstypen und Pflichtangaben
 
-Festlegung vom 08.11.2026 (E20): Der Graph verwendet fünf Beziehungstypen:
+E20, ergänzt am 17.11.2026 durch E38: Für den Graph sind acht Beziehungstypen vorgesehen:
 
 | Typ | Richtung | Bedeutung |
 |---|---|---|
@@ -310,6 +314,14 @@ Festlegung vom 08.11.2026 (E20): Der Graph verwendet fünf Beziehungstypen:
 | `REFERENCES` | Dokument → Dokument | Expliziter Verweis ohne automatische Aussage über Änderung oder Ablösung |
 | `AMENDS` | Dokument → Dokument | Änderung oder Ergänzung im belegten Geltungsbereich |
 | `SUPERSEDES` | Dokument → Dokument | Ausdrückliche vollständige oder auf eine bestimmte Regelung begrenzte Ersetzung |
+| `MENTIONS` | Dokument → Business Entity | Belegte Erwähnung einer Organisation, Person, eines Vertrags, Produkts oder anderen identifizierten Gegenstands |
+| `HAS_PRODUCT` | Vertrag → Produkt | Explizit belegte Zuordnung eines Produkts zum betreffenden Vertrag |
+| `APPLIES_TO` | Dokument → Geltungsobjekt | Explizite Anwendung des Dokuments oder einer darin belegten Regelung auf einen identifizierten Pool, Standort, Service oder anderen Gegenstand |
+
+Die [separate SLM-Relationsextraktion](graph-erstellung.md) unterstützt alle acht
+Typen mit Belegen, konservativer Zielauflösung und Regelprüfung. Sie speichert
+Kandidaten in `documents.relation_candidates` und bestätigte Kanten in AGE.
+Die 13-Felder-Attributextraktion allein erzeugt keine Graphkanten.
 
 Eine Ergänzung belegt keine Ersetzung. Vollständige Ablösung wird nur übernommen,
 wenn der Text sie ausdrücklich stützt. Bei Teilablösung bleibt das ursprüngliche
@@ -324,6 +336,17 @@ Begründung und Prüfzeitpunkt müssen nachvollziehbar sein.
 Abhängig vom Typ kommen folgende Angaben hinzu:
 
 - `HAS_PARTY` benötigt eine belegte Rolle, beispielsweise Kunde oder Lieferant.
+- `MENTIONS` benötigt einen belegten Namen und ein eindeutig aufgelöstes Ziel.
+  Die Erwähnung begründet keine Vertragsrolle, Produktzuordnung oder Gültigkeit.
+  `DESCRIBES` setzt zusätzlich voraus, dass die Entität ein fachlicher Gegenstand
+  des Dokuments ist. Dokumentverweise bleiben bei `REFERENCES`.
+- `HAS_PRODUCT` benötigt einen Beleg, der den konkreten Vertrag mit dem konkreten
+  Produkt verbindet. Zwei Namen im selben Dokument reichen dafür nicht aus.
+- `APPLIES_TO` benötigt einen ausdrücklichen Geltungshinweis sowie das eindeutige
+  Geltungsobjekt. Betrifft die Aussage nur eine Regelung, werden deren Belegspanne
+  und Geltungsbereich an der Kante gespeichert; ein eigener Regelungsknoten ist
+  dafür nicht erforderlich. Bedingungen und Zeitgrenzen bleiben erhalten;
+  unbekannte Angaben werden nicht ergänzt.
 - Änderungen und Ablösungen benötigen den belegten Geltungsbereich. Ein
   unbekannter Geltungsbereich wird nicht als vollständige Dokumentänderung
   ausgelegt und rechtfertigt keinen pauschalen Ausschluss des Zieldokuments.
@@ -337,6 +360,12 @@ verweisen über `DESCRIBES` auf denselben fachlichen Vertrag. Dessen Beziehungen
 zu Redwood und Nimbusforge tragen über `HAS_PARTY` die Rollen Kunde und
 Lieferant. Die Ablösung der Kapazitätsregelung entfernt keine anderen
 Bestimmungen aus dem ursprünglichen Dokument.
+
+Weitere Beispiele: Ein Vertrag über Hosted API erhält `HAS_PRODUCT` zum
+aufgelösten Produkt. Ein Nachtrag mit einer ausdrücklich nur für Pool ZRH-01
+geltenden Kapazitätsregelung erhält `APPLIES_TO` zu diesem Pool, mit der
+betroffenen Textstelle als Geltungsbereich. Eine Organisation, die lediglich
+als Referenzkunde erwähnt wird, kann über `MENTIONS` verbunden werden.
 
 Unaufgelöste oder ungeprüfte Beziehungen bleiben als Kandidaten in JSONB.
 Erst nach erfolgreicher Prüfung und eindeutiger Zielauflösung werden bestätigte
@@ -379,7 +408,7 @@ Eine Zusammenführung über `logical_doc_id` erfordert identische fachliche Doku
 
 Apache AGE ist der physische Speicher für Dokument-/Entitätsknoten und deren Beziehungen. Es sind keine parallelen relationalen Knoten-/Kantentabellen vorgesehen. Beziehungen speichern Belegverweise auf `doc_id` und `chunk_id`, Extraktionsverfahren und Prüfstatus. Vor Freigabe müssen diese Verweise auf vorhandene Text-Chunks auflösbar sein; AGE-interne IDs ersetzen die Quellen-IDs nicht.
 
-GLiREL erhält die erkannten Entitäten; anschliessend werden Entitäten, Relationen und Zeitangaben normalisiert und geprüft. Für V3 sind synchronisierte Updates von Attributen und AGE sowie eine Prüfung auf verwaiste Belegverweise zu implementieren. Der bestehende V1-Import implementiert diese Schritte noch nicht.
+Gemäss E37 extrahiert ein separater SLM-Schritt Relationen. `wipro sync-graph` prüft Quelle, Ziele und Chunkreferenzen und aktualisiert Relations-JSONB und AGE in einer Transaktion. Der Attributimport bleibt separat. Die [Graph-Anleitung](graph-erstellung.md) beschreibt Auflösung, Wiederholungen und Grenzen der Regeln.
 
 ## 7. Transaktion und Abnahme
 

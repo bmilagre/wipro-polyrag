@@ -9,7 +9,7 @@ V2 mit BM25 (ParadeDB `pg_search`) + Vektorsuche und RRF sowie BM25-only als Kon
 
 V1: reine Vektorsuche mit pgvector als Hauptbaseline. V2: BM25 + Vektorsuche mit RRF als ergänzende starke Baseline. V3: strukturierte Dokumentattribute aus JSONB + Apache AGE + Vektorsuche als untersuchter Ansatz. Der primäre wissenschaftliche Vergleich ist V1 vs V3; V2 wird ergänzend ausgewertet.
 
-Für V3 sind GLiNER v2.5 beziehungsweise GLiNER2 für Entitäten/Dokumentattribute und GLiREL für Relationen vorgesehen. Ein SLM dient auf einer annotierten Stichprobe als TF1-Vergleich. V3 ist noch zu implementieren.
+Für V3 wird gemäss E37 ein SLM für Entitäten/Dokumentattribute und Relationen eingesetzt. JSONB-Import und AGE-Synchronisierung sind implementiert; V3-Retrieval steht noch aus. GLiNER bleibt als TF1-Vergleich dokumentiert.
 
 ## Dokumentation
 
@@ -89,6 +89,12 @@ Fragetyp-Auswertung, Datenabgleich und dokumentierten Einschränkungen.
 Redwood 0.4.0 und Testkatalog pro Klasse, getrennt nach Entwicklung und Test.
 
 ## Extraktion (TF1)
+
+Die SLM-Extraktion unterstützt zusätzlich ein optionales [Profil mit 13 Attributen](docs/extraktion-slm-13.md). Die bisherigen TF1-Profile behalten ihre neun Kernfelder.
+
+[JSONB-Import](docs/extraktion-jsonb-import.md): Extraktionen beim Dokument-/Embedding-Import mit `wipro ingest --extractions` speichern oder mit `wipro import-extractions` nachträglich übernehmen.
+
+[Graphen erstellen](docs/graph-erstellung.md): Relationen separat mit dem SLM extrahieren, prüfen und nach JSONB sowie Apache AGE synchronisieren.
 
 [SLM-Extraktion mit gemma4:e4b](docs/extraktion-slm-e4b.md) (11.11.2026): Modellwahl auf Entwicklung,
 Ergebnis auf dem Redwood-Test (Gold 0.4.1), Fehleranalyse; CUAD separat.

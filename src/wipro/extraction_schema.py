@@ -4,12 +4,18 @@ from importlib.resources import files
 
 DEFAULT_LABELS_PACK = 'tf1-v2'
 # tf1-v1-en: literal English translation of tf1-v1 (language-only ablation, no new examples).
-LABELS_PACKS = ('tf1-v1', 'tf1-v2', 'tf1-v1-en')
+TF1_LABELS_PACKS = ('tf1-v1', 'tf1-v2', 'tf1-v1-en')
+SLM_V3_LABELS_PACK = 'slm-v3-v1'
+LABELS_PACKS = TF1_LABELS_PACKS + (SLM_V3_LABELS_PACK,)
 # Nine TF1 core fields; must stay aligned with wipro.extraction.CORE_FIELDS.
 _EXTRACTION_CORE_FIELDS = (
     'document_type', 'document_identifier', 'document_version', 'effective_date',
     'expiration_date', 'organization_name', 'customer_name', 'product_name',
     'supersedes_reference',
+)
+SLM_V3_FIELDS = _EXTRACTION_CORE_FIELDS + (
+    'supplier_name', 'contract_identifier',
+    'amends_reference', 'references_document',
 )
 
 
@@ -19,7 +25,7 @@ def load_schema() -> dict:
 
 
 def load_labels_pack(name: str = DEFAULT_LABELS_PACK) -> dict[str, str]:
-    """Field name → description for extraction. Default is tf1-v2 (shared by GLiNER and SLM)."""
+    """Versioned field descriptions; legacy TF1 packs keep their original nine fields."""
     if name not in LABELS_PACKS:
         raise ValueError(f'Unknown labels pack {name!r}; choose one of {LABELS_PACKS}')
     if name == 'tf1-v1':
@@ -29,10 +35,13 @@ def load_labels_pack(name: str = DEFAULT_LABELS_PACK) -> dict[str, str]:
     if data.get('labels_pack') != name:
         raise ValueError(f'Pack file for {name!r} declares labels_pack {data.get("labels_pack")!r}')
     fields = data['fields']
-    missing = [f for f in _EXTRACTION_CORE_FIELDS if f not in fields]
+    wanted = SLM_V3_FIELDS if name == SLM_V3_LABELS_PACK else _EXTRACTION_CORE_FIELDS
+    missing = [f for f in wanted if f not in fields]
     if missing:
         raise ValueError(f'{name} pack missing fields: {missing}')
-    return {field: fields[field] for field in _EXTRACTION_CORE_FIELDS}
+    if set(fields) != set(wanted):
+        raise ValueError(f'{name} pack has unexpected fields: {sorted(set(fields) - set(wanted))}')
+    return {field: fields[field] for field in wanted}
 
 
 def _pack_file(name: str):

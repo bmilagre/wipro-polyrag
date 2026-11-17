@@ -21,8 +21,7 @@ from pathlib import Path
 import httpx
 
 from wipro.corpus import read_jsonl
-from wipro.extraction import CORE_FIELDS
-from wipro.extraction_schema import load_schema
+from wipro.extraction_schema import labels_pack_sha256, load_labels_pack
 from wipro.slm_extraction import SYSTEM_PROMPT, locate, response_schema, user_prompt, word_windows
 
 WINDOW, OVERLAP = 384, 64
@@ -32,8 +31,12 @@ def read_rows(path: Path) -> list[dict]:
     return [json.loads(l) for l in path.read_text(encoding='utf-8').splitlines() if l.strip()]
 
 
-def field_labels() -> dict[str, str]:
-    return {f['name']: f['description'] for f in load_schema()['fields'] if f['name'] in CORE_FIELDS}
+def field_labels(manifest: dict | None = None) -> dict[str, str]:
+    manifest = manifest or {}
+    pack = manifest.get('labels_pack', 'tf1-v1')
+    if manifest.get('labels_pack_sha256', labels_pack_sha256(pack)) != labels_pack_sha256(pack):
+        raise ValueError('Label-pack hash differs from the run; audit with its frozen code version.')
+    return load_labels_pack(pack)
 
 
 def window_stats(text: str, answers: list[dict], fields) -> dict:
@@ -66,7 +69,9 @@ def cmd_manifest(args):
     if len(set(ids)) != len(ids):
         raise SystemExit('Duplicate doc_id in candidates.jsonl')
     texts = {d.doc_id: d.text for d in read_jsonl(args.corpus) if d.doc_id in set(ids)}
-    fields = list(field_labels())
+    old_path = args.candidates.with_suffix('.manifest.json')
+    manifest = json.loads(old_path.read_text(encoding='utf-8')) if old_path.exists() else {}
+    fields = list(field_labels(manifest))
     totals = {'windows': 0, 'invalid_json': 0, 'values': 0, 'unlocated': 0}
     mismatches, missing_raw = [], []
     for row in rows:
@@ -80,8 +85,6 @@ def cmd_manifest(args):
             mismatches.append(row['doc_id'])
         for k in totals:
             totals[k] += s[k]
-    old_path = args.candidates.with_suffix('.manifest.json')
-    manifest = json.loads(old_path.read_text(encoding='utf-8')) if old_path.exists() else {}
     seconds = [r.get('seconds') or 0.0 for r in rows]
     manifest.update({
         'documents': len(rows), 'stats': totals,
@@ -104,7 +107,7 @@ def cmd_prompt_tokens(args):
     manifest = json.loads(args.candidates.with_suffix('.manifest.json').read_text(encoding='utf-8'))
     run_ctx = manifest['options']['num_ctx']
     vocab = manifest['document_type_labels']
-    labels = field_labels()
+    labels = field_labels(manifest)
     raw = {r['doc_id']: r['windows'] for r in read_rows(args.candidates.with_suffix('.raw.jsonl'))}
     texts = {d.doc_id: d.text for d in read_jsonl(args.corpus) if d.doc_id in raw}
     windows = []
