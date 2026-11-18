@@ -11,33 +11,55 @@ SCHEMA = json.loads(SCHEMA_TEXT)
 RELATION_TYPES = tuple(SCHEMA['relations'])
 ENTITY_KINDS = tuple(SCHEMA['entity_kinds'])
 RULE_VERSION = 'relation-checks-v1'
+RESPONSE_VERSION = 'relation-output-v2'
 
 
 def response_schema():
-    endpoint = {'type': 'object', 'additionalProperties': False,
-                'properties': {'kind': {'type': 'string', 'enum': list(ENTITY_KINDS)},
-                               'text': {'type': 'string'}, 'current_document': {'type': 'boolean'}},
+    # Separate branches make the direction and identity selector constraints part
+    # of Ollama's decoding grammar, rather than relying on prompt instructions.
+    def endpoint(kinds, current=False):
+        return {'type': 'object', 'additionalProperties': False,
+                'properties': {'kind': {'type': 'string', 'enum': kinds},
+                               'text': {'type': 'string', **({'enum': ['']} if current else {'minLength': 1})},
+                               'current_document': {'type': 'boolean', 'enum': [current]}},
                 'required': ['kind', 'text', 'current_document']}
-    properties = {'type': {'type': 'string', 'enum': list(RELATION_TYPES)},
-                  'source': endpoint, 'target': endpoint,
-                  **{key: {'type': 'string'} for key in ('evidence', 'role', 'scope', 'conditions', 'valid_from', 'valid_to')}}
+    branches = []
+    for name, definition in SCHEMA['relations'].items():
+        properties = {'type': {'type': 'string', 'enum': [name]},
+                      'source': endpoint(definition['source'], current=definition['source'] == ['Document']),
+                      'target': endpoint(definition['target']),
+                      **{key: {'type': 'string'} for key in ('evidence', 'role', 'scope', 'conditions', 'valid_from', 'valid_to')}}
+        properties['role'] = {'type': 'string', 'enum': ['customer', 'supplier'] if name == 'HAS_PARTY' else ['']}
+        branches.append({'type': 'object', 'additionalProperties': False,
+                         'properties': properties, 'required': list(properties)})
     return {'type': 'object', 'additionalProperties': False, 'required': ['relations'],
-            'properties': {'relations': {'type': 'array', 'items': {'type': 'object',
-                'additionalProperties': False, 'properties': properties, 'required': list(properties)}}}}
+            'properties': {'relations': {'type': 'array', 'items': {'anyOf': branches}}}}
+
+
+def response_schema_sha256():
+    return digest(response_schema())
 
 
 def valid_item(item):
     if not isinstance(item, dict) or item.get('type') not in RELATION_TYPES:
+        return False
+    if set(item) != {'type', 'source', 'target', 'evidence', 'role', 'scope', 'conditions', 'valid_from', 'valid_to'}:
         return False
     for key in ('evidence', 'role', 'scope', 'conditions', 'valid_from', 'valid_to'):
         if not isinstance(item.get(key), str):
             return False
     for side in ('source', 'target'):
         value = item.get(side)
-        if (not isinstance(value, dict) or value.get('kind') not in ENTITY_KINDS
+        kinds = SCHEMA['relations'][item['type']][side]
+        current = side == 'source' and kinds == ['Document']
+        if (not isinstance(value, dict) or value.get('kind') not in kinds
                 or not isinstance(value.get('text'), str) or type(value.get('current_document')) is not bool):
             return False
-    return True
+        if set(value) != {'kind', 'text', 'current_document'}:
+            return False
+        if value['current_document'] != current or (value['text'] != '' if current else not value['text'].strip()):
+            return False
+    return item['role'] in (('customer', 'supplier') if item['type'] == 'HAS_PARTY' else ('',))
 
 
 def valid_span(text, span):
