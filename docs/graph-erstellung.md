@@ -24,6 +24,10 @@ Die Extraktion verarbeitet den angegebenen Korpus; mit `--doc-id` auf einzelne D
 
 Der separate SLM-Schritt extrahiert die [acht Beziehungstypen](ingestion.md#beziehungstypen-und-pflichtangaben). Die Attributextraktion allein erzeugt keine Graphkanten.
 
+Das Ausgabeformat `relation-output-v2` legt Quell- und Zieltypen je Beziehung fest. Dokumentquellen bezeichnen immer das aktuelle Dokument; Vertragsquellen und Ziele benötigen einen kopierten Namen oder eine Kennung. Widersprüchliche Endpunkte machen das betreffende Fenster unvollständig und blockieren den Import. Das Manifest hält Version und Hash dieses Ausgabeformats fest. Ältere Läufe bleiben lesbar und unterliegen weiterhin den unveränderten Beleg- und Auflösungsregeln.
+
+Bei Vertragsparteien und Produkten kann ein kurzer Modellbeleg um eine explizite Vertragskopfzeile aus demselben Eingabefenster ergänzt werden. Dabei entsteht ein zusammenhängender Originaltextbeleg; das Modellzitat und die verwendete Kopfzeile bleiben nachvollziehbar. Beliebige Erwähnungen im Fliesstext genügen nicht. Mehrere Vertragskennungen im Beleg bleiben prüfpflichtig.
+
 - `documents.relation_candidates`: alle Relationskandidaten mit Prüfung, Modellherkunft, Belegspanne und Chunkreferenzen.
 - AGE: durch die Regeln bestätigte Kanten mit stabilen IDs, Rolle, Geltungsbereich, Bedingungen und gegebenenfalls Zeitangaben. Rohdaten und Belege bleiben im Kanten-Payload erhalten.
 

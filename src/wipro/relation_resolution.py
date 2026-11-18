@@ -9,8 +9,8 @@ import unicodedata
 
 from .config import digest, text_hash
 from .extraction_import import _safe_json
-from .relation_schema import (ENTITY_KINDS, RELATION_TYPES, RULE_VERSION, candidate_id,
-                              check_relation, schema_sha256, valid_span)
+from .relation_schema import (ENTITY_KINDS, RELATION_TYPES, RULE_VERSION, RESPONSE_VERSION, candidate_id,
+                              check_relation, response_schema_sha256, schema_sha256, valid_span)
 from .slm_extraction import word_windows
 
 
@@ -35,6 +35,10 @@ class RelationRun:
             raise ValueError('Relation file and manifest do not match.')
         if manifest.get('complete') is not True:
             raise ValueError('Incomplete relation run cannot synchronize or remove graph data.')
+        if ('response_schema_version' in manifest or 'response_schema_sha256' in manifest):
+            if (manifest.get('response_schema_version') != RESPONSE_VERSION
+                    or manifest.get('response_schema_sha256') != response_schema_sha256()):
+                raise ValueError('Relation response schema differs; use the frozen run code or extract a new run.')
         if manifest.get('word_window') != 384 or manifest.get('word_overlap') != 64:
             raise ValueError('Unsupported relation window configuration.')
         if (manifest.get('relation_schema_sha256') != schema_sha256()

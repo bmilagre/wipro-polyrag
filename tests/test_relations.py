@@ -14,7 +14,8 @@ from wipro.embedding import Embedding
 from wipro.graph_store import GraphStore, MANAGER
 from wipro.relation_extraction import SlmRelationExtractor, bind_relation, extract_to_file
 from wipro.relation_resolution import RelationRun, Resolver
-from wipro.relation_schema import RELATION_TYPES, RULE_VERSION, check_relation, schema_sha256
+from wipro.relation_schema import (RELATION_TYPES, RULE_VERSION, RESPONSE_VERSION, check_relation,
+                                  response_schema, response_schema_sha256, schema_sha256, valid_item)
 from wipro.store import Store
 
 
@@ -90,6 +91,182 @@ def test_all_eight_types_have_explicit_source_evidence_and_allowed_directions():
         assert check_relation(TEXT, candidate) == [], (candidate['type'], candidate['validation'])
 
 
+def test_contract_party_quote_retains_the_explicit_header_and_original_model_anchor():
+    text = 'AGREEMENT\nContract no.: C-17\nVersion 1.0\nSupplier: Acme Ltd'
+    raw = item('HAS_PARTY')
+    raw.update(role='supplier', evidence='Supplier: Acme Ltd')
+    candidate = bind_relation(text, 0, text, raw)
+    assert check_relation(text, candidate) == []
+    assert candidate['model_evidence']['text'] == raw['evidence']
+    assert candidate['evidence']['text'] == text[text.index('Contract no.'):]
+    assert candidate['source']['evidence']['text'] == 'C-17'
+    assert candidate['target']['evidence']['start'] == text.index('Acme Ltd')
+    assert candidate['evidence_binding']['reason'] == 'explicit_contract_header'
+    assert 'model_evidence' not in raw
+
+
+@pytest.mark.parametrize('prefix', ['See Contract C-17 for details.', 'Other contract C-17',
+                                  'Previously mentioned C-17', 'We discussed Agreement C-17'])
+def test_unrelated_prose_cannot_become_contract_context(prefix):
+    text = prefix + '\nSupplier: Acme Ltd'
+    raw = item('HAS_PARTY'); raw.update(role='supplier', evidence='Supplier: Acme Ltd')
+    candidate = bind_relation(text, 0, text, raw)
+    assert 'evidence_binding' not in candidate
+    assert check_relation(text, candidate)
+
+
+def test_contract_context_never_comes_from_outside_the_input_window():
+    text = 'Contract C-17\n' + 'other text ' * 500 + '\nSupplier: Acme Ltd'
+    start = text.index('Supplier:')
+    raw = item('HAS_PARTY'); raw.update(role='supplier', evidence='Supplier: Acme Ltd')
+    candidate = bind_relation(text, start, text[start:], raw)
+    assert 'evidence_binding' not in candidate
+    assert candidate['source']['evidence'] is None
+    assert check_relation(text, candidate)
+
+
+def test_expanding_contract_context_does_not_move_the_party_mention_to_an_unrelated_contact():
+    text = 'Contract no.: C-17\nContact: Acme Ltd\nSupplier: Acme Ltd'
+    raw = item('HAS_PARTY'); raw.update(role='supplier', evidence='Supplier: Acme Ltd')
+    candidate = bind_relation(text, 0, text, raw)
+    assert candidate['target']['evidence']['start'] == text.rindex('Acme Ltd')
+    assert check_relation(text, candidate) == []
+
+
+def test_ambiguous_contract_headers_still_require_disambiguation():
+    text = 'Contract C-17\nContract C-18\nCustomer: Acme Ltd'
+    raw = item('HAS_PARTY'); raw['evidence'] = 'Customer: Acme Ltd'
+    candidate = bind_relation(text, 0, text, raw)
+    resolver = Resolver([{'doc_id': 'd', 'title': None}], 'corpus')
+    document = {'doc_id': 'd', 'original_text': text, 'original_text_sha256': text_hash(text)}
+    payload, edges = resolver.resolve(relation_row([raw], 'd', text), document,
+        [{'chunk_id': 'c', 'char_start': 0, 'char_end': len(text)}], {'run_id': 'test'})
+    assert not edges
+    assert any('Several contracts' in issue for issue in payload['candidates'][0]['validation']['issues'])
+
+
+@pytest.mark.parametrize('after_text,role', [
+    # Parenthetical with qualifiers
+    (' (the "Customer")', 'customer'),
+    (" (hereinafter \"Supplier\")", 'supplier'),
+    (" (hereinafter the \"Customer\")", 'customer'),
+    (" (der \"Kunde\")", 'customer'),
+    # referred to [herein] as [the] ["]role["]
+    (' hereinafter referred to as the Customer', 'customer'),
+    (' referred to as the Supplier', 'supplier'),
+    (' referred to herein as "Customer"', 'customer'),
+    (' referred to herein as the "Supplier"', 'supplier'),
+])
+def test_has_party_explicit_role_cues_are_confirmed(after_text, role):
+    """Parenthetical and referred-to-as phrasings must be accepted as explicit role evidence."""
+    name = 'Acme Ltd'
+    evidence = f'Contract no.: C-17\n{name}{after_text}'
+    text = evidence
+    raw = item('HAS_PARTY')
+    raw.update(role=role, evidence=evidence)
+    raw['target']['text'] = name
+    candidate = bind_relation(text, 0, text, raw)
+    assert check_relation(text, candidate) == [], (after_text, role, candidate.get('validation'))
+
+
+@pytest.mark.parametrize('after_text,role', [
+    # Role word appears in unanchored prose — must still fail
+    (' and the customer services team', 'customer'),
+    (' acting as customer representative', 'customer'),
+])
+def test_has_party_unanchored_role_words_are_still_rejected(after_text, role):
+    """Role word in unrelated prose must not satisfy the role-cue check."""
+    name = 'Acme Ltd'
+    evidence = f'Contract no.: C-17\n{name}{after_text}'
+    text = evidence
+    raw = item('HAS_PARTY')
+    raw.update(role=role, evidence=evidence)
+    raw['target']['text'] = name
+    candidate = bind_relation(text, 0, text, raw)
+    assert check_relation(text, candidate), (after_text, role)
+
+
+
+def cue_candidate(relation, evidence, target, scope='', kind=None, source=None, text=None):
+    raw = item(relation)
+    raw.update(evidence=evidence, scope=scope)
+    raw['target']['text'] = target
+    if kind:
+        raw['target']['kind'] = kind
+    if source:
+        raw['source']['text'] = source
+    text = evidence if text is None else text
+    return text, bind_relation(text, 0, text, raw)
+
+
+@pytest.mark.parametrize('relation,evidence,target,scope,kind,source', [
+    ('SUPERSEDES', '1.2 This Amendment No. 1 supersedes Schedule 1 (Racks and Power).',
+     'Schedule 1 (Racks and Power)', 'Schedule 1 (Racks and Power)', None, None),
+    ('SUPERSEDES', '1.2 This Renewal Order supersedes Schedule 1 (Pricing).', 'Schedule 1 (Pricing)', 'Schedule 1 (Pricing)', None, None),
+    ('SUPERSEDES', "2.2 For Redwood's Nordic inference capacity, this agreement succeeds the Reservation Agreement KLD-RSV-2025-03.",
+     'Reservation Agreement KLD-RSV-2025-03', "For Redwood's Nordic inference capacity", None, None),
+    ('AMENDS', '3.1 This Amendment No. 2 modifies the pricing terms of D-old.', 'D-old', 'pricing terms', None, None),
+    ('APPLIES_TO', '1.2 This Order Form applies to the EU-West Dedicated pool only.',
+     'EU-West Dedicated pool', 'EU-West Dedicated pool only', None, None),
+    ('APPLIES_TO', 'This agreement applies only to Pool ZRH-01 for capacity terms.', 'ZRH-01', 'capacity terms', None, None),
+    ('REFERENCES', '4.1 This Agreement refers to D-old.', 'D-old', '', None, None),
+    ('REFERENCES', 'As defined in D-old.', 'D-old', '', None, None),
+    ('DESCRIBES', 'This agreement concerns Hosted API.', 'Hosted API', '', 'Product', None),
+    ('HAS_PRODUCT', 'Contract C-17 delivers Hosted API.', 'Hosted API', '', None, 'C-17'),
+    ('HAS_PRODUCT', 'Hosted API is provided under Contract C-17.', 'Hosted API', '', None, 'C-17'),
+])
+def test_explicit_relationship_phrasings_are_confirmed(relation, evidence, target, scope, kind, source):
+    text, candidate = cue_candidate(relation, evidence, target, scope, kind, source)
+    assert check_relation(text, candidate) == [], (evidence, candidate.get('validation'))
+
+
+def test_amendment_heading_establishes_source_and_cue_but_still_needs_scope():
+    evidence = 'AMENDMENT No. 1\nto the Master Services Agreement D-old'
+    text, candidate = cue_candidate('AMENDS', evidence, 'D-old', 'Section 4', text=evidence + '\nSection 4 is replaced.')
+    assert check_relation(text, candidate) == ['scope must be copied from the evidence']
+    text, candidate = cue_candidate('AMENDS', evidence, 'D-old')
+    assert check_relation(text, candidate) == ['Affected scope is not explicit']
+
+
+@pytest.mark.parametrize('relation,evidence,target,scope,kind,source,issue', [
+    # Version sequence or mention without an explicit change verb.
+    ('SUPERSEDES', '1.2 This Order Form follows Schedule 1 (Pricing).', 'Schedule 1 (Pricing)', 'Schedule 1 (Pricing)', None, None,
+     'Missing explicit relationship cue'),
+    # A leading phrase that is not the copied scope does not make the document the subject.
+    ('SUPERSEDES', 'Under the capacity terms, Supplier replaces D-old.', 'D-old', 'capacity terms', None, None, 'Implicit source'),
+    # Whole-target scope is only accepted for a named provision ending the clause.
+    ('SUPERSEDES', 'This agreement supersedes D-old.', 'D-old', 'D-old', None, None, 'Target identifier alone'),
+    ('SUPERSEDES', 'This agreement supersedes Schedule 1 with respect to pricing.', 'Schedule 1', 'Schedule 1', None, None,
+     'Target identifier alone'),
+    ('AMENDS', 'This Amendment amends Schedule 1.', 'Schedule 1', 'Schedule 1', None, None, 'Target identifier alone'),
+    # A heading must open the document and name only an agreement.
+    ('AMENDS', 'AMENDMENT No. 1\nto the price list referenced in D-old', 'D-old', '', None, None, 'Missing explicit relationship cue'),
+    # "only" as the whole scope or as a real condition.
+    ('APPLIES_TO', '1.2 This Order Form applies to the EU-West Dedicated pool only.', 'EU-West Dedicated pool', 'only', None, None,
+     'Affected scope is not explicit'),
+    ('APPLIES_TO', 'This Order Form applies to Pool ZRH-01 for capacity terms only if approved.', 'ZRH-01', 'capacity terms', None, None,
+     'Conditional statement'),
+    ('APPLIES_TO', 'Please treat this email as formal notice under Pool ZRH-01 for capacity terms.', 'ZRH-01', 'capacity terms', None, None,
+     'Missing explicit relationship cue'),
+    ('REFERENCES', 'The supplier refers to D-old.', 'D-old', '', None, None, 'Reference source'),
+    ('DESCRIBES', 'Our partner concerns Hosted API.', 'Hosted API', '', 'Product', None, 'Mention alone'),
+    ('HAS_PRODUCT', 'Hosted API is mentioned under Contract C-17.', 'Hosted API', '', None, 'C-17', 'Co-occurrence'),
+    ('HAS_PRODUCT', 'Hosted API is not provided under Contract C-17.', 'Hosted API', '', None, 'C-17', 'Negated'),
+])
+def test_relationship_phrasings_without_explicit_support_stay_unconfirmed(relation, evidence, target, scope, kind, source, issue):
+    text, candidate = cue_candidate(relation, evidence, target, scope, kind, source)
+    issues = check_relation(text, candidate)
+    assert any(issue in value for value in issues), (evidence, issues)
+
+
+def test_amendment_heading_must_open_the_document():
+    evidence = 'AMENDMENT No. 1\nto the Master Services Agreement D-old'
+    text = 'Cover letter\n' + evidence
+    raw = item('AMENDS'); raw.update(evidence=evidence, scope='')
+    candidate = bind_relation(text, 0, text, raw)
+    assert 'Implicit source is not explicitly the current document' in check_relation(text, candidate)
+
+
 @pytest.mark.parametrize('mutation', ['co-occurrence', 'negation', 'role', 'direction', 'scope', 'invented-evidence'])
 def test_unsupported_claims_are_not_confirmable(mutation):
     raw = item('HAS_PRODUCT')
@@ -115,8 +292,52 @@ def test_slm_uses_a_separate_relation_schema_and_deduplicates_candidates():
     client, calls = mock_client({'relations': [raw, raw]})
     row, _ = SlmRelationExtractor(client, 'test-model').extract(Document('D-new', TEXT))
     assert row['complete'] and len(row['candidates']) == 1
-    assert calls[0]['format']['properties']['relations']['items']['properties']['type']['enum'] == list(RELATION_TYPES)
+    branches = calls[0]['format']['properties']['relations']['items']['anyOf']
+    assert [branch['properties']['type']['enum'][0] for branch in branches] == list(RELATION_TYPES)
     assert calls[0]['think'] is False
+
+
+def test_decoding_schema_enforces_directions_and_current_document_identity():
+    for branch in response_schema()['properties']['relations']['items']['anyOf']:
+        fields = branch['properties']
+        relation = fields['type']['enum'][0]
+        assert valid_item(item(relation))
+        for side in ('source', 'target'):
+            endpoint_schema = fields[side]['properties']
+            value = item(relation)[side]
+            assert value['kind'] in endpoint_schema['kind']['enum']
+            assert endpoint_schema['current_document']['enum'] == [value['current_document']]
+            if value['current_document']:
+                assert endpoint_schema['kind']['enum'] == ['Document']
+                assert endpoint_schema['text']['enum'] == ['']
+            else:
+                assert endpoint_schema['text']['minLength'] == 1
+        assert fields['role']['enum'] == (['customer', 'supplier'] if relation == 'HAS_PARTY' else [''])
+
+
+@pytest.mark.parametrize('change', ['named-current-document', 'current-contract', 'wrong-source-kind',
+                                  'wrong-target-kind', 'current-target', 'empty-target', 'unknown-field'])
+def test_inconsistent_model_endpoints_block_a_complete_run(tmp_path, change):
+    raw = item('MENTIONS')
+    if change == 'named-current-document':
+        raw['source']['text'] = 'D-new'
+    elif change == 'current-contract':
+        raw = item('HAS_PARTY'); raw['source']['current_document'] = True
+    elif change == 'wrong-source-kind':
+        raw['source']['kind'] = 'Contract'
+    elif change == 'wrong-target-kind':
+        raw['target']['kind'] = 'Document'
+    elif change == 'current-target':
+        raw['target']['current_document'] = True
+    elif change == 'empty-target':
+        raw['target']['text'] = ''
+    else:
+        raw['target']['appears_in_document'] = True
+    assert not valid_item(raw)
+    client, _ = mock_client({'relations': [raw]})
+    row, _ = SlmRelationExtractor(client, 'test-model').extract(Document('D-new', TEXT))
+    assert not row['complete'] and row['windows_completed'] == 0
+    assert row['candidates'] == []
 
 
 @pytest.mark.parametrize('content,reason', [('not JSON', 'stop'), ({'relations': []}, 'length'), ({}, 'stop')])
@@ -138,6 +359,14 @@ def test_complete_empty_run_is_distinct_from_a_failed_run(tmp_path):
     output = tmp_path / 'run/relations.jsonl'
     assert extract_to_file(corpus, output, model='test-model', client=client)['complete']
     assert RelationRun.load(output).rows['D-new']['candidates'] == []
+    manifest_path = output.with_suffix('.manifest.json')
+    manifest = json.loads(manifest_path.read_text())
+    assert manifest['response_schema_version'] == RESPONSE_VERSION
+    assert manifest['response_schema_sha256'] == response_schema_sha256()
+    manifest['response_schema_sha256'] = 'different-decoding-contract'
+    manifest_path.write_text(json.dumps(manifest))
+    with pytest.raises(ValueError, match='response schema differs'):
+        RelationRun.load(output)
 
 
 def test_exact_document_resolution_rejects_ambiguous_aliases_and_scopes_short_names():
