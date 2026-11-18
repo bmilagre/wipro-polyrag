@@ -455,3 +455,13 @@ def test_runner_splits_work_across_devices_and_merges(tmp_path, fake_ollama_serv
         assert sum(d['documents'] for d in data['devices'].values()) == 12
     assert report['jobs']['attributes']['by_value'] == {'document_type': 12, 'supplier_name': 12}
     assert '| laptop |' in (run / 'report.md').read_text(encoding='utf-8')
+
+
+def test_code_hash_ignores_windows_line_endings(tmp_path):
+    from wipro.sharding import code_sha256
+    unix, windows = tmp_path / 'unix.py', tmp_path / 'windows.py'
+    unix.write_bytes(b'x = 1\nprint(x)\n')
+    windows.write_bytes(b'x = 1\r\nprint(x)\r\n')
+    assert code_sha256(unix) == code_sha256(windows)
+    windows.write_bytes(b'x = 2\r\nprint(x)\r\n')
+    assert code_sha256(unix) != code_sha256(windows)

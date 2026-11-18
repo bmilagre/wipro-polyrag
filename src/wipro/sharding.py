@@ -220,6 +220,11 @@ def file_sha256(path: Path) -> str:
     return h.hexdigest()
 
 
+def code_sha256(path: Path) -> str:
+    """Hash of a source file independent of line endings (Windows checkouts use CRLF, Linux LF)."""
+    return sha256(Path(path).read_bytes().replace(b'\r\n', b'\n')).hexdigest()
+
+
 def run_parallel(items, work, workers: int):
     """Yield (item, work(item)) in completion order with at most `workers` calls in flight.
 

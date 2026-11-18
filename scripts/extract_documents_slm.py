@@ -39,7 +39,7 @@ from wipro.extraction_schema import (DEFAULT_LABELS_PACK, LABELS_PACKS, SLM_V3_L
                                      labels_pack_sha256, load_labels_pack)
 from wipro.extraction_validation import RULE_VERSION
 from wipro.llm_backend import make_client
-from wipro.sharding import (DeviceLock, append_segment, check_run_config, file_sha256, host_name,
+from wipro.sharding import (DeviceLock, append_segment, check_run_config, code_sha256, file_sha256, host_name,
                             in_shard, now_iso, parse_shard, prepare_resume, read_jsonl_tolerant,
                             run_parallel, session_status, shard_label, summarize_segments)
 from wipro.slm_extraction import SYSTEM_PROMPT, OllamaSlmExtractor
@@ -201,7 +201,7 @@ def main():
         'requested_fields': fields,
         'system_prompt_sha256': sha256(SYSTEM_PROMPT.encode()).hexdigest(),
         'document_type_labels': extractor.label_vocab, 'validation_rules': RULE_VERSION,
-        'processor_sha256': {n: sha256((root / n).read_bytes()).hexdigest()
+        'processor_sha256': {n: code_sha256(root / n)
                              for n in ('extraction.py', 'extraction_validation.py', 'slm_extraction.py')},
         'split': args.split, 'all_documents': args.all_documents,
         'corpus_sha256': file_sha256(args.corpus), 'shard': shard_label(shard),

@@ -12,7 +12,7 @@ from .corpus import read_jsonl
 from .llm_backend import make_client
 from .relation_schema import (RELATION_TYPES, RULE_VERSION, RESPONSE_VERSION, SCHEMA, candidate_id,
                               check_relation, response_schema, response_schema_sha256, schema_sha256, valid_item)
-from .sharding import (DeviceLock, append_segment, check_run_config, file_sha256, host_name, in_shard,
+from .sharding import (DeviceLock, append_segment, check_run_config, code_sha256, file_sha256, host_name, in_shard,
                        now_iso, prepare_resume, read_jsonl_tolerant, run_parallel, session_status,
                        shard_label, summarize_segments)
 from .slm_extraction import locate, word_windows
@@ -187,7 +187,7 @@ def _run_config(model, digest_value, extractor, think, shard, corpus_sha256, sel
             'rule_version': RULE_VERSION, 'response_schema_version': RESPONSE_VERSION,
             'response_schema_sha256': response_schema_sha256(), 'evidence_binding_version': EVIDENCE_BINDING_VERSION,
             # Code hash: rule changes without a RULE_VERSION bump must not mix within one shard.
-            'processor_sha256': {name: file_sha256(Path(__file__).with_name(name))
+            'processor_sha256': {name: code_sha256(Path(__file__).with_name(name))
                                  for name in ('relation_extraction.py', 'relation_schema.py', 'slm_extraction.py')},
             'shard': shard_label(shard), 'corpus_sha256': corpus_sha256,
             'selection_sha256': selection_sha256}
