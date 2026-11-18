@@ -74,6 +74,21 @@ def test_invalid_json_window_is_counted_and_skipped():
     assert row['candidates'] == [] and extractor.stats['invalid_json'] == 1
 
 
+def test_email_classification_requests_short_evidence_and_preserves_source_span():
+    header = 'Subject: RFP encryption clarifications'
+    text = 'From: Tom Hsu\n' + header + '\n\n' + 'Please clarify the encryption options. ' * 40
+    client, calls = fake_client([{'document_type': [{'label': 'email_thread', 'text': header}]}])
+    extractor = OllamaSlmExtractor('http://ollama', 'm', label_vocab=['email_thread'],
+                                   num_predict=1024, client=client)
+    result = extractor.extract_entities_long(text, {'document_type': 'Document type'})
+    evidence = result['entities']['document_type'][0]
+    assert evidence['text'] == header
+    assert text[evidence['start']:evidence['end']] == header
+    assert calls[0]['options']['num_predict'] == 1024
+    assert 'shortest contiguous phrase or header fragment' in calls[0]['messages'][0]['content']
+    assert 'not the whole document' in calls[0]['messages'][1]['content']
+
+
 def test_label_is_scored_for_document_type():
     client, _ = fake_client([{'document_type': [{'label': 'amendment', 'text': 'AMENDMENT No. 1'}]}])
     extractor = OllamaSlmExtractor('http://ollama', 'm', label_vocab=['amendment'], client=client)

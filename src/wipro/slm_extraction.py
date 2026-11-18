@@ -28,7 +28,12 @@ SYSTEM_PROMPT = (
     'You extract attributes from one excerpt of a business document. '
     'For every field, list each value that the excerpt explicitly states. '
     'Copy every value character for character from the excerpt; do not normalize, translate, '
-    'complete or infer values. Return an empty list for a field the excerpt does not state. '
+    'complete or infer values. Use a separate item for each distinct value. '
+    'For names, identifiers, references and dates, copy only the value itself. '
+    'For document_type, copy the shortest contiguous phrase or header fragment that shows the '
+    'type; one short phrase is enough. Never copy an entire email, thread, paragraph or excerpt '
+    'as classification evidence. Do not concatenate separate passages into one text value. '
+    'Return an empty list for a field the excerpt does not state. '
     'Use only the excerpt, not general knowledge.'
 )
 
@@ -76,7 +81,8 @@ def user_prompt(excerpt: str, labels: dict[str, str], label_vocab: list[str]) ->
     lines += [f'- {name}: {description}' for name, description in labels.items()]
     if 'document_type' in labels:
         lines.append('For document_type, choose the label from this list that describes the whole '
-                     'document and copy the excerpt text that shows it: ' + ', '.join(label_vocab))
+                     'document and copy only a short verbatim phrase or header fragment that '
+                     'supports that label, not the whole document: ' + ', '.join(label_vocab))
     lines += ['', 'Excerpt:', '"""', excerpt, '"""']
     return '\n'.join(lines)
 
