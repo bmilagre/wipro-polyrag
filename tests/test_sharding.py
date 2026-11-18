@@ -465,3 +465,61 @@ def test_code_hash_ignores_windows_line_endings(tmp_path):
     assert code_sha256(unix) == code_sha256(windows)
     windows.write_bytes(b'x = 2\r\nprint(x)\r\n')
     assert code_sha256(unix) != code_sha256(windows)
+
+
+def test_runner_resumes_automatically_after_a_failed_request(tmp_path):
+    import os
+    import subprocess
+    from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+    calls = {'chat': 0}
+
+    class Handler(BaseHTTPRequestHandler):
+        def log_message(self, *args):
+            pass
+
+        def _send(self, payload, status=200):
+            body = json.dumps(payload).encode()
+            self.send_response(status)
+            self.send_header('Content-Type', 'application/json')
+            self.send_header('Content-Length', str(len(body)))
+            self.end_headers()
+            self.wfile.write(body)
+
+        def do_GET(self):
+            if self.path == '/api/tags':
+                self._send({'models': [{'name': 'test-model', 'digest': 'test-revision'}]})
+            else:
+                self._send({'version': 'test-runtime'})
+
+        def do_POST(self):
+            self.rfile.read(int(self.headers['Content-Length']))
+            calls['chat'] += 1
+            if calls['chat'] == 3:            # one failing model request in the middle of the shard
+                self._send({'error': 'model runner crashed'}, status=500)
+                return
+            self._send({'message': {'content': attribute_answer(None)}, 'done_reason': 'stop', 'done': True})
+
+    server = ThreadingHTTPServer(('127.0.0.1', 0), Handler)
+    threading.Thread(target=server.serve_forever, daemon=True).start()
+    url = f'http://127.0.0.1:{server.server_address[1]}'
+    runner = Path(__file__).parents[1] / 'scripts' / 'run_shards.py'
+    corpus = write_corpus(tmp_path / 'corpus.jsonl', DOC_IDS[:6])
+    labels = labels_file(tmp_path)
+    run = tmp_path / 'run'
+    env = {**os.environ, 'WIPRO_HOST': 'laptop'}
+    try:
+        init = subprocess.run([sys.executable, str(runner), 'init', str(run), '--corpus', str(corpus), '--labels',
+                               str(labels), '--shards', '1', '--model', 'test-model', '--jobs', 'attributes'],
+                              capture_output=True, text=True, env=env, timeout=120)
+        assert init.returncode == 0, init.stderr
+        result = subprocess.run([sys.executable, str(runner), 'run', str(run), '--shards', '1', '--ollama-url', url,
+                                 '--retries', '2', '--retry-wait', '0', '--timeout', '30'],
+                                capture_output=True, text=True, env=env, timeout=300)
+        assert result.returncode == 0, result.stdout + result.stderr
+        assert 'attempt 1 ended' in result.stdout
+        output = run / 'attributes' / 'shard-01-of-01' / 'candidates.jsonl'
+        assert sorted(ExtractionRun.load(output).rows) == DOC_IDS[:6]
+        statuses = [s['status'] for s in segments(output)]
+        assert statuses[0].startswith('error') and statuses[-1] == 'finished'
+    finally:
+        server.shutdown()

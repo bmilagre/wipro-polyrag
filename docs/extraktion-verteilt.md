@@ -61,7 +61,7 @@ uv run python scripts/run_shards.py run runs/full-e24-v2 --device laptop-3060
 - Zuerst kommen alle Attribut-Teile des Geräts (Priorität 1), danach die Relations-Teile. Fertige Teile werden übersprungen.
 - **Unterbrechen:** Ctrl+C. Der Runner wartet, bis die laufende Anfrage abgeschlossen ist, und hält die Sitzung fest. **Fortsetzen:** genau derselbe Befehl.
 - Liegt der Korpus auf einem Gerät an einem anderen Ort: `--corpus <pfad>`. Der Hash wird trotzdem geprüft.
-- Fällt Ollama aus oder bricht eine Anfrage ab, stoppt der Runner mit einem Hinweis. Ursache beheben, dann derselbe Befehl.
+- Hängt eine Anfrage länger als `--timeout` (Standard 900 s) oder bricht sie ab, setzt der Runner den Teil nach `--retry-wait` (30 s) automatisch fort, bis zu `--retries` (3) Mal. Auf dem Projektserver hingen zweimal einzelne CPU-Anfragen über eine Stunde. Ist Ollama gar nicht erreichbar, stoppt der Runner nach den Neuversuchen mit einem Hinweis. Dann Ollama starten (`curl http://localhost:11434/api/version` prüfen) und denselben Befehl ausführen.
 - Bei Relationen werden unvollständige Dokumente (z.B. abgeschnittene Antwort) beim nächsten Start automatisch neu versucht.
 - Parallele Anfragen (`--workers K`, Ollama mit `OLLAMA_NUM_PARALLEL` ≥ K) bringen nur auf GPUs mit genug freiem VRAM etwas. Auf der RTX 3060 Laptop (6 GB) waren sie langsamer, dort `--workers 1` verwenden. Auf der 5060 Ti vorher 1, 2 und 4 kurz vergleichen.
 - Gerätename: Standard ist der Rechnername. Mit der Umgebungsvariable `WIPRO_HOST` lässt er sich setzen, z.B. `$env:WIPRO_HOST = "laptop-3060"`.

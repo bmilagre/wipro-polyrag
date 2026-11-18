@@ -23,6 +23,7 @@ import json
 from pathlib import Path
 import subprocess
 import sys
+import time
 
 REPO = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(REPO / 'src'))
@@ -145,7 +146,7 @@ def cmd_init(args):
 def job_command(job, plan, corpus: Path, labels: Path, output: Path, index: int, args) -> list[str]:
     shard = f'{index}/{plan["shards"]}'
     common = ['--model', plan['model'], '--no-think', '--shard', shard, '--workers', str(args.workers),
-              '--output', str(output), '--ollama-url', args.ollama_url]
+              '--output', str(output), '--ollama-url', args.ollama_url, '--timeout', str(args.timeout)]
     if args.takeover:
         common.append('--takeover')
     if job == 'attributes':
@@ -181,20 +182,27 @@ def cmd_run(args):
             folder.mkdir(parents=True, exist_ok=True)
             print(f"== {label}: {state['done']}/{expected} done, starting", flush=True)
             command = job_command(job, plan, corpus, labels, folder / OUTPUT_NAME[job], index, args)
-            child = subprocess.Popen(command, cwd=REPO)
-            try:
-                code = child.wait()
-            except KeyboardInterrupt:
-                # Ctrl+C reaches the child too: let it record its session and exit cleanly.
+            for attempt in range(1, args.retries + 2):
+                child = subprocess.Popen(command, cwd=REPO)
                 try:
-                    code = child.wait(timeout=120)
-                except (KeyboardInterrupt, subprocess.TimeoutExpired):
-                    child.kill()
-                code = 130
-            if code in INTERRUPTED:
-                print('\nInterrupted. Run the same command again to continue.', file=sys.stderr)
-                sys.exit(130)
-            state = shard_state(run, job, index, count, expected)
+                    code = child.wait()
+                except KeyboardInterrupt:
+                    # Ctrl+C reaches the child too: let it record its session and exit cleanly.
+                    try:
+                        code = child.wait(timeout=120)
+                    except (KeyboardInterrupt, subprocess.TimeoutExpired):
+                        child.kill()
+                    code = 130
+                if code in INTERRUPTED:
+                    print('\nInterrupted. Run the same command again to continue.', file=sys.stderr)
+                    sys.exit(130)
+                state = shard_state(run, job, index, count, expected)
+                if state['finished'] or attempt > args.retries:
+                    break
+                # A hung or refused model request (timeout, Ollama restart): resume after a pause.
+                print(f'== {label}: attempt {attempt} ended with exit code {code}, '
+                      f"{state['done']}/{expected} done; retrying in {args.retry_wait}s", flush=True)
+                time.sleep(args.retry_wait)
             if not state['finished']:
                 hint = (f" ({state.get('incomplete')} incomplete documents; run again to retry them)"
                         if job == 'relations' else '')
@@ -267,6 +275,11 @@ def main():
     run.add_argument('--corpus', help='corpus path on this device (default: path in plan.json)')
     run.add_argument('--ollama-url', default='http://localhost:11434')
     run.add_argument('--takeover', action='store_true', help='continue shard folders locked by another device')
+    run.add_argument('--timeout', type=float, default=900,
+                     help='seconds per model request before it counts as hung (default: 900)')
+    run.add_argument('--retries', type=int, default=3,
+                     help='automatic resumes per shard after a failed attempt, e.g. a hung request (default: 3)')
+    run.add_argument('--retry-wait', type=int, default=30, help='seconds to wait before a retry (default: 30)')
     status = sub.add_parser('status', help='progress of the shard folders on this device')
     status.add_argument('run')
     merge = sub.add_parser('merge', help='join all finished shards of one job')
