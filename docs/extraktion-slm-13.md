@@ -40,3 +40,5 @@ Das Feldprofil wird aus der Ausgabe erkannt; alternativ explizit `--labels-pack 
 Die bisherigen `tf1-*`-Profile und die GLiNER-Strategien behalten ihre neun Felder. Die Standardauswahl bleibt `tf1-v2`; das 13-Felder-Profil wird explizit gewählt. Die bisherigen TF1-Bootstrap- und Schwellen-Sweeps bleiben auf die neun Kernfelder beschränkt. Ein Vergleich über 13 Felder ist kein direkter Ersatz für die bisherigen TF1-Ergebnisse.
 
 Für alle neuen Werte gilt die bestehende Belegprüfung. Fachlich ungeklärte Werte bleiben Kandidaten. Für AGE-Kanten ist der separate Schritt [Graphen erstellen](graph-erstellung.md) erforderlich.
+
+Für grosse Korpora: [Extraktion auf mehreren Rechnern](extraktion-verteilt.md) mit `--shard`, `--workers` und `scripts/merge_shards.py`.

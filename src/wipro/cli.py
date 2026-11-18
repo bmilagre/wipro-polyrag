@@ -96,6 +96,13 @@ def main():
     thinking.add_argument('--think', dest='think', action='store_true', help='Enable model thinking; may require a larger answer budget')
     relations.set_defaults(think=False)
     relations.add_argument('--timeout', type=float, default=3600)
+    relations.add_argument('--shard', help='Process only shard i of N, e.g. 1/4 (same command on every machine)')
+    relations.add_argument('--workers', type=int, default=1,
+                           help='Documents sent to Ollama at once; needs OLLAMA_NUM_PARALLEL >= workers')
+    relations.add_argument('--resume', action='store_true',
+                           help='Continue an existing output with the same configuration; retries incomplete documents')
+    relations.add_argument('--takeover', action='store_true',
+                           help='Continue a shard folder another device locked (moved deliberately)')
     graph_init = sub.add_parser('init-graph', help='Add relation JSONB storage and initialize the AGE graph')
     graph_init.add_argument('--graph', default='wipro_knowledge')
     graph_init.add_argument('--migration', type=Path, default=Path('database/relations.sql'))
@@ -139,9 +146,17 @@ def main():
         return
     if args.command == 'extract-relations':
         from .relation_extraction import extract_to_file
-        emit(extract_to_file(args.corpus, args.output, model=args.model, ollama_url=args.ollama_url,
-                            doc_ids=args.doc_id, num_ctx=args.num_ctx, num_predict=args.num_predict,
-                            think=args.think, timeout=args.timeout))
+        from .sharding import parse_shard
+        try:
+            emit(extract_to_file(args.corpus, args.output, model=args.model, ollama_url=args.ollama_url,
+                                 doc_ids=args.doc_id, num_ctx=args.num_ctx, num_predict=args.num_predict,
+                                 think=args.think, timeout=args.timeout, shard=parse_shard(args.shard),
+                                 workers=args.workers, resume=args.resume, takeover=args.takeover,
+                                 progress=lambda line: print(line, file=sys.stderr, flush=True)))
+        except KeyboardInterrupt:
+            print('Interrupted; finished documents are kept. Run the same command with --resume to continue.',
+                  file=sys.stderr, flush=True)
+            sys.exit(130)
         return
     if args.command in ('init-graph', 'sync-graph'):
         from .graph_store import GraphStore

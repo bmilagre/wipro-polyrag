@@ -1,0 +1,165 @@
+# SLM-Extraktion des E24-Bestands auf mehreren Geräten
+
+Diese Anleitung beschreibt den grossen Lauf: Attribute (13 Felder, `slm-v3-v1`) und Relationen mit `gemma4:e4b` für den gemeinsamen Suchbestand **E24 v2** (50'000 EnterpriseRAG- + 281 Redwood-Dokumente, ≈120'000 Fenster). Gemäss E37 wird alles mit dem SLM extrahiert. Der Lauf ist auf **vier lokale Geräte** verteilt (on-prem).
+
+Die Methode bleibt dieselbe wie im TF1-Vergleich: Prompt, Fenster 384/64 Wörter, Belegprüfung und Feldregeln sind unverändert. Neu sind nur Aufteilung, Fortsetzen und Zusammenführen.
+
+## Grundprinzipien
+
+- **Jederzeit unterbrechbar.** Ctrl+C, Absturz, Stromausfall, Neustart: denselben Befehl nochmals ausführen. Fertige Dokumente bleiben erhalten. Eine halb geschriebene letzte Zeile wird verworfen und neu gerechnet, ebenso ein Dokument ohne Rohantwort.
+- **Jeder Teil auf jedem Gerät.** Der Bestand ist fest in 24 Teile (Shards) aufgeteilt, über den SHA-256-Hash der `doc_id`. Die Zuteilung zu Geräten in `plan.json` ist nur ein Vorschlag. Jeder Teil kann auf jedem Gerät laufen, auch halb fertig weitergeführt.
+- **Schutz vor Vermischung.** Pro Teil hält `.run.json` die Konfiguration fest: Korpus-Hash, Modell-Digest, Optionen, Prompt-/Code-Hash, Labels und Auswahl. Ein Fortsetzen mit anderer Konfiguration wird abgelehnt, egal auf welchem Gerät. `.lock.json` verhindert, dass zwei Geräte gleichzeitig am selben Teil arbeiten.
+- **Nachvollziehbar.** Jede Sitzung, auch eine abgebrochene, wird in `.segments.jsonl` festgehalten: Gerät, Start/Ende, Dauer, Dokumente, Status. Das Manifest eines Teils entsteht erst, wenn alle seine Dokumente vorliegen. Es enthält die Summe aller Sitzungen und alle beteiligten Geräte. Diese Werte sind die Grundlage für die Laufzeit- und Pflegeaufwand-Auswertung.
+
+## 1. Vorbereitung (einmal)
+
+Auf **allen** Geräten gleich:
+
+1. **Repo:** derselbe Commit. Zuerst `git pull`, dann `uv sync --frozen`.
+2. **Ollama:** dieselbe Version, wenn möglich, und das Modell mit **gleichem Digest**:
+
+   ```sh
+   ollama pull gemma4:e4b
+   uv run wipro inspect-model    # Digest vergleichen
+   ```
+
+3. **Korpus** E24 v2 auf einem Gerät erzeugen und auf die anderen kopieren (Ablauf siehe [Erweiterung](erweiterung.md)):
+
+   ```sh
+   uv run python scripts/prepare_search_corpus.py \
+     --redwood ../wipro-rag-datasets/datasets/redwood-contracts-ext/build \
+     --redwood-count 281 --format wipro-e24-v2 --output data/search-corpus-e24-v2
+   ```
+
+   Der Hash von `corpus.jsonl` muss mit [manifeste/search-corpus-e24-v2.json](manifeste/search-corpus-e24-v2.json) übereinstimmen.
+
+4. **Dokumenttyp-Labels einfrieren.** Das ist dieselbe Liste wie im TF1-Lauf: alle Labels aus dem Redwood-Gold.
+
+   ```sh
+   uv run python -c "import json,pathlib; g=pathlib.Path('../wipro-rag-datasets/datasets/redwood-contracts-ext/build/extraktion'); print('\n'.join(sorted({v['raw_value'] for p in g.glob('*.json') for v in json.loads(p.read_text(encoding='utf-8'))['fields']['document_type']['values']})))" > runs/document-type-labels.txt
+   ```
+
+## 2. Plan anlegen (einmal, auf einem Gerät)
+
+Aufteilung nach gemessener bzw. geschätzter Leistung (siehe [Laufzeitschätzung](#laufzeit)):
+
+```sh
+uv run python scripts/run_shards.py init runs/full-e24-v2 \
+  --corpus data/search-corpus-e24-v2/corpus.jsonl --labels runs/document-type-labels.txt \
+  --shards 24 \
+  --device gpu-5060ti=1-14 --device laptop-3060=15-22 --device cpu16=23 --device cpu8=24
+```
+
+Das legt `runs/full-e24-v2/plan.json` und eine Kopie der Labels an. Den Ordner `runs/full-e24-v2` auf alle Geräte kopieren. Der Plan wird danach **nicht mehr geändert**. Ändern lässt sich nur, welches Gerät welche Teile rechnet.
+
+## 3. Rechnen (auf jedem Gerät)
+
+```sh
+uv run python scripts/run_shards.py run runs/full-e24-v2 --device laptop-3060
+```
+
+- Zuerst kommen alle Attribut-Teile des Geräts (Priorität 1), danach die Relations-Teile. Fertige Teile werden übersprungen.
+- **Unterbrechen:** Ctrl+C. Der Runner wartet, bis die laufende Anfrage abgeschlossen ist, und hält die Sitzung fest. **Fortsetzen:** genau derselbe Befehl.
+- Liegt der Korpus auf einem Gerät an einem anderen Ort: `--corpus <pfad>`. Der Hash wird trotzdem geprüft.
+- Fällt Ollama aus oder bricht eine Anfrage ab, stoppt der Runner mit einem Hinweis. Ursache beheben, dann derselbe Befehl.
+- Bei Relationen werden unvollständige Dokumente (z.B. abgeschnittene Antwort) beim nächsten Start automatisch neu versucht.
+- Parallele Anfragen (`--workers K`, Ollama mit `OLLAMA_NUM_PARALLEL` ≥ K) bringen nur auf GPUs mit genug freiem VRAM etwas. Auf der RTX 3060 Laptop (6 GB) waren sie langsamer, dort `--workers 1` verwenden. Auf der 5060 Ti vorher 1, 2 und 4 kurz vergleichen.
+- Gerätename: Standard ist der Rechnername. Mit der Umgebungsvariable `WIPRO_HOST` lässt er sich setzen, z.B. `$env:WIPRO_HOST = "laptop-3060"`.
+
+### Fortschritt
+
+```sh
+uv run python scripts/run_shards.py status runs/full-e24-v2
+```
+
+Zeigt pro Job und Teil: erledigt/total, Zustand (`fertig`, `unterbrochen`, `läuft/gesperrt: <gerät>`, `offen`), geplantes und tatsächlich arbeitendes Gerät sowie den Durchsatz. Jedes Gerät sieht nur seine lokalen Ordner.
+
+## 4. Teile auf ein anderes Gerät verschieben
+
+Jeder Teil liegt in einem eigenen Ordner, z.B. `runs/full-e24-v2/attributes/shard-07-of-24/`.
+
+| Situation | Vorgehen |
+|---|---|
+| Teil noch nicht begonnen | Auf dem anderen Gerät einfach `run … --shards 7`. |
+| Teil halb fertig, Ordner kopierbar | Ordner (alle Dateien) auf das andere Gerät kopieren, dort `run runs/full-e24-v2 --shards 7 --takeover`. |
+| Teil halb fertig, Gerät nicht mehr verfügbar | Auf dem anderen Gerät `run … --shards 7`, der Teil startet dort neu. Den alten Ordner **nicht** mehr verwenden. |
+| Mehrere Teile | `--shards 7,9-11` |
+
+- `--takeover` braucht es nur, wenn der kopierte Ordner noch die Sperre eines anderen Geräts enthält. Ohne die Option bricht der Runner ab und nennt das sperrende Gerät. So wird ein Teil nicht versehentlich doppelt bearbeitet.
+- Auf demselben Gerät wird eine Sperre nach einem Absturz automatisch übernommen. Ein noch laufender Prozess blockiert dagegen.
+- Wichtig: **Pro Teil darf nur ein Ordner weiterleben.** Nach dem Verschieben das Original nicht mehr starten. Den alten Ordner am besten umbenennen, z.B. `shard-07-of-24.verschoben`.
+- Das Fortsetzen prüft, ob Korpus, Modell-Digest, Optionen, Prompt und Code gleich sind. Fehlt auf dem neuen Gerät z.B. das richtige Modell, wird das Fortsetzen abgelehnt und nichts vermischt.
+
+## 5. Zusammenführen und weiterverarbeiten (auf einem Gerät)
+
+Alle fertigen Teil-Ordner in denselben Run-Ordner kopieren, z.B. mit einem gemeinsamen Netzlaufwerk oder per USB. Danach:
+
+```sh
+uv run python scripts/run_shards.py merge runs/full-e24-v2 --job attributes
+uv run python scripts/run_shards.py merge runs/full-e24-v2 --job relations
+```
+
+Das Zusammenführen bricht ab, wenn:
+
+- ein Teil fehlt oder unfertig ist,
+- ein Dokument doppelt oder im falschen Teil liegt,
+- sich die Teile in Modell, Optionen, Prompt, Code, Labels oder Korpus unterscheiden.
+
+Ergebnis:
+
+- `runs/full-e24-v2/attributes/merged/candidates.jsonl`
+- `runs/full-e24-v2/relations/merged/relations.jsonl`
+
+Je mit Manifest, das unter `merged_from` jeden Teil mit Hashes, Geräten und Laufzeit aufführt.
+
+Nachbearbeitung der Attribute mit denselben Regeln wie im Hauptvergleich (E37): erst Rolle und Ersetzung, dann `date-cue-v1`.
+
+```sh
+uv run python scripts/postprocess_candidates.py runs/full-e24-v2/attributes/merged/candidates.jsonl \
+  data/search-corpus-e24-v2/corpus.jsonl --rule role-context-v1 --rule supersedes-trigger-v1 \
+  --output runs/full-e24-v2/attributes/rules/candidates.jsonl
+uv run python scripts/postprocess_candidates.py runs/full-e24-v2/attributes/rules/candidates.jsonl \
+  data/search-corpus-e24-v2/corpus.jsonl --rule date-cue-v1 \
+  --output runs/full-e24-v2/attributes/final/candidates.jsonl
+```
+
+Danach [nach JSONB importieren](extraktion-jsonb-import.md) (`import-extractions` mit `final/candidates.jsonl`) und [Graph erstellen](graph-erstellung.md) (`sync-graph` mit `relations/merged/relations.jsonl`).
+
+## Laufzeit
+
+Gemessen am 18.11.2026 auf RTX 3060 Laptop (6 GB), `gemma4:e4b`, Ollama 0.40.16, kurze Redwood-Dokumente, 1 Worker:
+
+- Attribute: 3.1 s pro Fenster
+- Relationen mit `relation-output-v2` (Commit `290f791`): 6.4 s pro Fenster. Mit dem früheren Prompt waren es 4.4 s. Auf denselben 8 Dokumenten entstehen 43 statt 13 Kandidaten, vor allem `MENTIONS`.
+- Nur CPU (Ryzen 7 5800H, 16 Threads), Attribute: 14.9 s pro Fenster
+
+Schätzung für die vier Geräte, mit der 5060 Ti als 1.3- bis 2.5-fache 3060 (nicht gemessen):
+
+| Umfang | Dauer |
+|---|---|
+| Attribute | ≈ 35 h |
+| Relationen | ≈ 73 h |
+| Attribute + Relationen | ≈ 108 h ≈ 4.5 Tage (83–121 h) |
+
+**Bekanntes Risiko Relationen:** Bei 1 von 16 Testdokumenten (E-Mail-Thread, 153 Wörter) lief die Antwort ins Limit von 2048 Tokens. Das Modell wiederholte sich, und das Dokument blieb unvollständig. Drei Wiederholungen ergaben zweimal erneut das Limit und einmal eine gültige Antwort. Die Antworten sind trotz `temperature 0` nicht stabil reproduzierbar. Ein Teil mit einem solchen Dokument wird erst fertig, wenn ein Neuversuch mit `run` gelingt. Vor dem grossen Lauf klären, ob das Antwortbudget erhöht, `MENTIONS` begrenzt oder eine Abbruchregel für Wiederholungen eingeführt wird.
+
+Echte EnterpriseRAG-Fenster sind länger als die gemessenen Redwood-Texte. Realistisch ist deshalb das 1- bis 1.5-Fache.
+
+Die tatsächlichen Werte stehen nach dem Lauf in den Manifesten (`seconds_total`, `segments`, `hosts`). Sie gehören in die Auswertung von Latenz und Pflegeaufwand.
+
+## Reproduzierbarkeit
+
+`temperature 0` und `seed 0` gelten unverändert. Bei `OLLAMA_NUM_PARALLEL > 1` und auf verschiedenen GPUs sind einzelne Antworten nicht garantiert bitgleich mit einem Lauf mit einem Worker. Die Konfiguration pro Teil (Geräte, Worker, Ollama-Version) ist im Manifest festgehalten.
+
+## Einzelne Skripte ohne Runner
+
+Der Runner ruft nur die beiden Extraktoren auf. Für Tests lassen sie sich direkt mit denselben Optionen starten:
+
+```sh
+uv run python scripts/extract_documents_slm.py <corpus> --model gemma4:e4b --no-think \
+  --labels-pack slm-v3-v1 --all-documents --labels <labels> --shard 7/24 --output <ordner>/candidates.jsonl
+uv run wipro extract-relations <corpus> --model gemma4:e4b --no-think --shard 7/24 --resume \
+  --output <ordner>/relations.jsonl
+```
+
+Beide setzen nach einem Abbruch fort. Bei den Relationen braucht es dafür `--resume`. `--takeover` übernimmt einen Ordner von einem anderen Gerät. `scripts/merge_shards.py` führt Teile auch ohne Plan zusammen.
