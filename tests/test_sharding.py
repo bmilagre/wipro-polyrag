@@ -442,3 +442,16 @@ def test_runner_splits_work_across_devices_and_merges(tmp_path, fake_ollama_serv
         output = run / job / 'merged' / name
         loaded = ExtractionRun.load(output) if job == 'attributes' else RelationRun.load(output)
         assert sorted(loaded.rows) == DOC_IDS[:12]
+
+    summary = subprocess.run([sys.executable, str(runner.with_name('summarize_extraction_run.py')), str(run),
+                              '--corpus', str(corpus), '--out', str(run / 'report')],
+                             capture_output=True, text=True, timeout=120)
+    assert summary.returncode == 0, summary.stderr
+    report = json.loads((run / 'report.json').read_text(encoding='utf-8'))
+    for job in ('attributes', 'relations'):
+        data = report['jobs'][job]
+        assert data['finished_shards'] == 3 and data['documents_done'] == 12
+        assert set(data['devices']) == {'laptop', 'desktop'}
+        assert sum(d['documents'] for d in data['devices'].values()) == 12
+    assert report['jobs']['attributes']['by_value'] == {'document_type': 12, 'supplier_name': 12}
+    assert '| laptop |' in (run / 'report.md').read_text(encoding='utf-8')

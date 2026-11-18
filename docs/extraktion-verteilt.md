@@ -132,6 +132,9 @@ Gemessen am 18.11.2026 auf RTX 3060 Laptop (6 GB), `gemma4:e4b`, Ollama 0.40.16,
 - Attribute: 3.1 s pro Fenster
 - Relationen mit `relation-output-v2` (Commit `290f791`): 6.4 s pro Fenster. Mit dem früheren Prompt waren es 4.4 s. Auf denselben 8 Dokumenten entstehen 43 statt 13 Kandidaten, vor allem `MENTIONS`.
 - Nur CPU (Ryzen 7 5800H, 16 Threads), Attribute: 14.9 s pro Fenster
+- Projektserver (8 CPU, ohne GPU), Attribute, echte EnterpriseRAG-Fenster aus Teil 4/256: 29.2 s pro Fenster
+
+Der Lauf mit 256 Teilen (lokaler PoC und Modal), das Zusammenführen und die Auswertung sind in [E24-Extraktion mit Modal](extraktion-modal.md) beschrieben.
 
 Schätzung für die vier Geräte, mit der 5060 Ti als 1.3- bis 2.5-fache 3060 (nicht gemessen):
 

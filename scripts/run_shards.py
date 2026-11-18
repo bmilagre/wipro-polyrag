@@ -117,6 +117,10 @@ def cmd_init(args):
     if plan_path.exists():
         raise SystemExit(f'{plan_path} exists; a running plan must not change. Choose a new run folder.')
     corpus, labels = Path(args.corpus).resolve(), Path(args.labels).resolve()
+    if not corpus.is_file():
+        raise SystemExit(f'Corpus not found: {corpus} (build it with scripts/prepare_search_corpus.py).')
+    if not labels.is_file() or not labels.read_text(encoding='utf-8').strip():
+        raise SystemExit(f'Label list not found or empty: {labels} (see docs/extraktion-verteilt.md, step 1.4).')
     devices = {}
     for item in args.device:
         name, _, ranges = item.partition('=')
