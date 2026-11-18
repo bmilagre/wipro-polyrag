@@ -144,11 +144,32 @@ Schätzung für die vier Geräte, mit der 5060 Ti als 1.3- bis 2.5-fache 3060 (n
 | Relationen | ≈ 73 h |
 | Attribute + Relationen | ≈ 108 h ≈ 4.5 Tage (83–121 h) |
 
-**Bekanntes Risiko Relationen:** Bei 1 von 16 Testdokumenten (E-Mail-Thread, 153 Wörter) lief die Antwort ins Limit von 2048 Tokens. Das Modell wiederholte sich, und das Dokument blieb unvollständig. Drei Wiederholungen ergaben zweimal erneut das Limit und einmal eine gültige Antwort. Die Antworten sind trotz `temperature 0` nicht stabil reproduzierbar. Ein Teil mit einem solchen Dokument wird erst fertig, wenn ein Neuversuch mit `run` gelingt. Vor dem grossen Lauf klären, ob das Antwortbudget erhöht, `MENTIONS` begrenzt oder eine Abbruchregel für Wiederholungen eingeführt wird.
+**Relationen (behoben mit E39):** Mit `relation-output-v2` liefen Antworten ins Limit von 2048 Tokens, auf EnterpriseRAG 16 von 50 Dokumenten. `relation-output-v3` begrenzt jede Antwort im Antwortschema und verwendet 4096 Tokens; im Test waren 50 von 50 Dokumenten vollständig (siehe [Prompt-Tests](#prompt-tests-18112026)).
 
 Echte EnterpriseRAG-Fenster sind länger als die gemessenen Redwood-Texte. Realistisch ist deshalb das 1- bis 1.5-Fache.
 
 Die tatsächlichen Werte stehen nach dem Lauf in den Manifesten (`seconds_total`, `segments`, `hosts`). Sie gehören in die Auswertung von Latenz und Pflegeaufwand.
+
+## Prompt-Tests (18.11.2026)
+
+Laptop (RTX 3060, Ollama `gemma4:e4b`), Profil `slm-v3-v1`. Vier Stichproben: Redwood-Development (99 Dokumente, Gold), 40 vorher leere EnterpriseRAG-Dokumente ([Durchsicht](manifeste/review-empty-40-e24.md)), 40 EnterpriseRAG-Dokumente mit Kandidaten, 50 EnterpriseRAG-Dokumente für Relationen. Skripte und Ausgaben lokal unter `runs/prompt-tests/`.
+
+| Messung | Alter Prompt (`c49ba35`) | Bruno `658eee6` | Endfassung (E39) |
+|---|---|---|---|
+| Redwood-Dev, Stufe A, Makro-F1 9 Kernfelder | – | 0.796 | **0.824** |
+| Leere Dokumente mit Kandidaten danach | 0/40 | 18/40 | **40/40** |
+| Davon übersehene Namen gefunden | – | 2/11 | **10/11** |
+| Kandidaten auf 40 Dokumenten (abgelehnt) | 316 | 373 (33) | 577 (38) |
+| Attribut-Antworten am Limit | 72 von 1'437 Fenstern | 0 | 0 |
+| Relationen: vollständige Dokumente | – | 34/50 | **50/50** |
+| Relationen: Fenster am Limit/ungültig | – | 24 | **0** |
+| Relationen: s/Fenster | – | 7.0 | 5.2 |
+
+Lesart:
+
+- Die Endfassung verbessert die Redwood-Qualität und holt die übersehenen Namen in Chats und Tickets zurück. Die zusätzlichen Kandidaten sind teils schwach: allgemeine Verweise wie „the sheet“ oder allgemeine Produkte wie „re-ranker“. Das gehört in eine spätere Regel, nicht in den Prompt.
+- Der Dokumenttyp fehlt bei Chats weiterhin oft (15/40). Das deckt eine geplante Strukturregel ab (Kopfzeilen `From:`/`To:`/`Subject:`, Chatzeilen), ebenso `role-context-v2` (Rollen nicht aus Signaturen oder Kopfzeilen). Beide laufen nach dem Merge, ohne neuen Modelllauf.
+- Relationen: Abgeschnitten wurde nicht wegen Schleifen. Jede Relation braucht mit Beleg etwa 120 Tokens, und Teilnehmerlisten erzeugten viele Personen. Die Obergrenzen im Antwortschema machen jede Antwort endlich.
 
 ## Reproduzierbarkeit
 

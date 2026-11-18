@@ -1,24 +1,31 @@
-"""Run shards of the E24 SLM extraction on Modal GPUs, with the same code, model and runner as locally.
+"""Run shards of the E24 SLM extraction on Modal, with the same code, prompts and runner as locally.
 
-Prerequisites (once): `pip install modal` (or `uv tool install modal`), `modal setup`, then upload
-the inputs to a Modal Volume (see docs/extraktion-modal.md):
+Backend (WIPRO_MODAL_BACKEND):
+- vllm (default): vLLM on H100, model google/gemma-4-E4B-it (BF16) at a pinned revision, many
+  parallel requests per container. Different numerics than Ollama's quantized gemma4:e4b, so
+  validate on Redwood development first (`validate`) and never merge with Ollama shards.
+- ollama: Ollama gemma4:e4b on L4, identical to the local runs (slower, more expensive).
+
+Prerequisites (once): `uv tool install modal`, `modal setup`, then upload the inputs (see
+docs/extraktion-modal.md):
 
     modal volume create wipro-e24
     modal volume put wipro-e24 data/search-corpus-e24-v2/corpus.jsonl /data/corpus.jsonl
-    modal volume put wipro-e24 runs/full-e24-v2 /runs/full-e24-v2
+    modal volume put wipro-e24 <redwood build>/extraktion /data/extraktion
+    modal volume put wipro-e24 runs/<run>/plan.json /runs/<run>/plan.json
+    modal volume put wipro-e24 runs/<run>/document-type-labels.txt /runs/<run>/document-type-labels.txt
 
 Then, from the repository root:
 
-    modal run scripts/modal_extract.py::prepare                                  # model into the volume
-    modal run scripts/modal_extract.py::main --job attributes --shards 5-6       # pilot
-    modal run --detach scripts/modal_extract.py::main --job attributes --shards 5-256
-    modal run --detach scripts/modal_extract.py::main --job relations --shards 4-256
+    modal run scripts/modal_extract.py::prepare                     # model into the volume, checks
+    modal run scripts/modal_extract.py::validate                    # Redwood development, both jobs
+    modal run --detach scripts/modal_extract.py::main --shards 1-256 --containers 4
     modal run scripts/modal_extract.py::status
-    modal volume get wipro-e24 /runs/full-e24-v2 ./modal-results
+    modal volume get wipro-e24 /runs/<run> ./modal-results
 
-Every shard is one function call. Progress is committed to the volume every few minutes, so a
-preempted or failed container continues where it stopped (Modal retries it). Calling `main`
-again skips finished shards. The model digest is checked against the one used locally.
+Each container serves the model once and works through its share of shards (attributes, then
+relations). Progress is committed to the volume every few minutes; a preempted container is
+retried and continues. Calling `main` again skips finished shards.
 """
 from __future__ import annotations
 
@@ -30,44 +37,73 @@ import time
 
 import modal
 
-GPU = os.environ.get('WIPRO_MODAL_GPU', 'L4')
+BACKEND = os.environ.get('WIPRO_MODAL_BACKEND', 'vllm')
+RUN_NAME = os.environ.get('WIPRO_RUN', 'full-e24-v2b')
+RUN = f'/vol/runs/{RUN_NAME}'
+CORPUS = '/vol/data/corpus.jsonl'
+GOLD = '/vol/data/extraktion'
+REPO = Path(__file__).resolve().parents[1]
+MAX_CONTAINERS = int(os.environ.get('WIPRO_MODAL_MAX_CONTAINERS', '10'))
+
+# Ollama (identical to the local runs)
 OLLAMA_VERSION = '0.40.16'
 MODEL = 'gemma4:e4b'
-MODEL_DIGEST = 'dc35e8d9c6061baa6f0fa870975ab6932e2542b579b13ea0f199fa4bb7300c9c'
-RUN = '/vol/runs/full-e24-v2'
-CORPUS = '/vol/data/corpus.jsonl'
-MAX_CONTAINERS = int(os.environ.get('WIPRO_MODAL_MAX_CONTAINERS', '10'))   # Starter plan: 10 GPUs at once
-REPO = Path(__file__).resolve().parents[1]
+OLLAMA_DIGEST = 'dc35e8d9c6061baa6f0fa870975ab6932e2542b579b13ea0f199fa4bb7300c9c'
+# vLLM (faster, BF16 checkpoint)
+VLLM_VERSION = '0.33.0'
+HF_MODEL = 'google/gemma-4-E4B-it'
+HF_REVISION = '4ecc2ba63bcac23ba4a767fc87025b1450f84c9c'
+MAX_MODEL_LEN = 8192
+
+GPU = os.environ.get('WIPRO_MODAL_GPU', 'H100' if BACKEND == 'vllm' else 'L4')
+WORKERS = int(os.environ.get('WIPRO_MODAL_WORKERS', '48' if BACKEND == 'vllm' else '1'))
 
 app = modal.App('wipro-e24-extraction')
 volume = modal.Volume.from_name('wipro-e24', create_if_missing=True)
+base = modal.Image.debian_slim(python_version='3.12').apt_install('curl', 'ca-certificates', 'zstd')
+if BACKEND == 'vllm':
+    base = base.pip_install(f'vllm=={VLLM_VERSION}', 'huggingface_hub[hf_transfer]')
+else:
+    base = base.run_commands(f'curl -fsSL https://ollama.com/install.sh | OLLAMA_VERSION={OLLAMA_VERSION} sh')
 image = (
-    modal.Image.debian_slim(python_version='3.12')
-    .apt_install('curl', 'ca-certificates', 'zstd')
-    .run_commands(f'curl -fsSL https://ollama.com/install.sh | OLLAMA_VERSION={OLLAMA_VERSION} sh')
-    .pip_install('uv')
+    base.pip_install('uv')
     .add_local_dir(REPO, '/repo', copy=True,
                    ignore=['.venv', '.git', 'runs', 'data', 'results', 'models', '**/__pycache__', '*.gz', 'modal-results'])
     .run_commands('cd /repo && uv sync --frozen --no-dev')
 )
 PYTHON = '/repo/.venv/bin/python'
+HF_ENV = {'HF_HOME': '/vol/hf', 'HF_HUB_ENABLE_HF_TRANSFER': '1'}
 
 
-def _start_ollama(parallel: int) -> subprocess.Popen:
-    env = {**os.environ, 'OLLAMA_MODELS': '/vol/ollama/models', 'OLLAMA_NUM_PARALLEL': str(parallel),
-           'OLLAMA_MAX_LOADED_MODELS': '1', 'OLLAMA_KEEP_ALIVE': '-1', 'OLLAMA_HOST': '127.0.0.1:11434'}
-    server = subprocess.Popen(['ollama', 'serve'], env=env, stdout=subprocess.DEVNULL, stderr=subprocess.STDOUT)
+def _wait(url: str, seconds: int) -> None:
     import urllib.request
-    for _ in range(120):
+    for _ in range(seconds):
         try:
-            urllib.request.urlopen('http://127.0.0.1:11434/api/version', timeout=2)
-            return server
+            urllib.request.urlopen(url, timeout=2)
+            return
         except OSError:
             time.sleep(1)
-    raise RuntimeError('Ollama did not start.')
+    raise RuntimeError(f'Model server did not answer at {url}.')
 
 
-def _model_digest() -> str | None:
+def _start_server() -> tuple[subprocess.Popen, dict]:
+    """Start the model server; return it and the environment for the extractors."""
+    if BACKEND == 'vllm':
+        command = ['vllm', 'serve', HF_MODEL, '--revision', HF_REVISION, '--served-model-name', MODEL,
+                   '--max-model-len', str(MAX_MODEL_LEN), '--gpu-memory-utilization', '0.92', '--seed', '0',
+                   '--host', '127.0.0.1', '--port', '8000']
+        server = subprocess.Popen(command, env={**os.environ, **HF_ENV, 'HF_HUB_OFFLINE': '1'})
+        _wait('http://127.0.0.1:8000/v1/models', 900)
+        return server, {'WIPRO_LLM_BACKEND': 'openai', 'WIPRO_LLM_URL': 'http://127.0.0.1:8000',
+                        'WIPRO_HF_MODEL': HF_MODEL, 'WIPRO_MODEL_REVISION': HF_REVISION}
+    env = {**os.environ, 'OLLAMA_MODELS': '/vol/ollama/models', 'OLLAMA_NUM_PARALLEL': str(WORKERS),
+           'OLLAMA_MAX_LOADED_MODELS': '1', 'OLLAMA_KEEP_ALIVE': '-1', 'OLLAMA_HOST': '127.0.0.1:11434'}
+    server = subprocess.Popen(['ollama', 'serve'], env=env, stdout=subprocess.DEVNULL, stderr=subprocess.STDOUT)
+    _wait('http://127.0.0.1:11434/api/version', 120)
+    return server, {'WIPRO_LLM_BACKEND': 'ollama'}
+
+
+def _ollama_digest() -> str | None:
     import json
     import urllib.request
     tags = json.load(urllib.request.urlopen('http://127.0.0.1:11434/api/tags', timeout=10))
@@ -82,54 +118,97 @@ def _committer(stop: threading.Event, every: int = 300):
             print(f'volume commit failed: {exc}', flush=True)
 
 
-@app.function(image=image, volumes={'/vol': volume}, timeout=3600)
+@app.function(image=image, volumes={'/vol': volume}, timeout=3600, secrets=[])
 def prepare() -> str:
-    """Pull the model into the volume once and check that it is the same revision as locally."""
-    server = _start_ollama(1)
-    try:
-        if _model_digest() != MODEL_DIGEST:
-            subprocess.run(['ollama', 'pull', MODEL], check=True,
-                           env={**os.environ, 'OLLAMA_HOST': '127.0.0.1:11434'})
-        digest = _model_digest()
-        if digest != MODEL_DIGEST:
-            raise RuntimeError(f'{MODEL} digest {digest} differs from the local runs ({MODEL_DIGEST}).')
-        for path in (CORPUS, f'{RUN}/plan.json'):
-            if not Path(path).is_file():
-                raise RuntimeError(f'{path} missing in the volume; upload it first (modal volume put ...).')
+    """Put the model into the volume once and check the inputs."""
+    for path in (CORPUS, f'{RUN}/plan.json', f'{RUN}/document-type-labels.txt'):
+        if not Path(path).is_file():
+            raise RuntimeError(f'{path} missing in the volume; upload it first (modal volume put ...).')
+    if BACKEND == 'vllm':
+        from huggingface_hub import snapshot_download
+        os.environ.update(HF_ENV)
+        path = snapshot_download(HF_MODEL, revision=HF_REVISION)
         volume.commit()
-        return f'ready: {MODEL} {digest[:12]}, corpus and plan present'
+        return f'ready: {HF_MODEL}@{HF_REVISION[:12]} in {path}; corpus and plan present'
+    server, _ = _start_server()
+    try:
+        if _ollama_digest() != OLLAMA_DIGEST:
+            subprocess.run(['ollama', 'pull', MODEL], check=True, env={**os.environ, 'OLLAMA_HOST': '127.0.0.1:11434'})
+        if _ollama_digest() != OLLAMA_DIGEST:
+            raise RuntimeError(f'{MODEL} digest differs from the local runs ({OLLAMA_DIGEST}).')
+        volume.commit()
+        return f'ready: {MODEL} {OLLAMA_DIGEST[:12]}; corpus and plan present'
     finally:
         server.terminate()
 
 
-@app.function(image=image, gpu=GPU, volumes={'/vol': volume}, timeout=8 * 3600, max_containers=MAX_CONTAINERS,
+def _run(command: list[str], env: dict, attempts: int = 1) -> int:
+    code = None
+    for attempt in range(1, attempts + 1):
+        code = subprocess.call(command, cwd='/repo', env=env)
+        volume.commit()
+        if code == 0:
+            break
+        print(f'attempt {attempt} ended with {code}: {" ".join(command[2:6])}', flush=True)
+    return code
+
+
+@app.function(image=image, gpu=GPU, volumes={'/vol': volume}, timeout=12 * 3600, max_containers=MAX_CONTAINERS,
               retries=modal.Retries(max_retries=3, initial_delay=30.0))
-def run_shard(job: str, index: int, workers: int = 1) -> dict:
+def run_shards(shards: str, jobs: list[str], workers: int = WORKERS) -> dict:
+    """Serve the model once and run the given shards (e.g. '1-64') for each job."""
     volume.reload()
-    server = _start_ollama(workers)
+    server, backend_env = _start_server()
     stop = threading.Event()
     threading.Thread(target=_committer, args=(stop,), daemon=True).start()
     started = time.time()
     try:
-        if _model_digest() != MODEL_DIGEST:
-            raise RuntimeError('Model missing or different in the volume; run `modal run scripts/modal_extract.py::prepare`.')
-        # A container restart gets a new name, so --takeover may continue the shard of the lost container.
-        env = {**os.environ, 'WIPRO_HOST': f"modal-{GPU.lower()}-{os.environ.get('MODAL_TASK_ID', 'x')[-8:]}"}
-        command = [PYTHON, '/repo/scripts/run_shards.py', 'run', RUN, '--shards', str(index), '--job', job,
-                   '--corpus', CORPUS, '--workers', str(workers), '--takeover']
-        attempts = 3 if job == 'relations' else 1          # relations: retry documents with truncated answers
-        code = None
-        for attempt in range(1, attempts + 1):
-            code = subprocess.call(command, cwd='/repo', env=env)
-            volume.commit()
-            if code == 0:
-                break
-            print(f'{job} shard {index}: attempt {attempt} ended with {code}', flush=True)
-        return {'job': job, 'shard': index, 'exit_code': code, 'finished': code == 0,
-                'seconds': round(time.time() - started, 1), 'gpu': GPU, 'workers': workers}
+        if BACKEND == 'ollama' and _ollama_digest() != OLLAMA_DIGEST:
+            raise RuntimeError('Model missing or different in the volume; run ::prepare first.')
+        env = {**os.environ, **backend_env,
+               # A restarted container gets a new name, so --takeover may continue its unfinished shards.
+               'WIPRO_HOST': f"modal-{GPU.lower()}-{os.environ.get('MODAL_TASK_ID', 'x')[-8:]}"}
+        codes = {}
+        for job in jobs:
+            command = [PYTHON, '/repo/scripts/run_shards.py', 'run', RUN, '--shards', shards, '--job', job,
+                       '--corpus', CORPUS, '--workers', str(workers), '--takeover']
+            # relations: retry documents whose answer was truncated or invalid
+            codes[job] = _run(command, env, attempts=3 if job == 'relations' else 1)
+        return {'shards': shards, 'codes': codes, 'finished': all(c == 0 for c in codes.values()),
+                'seconds': round(time.time() - started, 1), 'gpu': GPU, 'backend': BACKEND, 'workers': workers}
     finally:
         stop.set()
         volume.commit()
+        server.terminate()
+
+
+@app.function(image=image, gpu=GPU, volumes={'/vol': volume}, timeout=4 * 3600)
+def validate(workers: int = WORKERS) -> str:
+    """Redwood development (gold) for attributes and relations with this backend."""
+    volume.reload()
+    server, backend_env = _start_server()
+    env = {**os.environ, **backend_env, 'WIPRO_HOST': f'modal-{GPU.lower()}-validate'}
+    out = f'/vol/validation/{BACKEND}'
+    try:
+        labels = f'{RUN}/document-type-labels.txt'
+        attr = [PYTHON, '/repo/scripts/extract_documents_slm.py', CORPUS, '--model', MODEL, '--no-think',
+                '--labels-pack', 'slm-v3-v1', '--gold', GOLD, '--split', 'development', '--labels', labels,
+                '--workers', str(workers), '--output', f'{out}/dev/candidates.jsonl']
+        codes = {'attributes': _run(attr, env)}
+        import json
+        ids = sorted(json.loads(p.read_text())['doc_id'] for p in Path(GOLD).glob('*.json')
+                     if json.loads(p.read_text()).get('split') == 'development')
+        rel = [PYTHON, '-m', 'wipro.cli', 'extract-relations', CORPUS, '--model', MODEL, '--no-think', '--resume',
+               '--workers', str(workers), '--output', f'{out}/dev/relations.jsonl']
+        for doc_id in ids:
+            rel += ['--doc-id', doc_id]
+        codes['relations'] = _run(rel, env, attempts=2)
+        score = subprocess.run([PYTHON, '/repo/scripts/score_extraction.py', f'{out}/dev/candidates.jsonl', GOLD,
+                                '--split', 'development', '--out', f'{out}/dev/score.json'],
+                               cwd='/repo', capture_output=True, text=True)
+        volume.commit()
+        return f'{codes}\n{score.stdout[-3000:]}'
+    finally:
         server.terminate()
 
 
@@ -140,21 +219,28 @@ def remote_status() -> str:
                           capture_output=True, text=True).stdout
 
 
+def _split(indices: list[int], parts: int) -> list[str]:
+    size = -(-len(indices) // parts)
+    groups = [indices[i:i + size] for i in range(0, len(indices), size)]
+    return [','.join(str(i) for i in g) for g in groups]
+
+
 @app.local_entrypoint()
-def main(job: str = 'attributes', shards: str = '5-256', workers: int = 1):
+def main(shards: str = '1-256', containers: int = 4, jobs: str = 'attributes,relations', workers: int = WORKERS):
     import sys
     sys.path.insert(0, str(REPO / 'scripts'))
     from run_shards import parse_ranges
-    if job not in ('attributes', 'relations'):
-        raise SystemExit('--job must be attributes or relations')
     indices = parse_ranges(shards, 256)
-    print(f'{len(indices)} {job} shards on {GPU}, at most {MAX_CONTAINERS} at once, {workers} worker(s) each.')
-    results = list(run_shard.starmap([(job, i, workers) for i in indices], order_outputs=False,
-                                     return_exceptions=True))
+    job_list = [j for j in jobs.split(',') if j]
+    groups = _split(indices, min(containers, MAX_CONTAINERS))
+    print(f'{len(indices)} shards, jobs {job_list}, {len(groups)} {GPU} container(s) ({BACKEND}), '
+          f'{workers} parallel requests each, run {RUN_NAME}.')
+    results = list(run_shards.starmap([(g, job_list, workers) for g in groups], order_outputs=False,
+                                      return_exceptions=True))
     failed = [r for r in results if not isinstance(r, dict) or not r.get('finished')]
     for r in failed:
         print('NOT FINISHED:', r)
-    print(f'{len(results) - len(failed)}/{len(results)} shards finished. Run the same command again for the rest.')
+    print(f'{len(results) - len(failed)}/{len(results)} containers finished. Run the same command again for the rest.')
 
 
 @app.local_entrypoint()

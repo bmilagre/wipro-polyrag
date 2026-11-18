@@ -55,9 +55,9 @@ def source_types(corpus: Path | None) -> dict[str, str]:
         for line in stream:
             row = json.loads(line)
             meta = row.get('source_metadata') or {}
-            # Redwood documents carry wipro_provenance; their source_type mimics EnterpriseRAG systems.
-            out[row['doc_id']] = ('redwood' if (meta.get('wipro_provenance') or {}).get('dataset')
-                                  else meta.get('source_type') or 'unbekannt')
+            # Every document carries wipro_provenance; Redwood's source_type mimics EnterpriseRAG systems.
+            redwood = (meta.get('wipro_provenance') or {}).get('dataset') == 'redwood-contracts-ext'
+            out[row['doc_id']] = 'redwood' if redwood else meta.get('source_type') or 'unbekannt'
     return out
 
 

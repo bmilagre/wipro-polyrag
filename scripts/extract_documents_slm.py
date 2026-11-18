@@ -38,6 +38,7 @@ from wipro.extraction import extract_document
 from wipro.extraction_schema import (DEFAULT_LABELS_PACK, LABELS_PACKS, SLM_V3_LABELS_PACK,
                                      labels_pack_sha256, load_labels_pack)
 from wipro.extraction_validation import RULE_VERSION
+from wipro.llm_backend import make_client
 from wipro.sharding import (DeviceLock, append_segment, check_run_config, file_sha256, host_name,
                             in_shard, now_iso, parse_shard, prepare_resume, read_jsonl_tolerant,
                             run_parallel, session_status, shard_label, summarize_segments)
@@ -168,7 +169,7 @@ def main():
         print(f'Shard {shard_label(shard)}: {total} documents, {total - offset} to do, '
               f'{args.workers} parallel.', flush=True)
 
-    client = httpx.Client(base_url=args.ollama_url, timeout=args.timeout, trust_env=False)
+    client = make_client(args.ollama_url, timeout=args.timeout)   # Ollama, or vLLM via WIPRO_LLM_BACKEND
     tags = {m['name']: m for m in client.get('/api/tags').json().get('models', [])}
     if args.model not in tags:
         parser.error(f'Model {args.model} not available in Ollama; run: ollama pull {args.model}')

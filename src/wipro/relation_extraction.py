@@ -9,6 +9,7 @@ import httpx
 
 from .config import digest, text_hash
 from .corpus import read_jsonl
+from .llm_backend import make_client
 from .relation_schema import (RELATION_TYPES, RULE_VERSION, RESPONSE_VERSION, SCHEMA, candidate_id,
                               check_relation, response_schema, response_schema_sha256, schema_sha256, valid_item)
 from .sharding import (DeviceLock, append_segment, check_run_config, file_sha256, host_name, in_shard,
@@ -17,7 +18,8 @@ from .sharding import (DeviceLock, append_segment, check_run_config, file_sha256
 from .slm_extraction import locate, word_windows
 
 SYSTEM_PROMPT = (
-    'Extract only explicitly stated relations from this business-document excerpt. '
+    'Extract only explicitly stated relations from this excerpt of a company document '
+    '(contract, email, chat, ticket, meeting notes, wiki or CRM record). '
     'Use the allowed relation types and entity kinds. Copy endpoint names/identifiers, evidence, '
     'affected scope, conditions and dates verbatim. Evidence must include both endpoint mentions '
     'and the words establishing the relation. For every Document source, ALWAYS use '
@@ -37,9 +39,12 @@ SYSTEM_PROMPT = (
     'over adding generic words to its name. '
     'Do not infer roles, product assignments, replacement or validity from co-occurrence. '
     'Use empty strings for absent role/scope/conditions/dates, and an empty relations list '
-    'if no explicit relation exists. Include MENTIONS for explicitly named entities, including '
-    'when no stronger contractual relation is justified. A contact alone supports MENTIONS, '
-    'not HAS_PARTY. Emit each supported type; deduplicate repeated mentions of the same entity. '
+    'if no explicit relation exists. Include MENTIONS for explicitly named organizations, products '
+    'and contracts, including when no stronger contractual relation is justified; never emit MENTIONS '
+    'for persons (names in email headers, greetings, signatures or attendee lists are not relations). '
+    'A contact alone supports MENTIONS, not HAS_PARTY. Emit each supported type; deduplicate repeated '
+    'mentions of the same entity. Return at most 15 relations, the most specific first, each with a '
+    'short evidence quote (at most a few lines). '
     'HAS_PARTY roles are customer or supplier. '
     'Use explicit contract identifiers for Contract endpoints. Document endpoints name the '
     'referenced document, not its underlying business contract. '
@@ -136,7 +141,7 @@ def bind_relation(text, window_start, window, item):
 
 
 class SlmRelationExtractor:
-    def __init__(self, client, model, *, num_ctx=8192, num_predict=2048, think=False):
+    def __init__(self, client, model, *, num_ctx=8192, num_predict=4096, think=False):
         self.client, self.model, self.think = client, model, think
         self.options = {'temperature': 0, 'seed': 0, 'num_ctx': num_ctx, 'num_predict': num_predict}
 
@@ -189,7 +194,7 @@ def _run_config(model, digest_value, extractor, think, shard, corpus_sha256, sel
 
 
 def extract_to_file(corpus, output, *, model, ollama_url='http://localhost:11434', doc_ids=(),
-                    num_ctx=8192, num_predict=2048, think=False, timeout=3600, client=None,
+                    num_ctx=8192, num_predict=4096, think=False, timeout=3600, client=None,
                     shard=None, workers=1, resume=False, takeover=False, progress=None):
     """Extract relations to JSONL + raw answers + manifest.
 
@@ -219,7 +224,7 @@ def extract_to_file(corpus, output, *, model, ollama_url='http://localhost:11434
         raise ValueError('No documents selected.')
     selected = {doc.doc_id for doc in documents}
     own_client = client is None
-    client = client or httpx.Client(base_url=ollama_url, timeout=timeout, trust_env=False)
+    client = client or make_client(ollama_url, timeout=timeout)   # Ollama, or vLLM via WIPRO_LLM_BACKEND
     try:
         response = client.get('/api/tags')
         response.raise_for_status()

@@ -90,7 +90,7 @@ def main():
     relations.add_argument('--ollama-url', default='http://localhost:11434')
     relations.add_argument('--doc-id', action='append', default=[])
     relations.add_argument('--num-ctx', type=int, default=8192)
-    relations.add_argument('--num-predict', type=int, default=2048)
+    relations.add_argument('--num-predict', type=int, default=4096)
     thinking = relations.add_mutually_exclusive_group()
     thinking.add_argument('--no-think', dest='think', action='store_false', help='Disable thinking (default)')
     thinking.add_argument('--think', dest='think', action='store_true', help='Enable model thinking; may require a larger answer budget')
