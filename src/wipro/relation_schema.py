@@ -151,9 +151,11 @@ def check_relation(text, candidate):
         terms = {'customer': r'(?:customer|client|kunde)', 'supplier': r'(?:supplier|provider|lieferant|anbieter)'}
         term = terms.get(role)
         prefix = before.rsplit('\n', 1)[-1]
+        _referred = r'(?:hereinafter\s+)?referred\s+to\s+(?:herein\s+)?as'
         if not term or not (re.search(term + r'\s*:\s*$', prefix, re.I)
-                           or re.match(r'\s*\(["\']?' + term + r'["\']?\)', after, re.I)
-                           or re.match(r'\s+(?:is (?:the )?|as (?:the )?)' + term + r'\b', after, re.I)):
+                           or re.match(r'\s*\([^)]{0,40}?' + term + r'[^)]{0,20}?\)', after, re.I)
+                           or re.match(r'\s+(?:' + _referred + r')\s+(?:the\s+)?["\']?' + term + r'["\']?\b', after, re.I)
+                           or re.match(r'\s+(?:is|as)\s+(?:the\s+)?' + term + r'\b', after, re.I)):
             issues.append('Customer/supplier role is not explicit for the target')
     elif candidate.get('role'):
         issues.append('Role is only supported for HAS_PARTY')

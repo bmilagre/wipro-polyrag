@@ -145,6 +145,48 @@ def test_ambiguous_contract_headers_still_require_disambiguation():
     assert any('Several contracts' in issue for issue in payload['candidates'][0]['validation']['issues'])
 
 
+@pytest.mark.parametrize('after_text,role', [
+    # Parenthetical with qualifiers
+    (' (the "Customer")', 'customer'),
+    (" (hereinafter \"Supplier\")", 'supplier'),
+    (" (hereinafter the \"Customer\")", 'customer'),
+    (" (der \"Kunde\")", 'customer'),
+    # referred to [herein] as [the] ["]role["]
+    (' hereinafter referred to as the Customer', 'customer'),
+    (' referred to as the Supplier', 'supplier'),
+    (' referred to herein as "Customer"', 'customer'),
+    (' referred to herein as the "Supplier"', 'supplier'),
+])
+def test_has_party_explicit_role_cues_are_confirmed(after_text, role):
+    """Parenthetical and referred-to-as phrasings must be accepted as explicit role evidence."""
+    name = 'Acme Ltd'
+    evidence = f'Contract no.: C-17\n{name}{after_text}'
+    text = evidence
+    raw = item('HAS_PARTY')
+    raw.update(role=role, evidence=evidence)
+    raw['target']['text'] = name
+    candidate = bind_relation(text, 0, text, raw)
+    assert check_relation(text, candidate) == [], (after_text, role, candidate.get('validation'))
+
+
+@pytest.mark.parametrize('after_text,role', [
+    # Role word appears in unanchored prose — must still fail
+    (' and the customer services team', 'customer'),
+    (' acting as customer representative', 'customer'),
+])
+def test_has_party_unanchored_role_words_are_still_rejected(after_text, role):
+    """Role word in unrelated prose must not satisfy the role-cue check."""
+    name = 'Acme Ltd'
+    evidence = f'Contract no.: C-17\n{name}{after_text}'
+    text = evidence
+    raw = item('HAS_PARTY')
+    raw.update(role=role, evidence=evidence)
+    raw['target']['text'] = name
+    candidate = bind_relation(text, 0, text, raw)
+    assert check_relation(text, candidate), (after_text, role)
+
+
+
 @pytest.mark.parametrize('mutation', ['co-occurrence', 'negation', 'role', 'direction', 'scope', 'invented-evidence'])
 def test_unsupported_claims_are_not_confirmable(mutation):
     raw = item('HAS_PRODUCT')
