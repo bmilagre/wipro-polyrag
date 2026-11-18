@@ -187,6 +187,86 @@ def test_has_party_unanchored_role_words_are_still_rejected(after_text, role):
 
 
 
+def cue_candidate(relation, evidence, target, scope='', kind=None, source=None, text=None):
+    raw = item(relation)
+    raw.update(evidence=evidence, scope=scope)
+    raw['target']['text'] = target
+    if kind:
+        raw['target']['kind'] = kind
+    if source:
+        raw['source']['text'] = source
+    text = evidence if text is None else text
+    return text, bind_relation(text, 0, text, raw)
+
+
+@pytest.mark.parametrize('relation,evidence,target,scope,kind,source', [
+    ('SUPERSEDES', '1.2 This Amendment No. 1 supersedes Schedule 1 (Racks and Power).',
+     'Schedule 1 (Racks and Power)', 'Schedule 1 (Racks and Power)', None, None),
+    ('SUPERSEDES', '1.2 This Renewal Order supersedes Schedule 1 (Pricing).', 'Schedule 1 (Pricing)', 'Schedule 1 (Pricing)', None, None),
+    ('SUPERSEDES', "2.2 For Redwood's Nordic inference capacity, this agreement succeeds the Reservation Agreement KLD-RSV-2025-03.",
+     'Reservation Agreement KLD-RSV-2025-03', "For Redwood's Nordic inference capacity", None, None),
+    ('AMENDS', '3.1 This Amendment No. 2 modifies the pricing terms of D-old.', 'D-old', 'pricing terms', None, None),
+    ('APPLIES_TO', '1.2 This Order Form applies to the EU-West Dedicated pool only.',
+     'EU-West Dedicated pool', 'EU-West Dedicated pool only', None, None),
+    ('APPLIES_TO', 'This agreement applies only to Pool ZRH-01 for capacity terms.', 'ZRH-01', 'capacity terms', None, None),
+    ('REFERENCES', '4.1 This Agreement refers to D-old.', 'D-old', '', None, None),
+    ('REFERENCES', 'As defined in D-old.', 'D-old', '', None, None),
+    ('DESCRIBES', 'This agreement concerns Hosted API.', 'Hosted API', '', 'Product', None),
+    ('HAS_PRODUCT', 'Contract C-17 delivers Hosted API.', 'Hosted API', '', None, 'C-17'),
+    ('HAS_PRODUCT', 'Hosted API is provided under Contract C-17.', 'Hosted API', '', None, 'C-17'),
+])
+def test_explicit_relationship_phrasings_are_confirmed(relation, evidence, target, scope, kind, source):
+    text, candidate = cue_candidate(relation, evidence, target, scope, kind, source)
+    assert check_relation(text, candidate) == [], (evidence, candidate.get('validation'))
+
+
+def test_amendment_heading_establishes_source_and_cue_but_still_needs_scope():
+    evidence = 'AMENDMENT No. 1\nto the Master Services Agreement D-old'
+    text, candidate = cue_candidate('AMENDS', evidence, 'D-old', 'Section 4', text=evidence + '\nSection 4 is replaced.')
+    assert check_relation(text, candidate) == ['scope must be copied from the evidence']
+    text, candidate = cue_candidate('AMENDS', evidence, 'D-old')
+    assert check_relation(text, candidate) == ['Affected scope is not explicit']
+
+
+@pytest.mark.parametrize('relation,evidence,target,scope,kind,source,issue', [
+    # Version sequence or mention without an explicit change verb.
+    ('SUPERSEDES', '1.2 This Order Form follows Schedule 1 (Pricing).', 'Schedule 1 (Pricing)', 'Schedule 1 (Pricing)', None, None,
+     'Missing explicit relationship cue'),
+    # A leading phrase that is not the copied scope does not make the document the subject.
+    ('SUPERSEDES', 'Under the capacity terms, Supplier replaces D-old.', 'D-old', 'capacity terms', None, None, 'Implicit source'),
+    # Whole-target scope is only accepted for a named provision ending the clause.
+    ('SUPERSEDES', 'This agreement supersedes D-old.', 'D-old', 'D-old', None, None, 'Target identifier alone'),
+    ('SUPERSEDES', 'This agreement supersedes Schedule 1 with respect to pricing.', 'Schedule 1', 'Schedule 1', None, None,
+     'Target identifier alone'),
+    ('AMENDS', 'This Amendment amends Schedule 1.', 'Schedule 1', 'Schedule 1', None, None, 'Target identifier alone'),
+    # A heading must open the document and name only an agreement.
+    ('AMENDS', 'AMENDMENT No. 1\nto the price list referenced in D-old', 'D-old', '', None, None, 'Missing explicit relationship cue'),
+    # "only" as the whole scope or as a real condition.
+    ('APPLIES_TO', '1.2 This Order Form applies to the EU-West Dedicated pool only.', 'EU-West Dedicated pool', 'only', None, None,
+     'Affected scope is not explicit'),
+    ('APPLIES_TO', 'This Order Form applies to Pool ZRH-01 for capacity terms only if approved.', 'ZRH-01', 'capacity terms', None, None,
+     'Conditional statement'),
+    ('APPLIES_TO', 'Please treat this email as formal notice under Pool ZRH-01 for capacity terms.', 'ZRH-01', 'capacity terms', None, None,
+     'Missing explicit relationship cue'),
+    ('REFERENCES', 'The supplier refers to D-old.', 'D-old', '', None, None, 'Reference source'),
+    ('DESCRIBES', 'Our partner concerns Hosted API.', 'Hosted API', '', 'Product', None, 'Mention alone'),
+    ('HAS_PRODUCT', 'Hosted API is mentioned under Contract C-17.', 'Hosted API', '', None, 'C-17', 'Co-occurrence'),
+    ('HAS_PRODUCT', 'Hosted API is not provided under Contract C-17.', 'Hosted API', '', None, 'C-17', 'Negated'),
+])
+def test_relationship_phrasings_without_explicit_support_stay_unconfirmed(relation, evidence, target, scope, kind, source, issue):
+    text, candidate = cue_candidate(relation, evidence, target, scope, kind, source)
+    issues = check_relation(text, candidate)
+    assert any(issue in value for value in issues), (evidence, issues)
+
+
+def test_amendment_heading_must_open_the_document():
+    evidence = 'AMENDMENT No. 1\nto the Master Services Agreement D-old'
+    text = 'Cover letter\n' + evidence
+    raw = item('AMENDS'); raw.update(evidence=evidence, scope='')
+    candidate = bind_relation(text, 0, text, raw)
+    assert 'Implicit source is not explicitly the current document' in check_relation(text, candidate)
+
+
 @pytest.mark.parametrize('mutation', ['co-occurrence', 'negation', 'role', 'direction', 'scope', 'invented-evidence'])
 def test_unsupported_claims_are_not_confirmable(mutation):
     raw = item('HAS_PRODUCT')

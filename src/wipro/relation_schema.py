@@ -13,6 +13,17 @@ ENTITY_KINDS = tuple(SCHEMA['entity_kinds'])
 RULE_VERSION = 'relation-checks-v1'
 RESPONSE_VERSION = 'relation-output-v2'
 
+# A clause character; "No." / "Nr." abbreviations do not end the clause.
+_CLAUSE = r'(?:[^.;\n]|(?<=\bno)\.|(?<=\bnr)\.)'
+_SECTION = r'(?:\d+(?:\.\d+)*[.)]?\s+|\([a-z0-9]{1,4}\)\s+|[-*•]\s+)?'
+_SELF_NOUN = (r'(?:this|the present|dies\w*)\s+(?:document|agreement|contract|amendment|addendum|supplement'
+              r'|order(?:\s+form)?|renewal\s+order|schedule|annex|appendix|exhibit|clause|section|provision'
+              r'|dokument|vertrag|nachtrag|vereinbarung|regelung|klausel|bestimmung|anlage|anhang)\b'
+              r'(?:\s+(?:no\.?|nr\.?|number)\s*[\w-]+)?')
+_CHANGE_VERB = r'(?:amend\w*|supplement\w*|modif(?:y|ies)|supersed\w*|replac\w*|succeeds|ändert|ergänzt|ersetzt)'
+_PROVISION = r'(?:\w+\s+)?(?:schedule|annex|appendix|exhibit|attachment|anlage|anhang|beilage)\b'
+_ONLY_SCOPE = r'\W*(?:only|solely|exclusively|nur|ausschlie(?:ss|ß)lich)?\W*'
+
 
 def response_schema():
     # Separate branches make the direction and identity selector constraints part
@@ -109,13 +120,23 @@ def check_relation(text, candidate):
                         issues.append('Contract identity lacks explicit contract context')
     if issues:
         return issues
+    target = endpoints.get('target')
+    source = endpoints.get('source')
+    before = text[quote['start']:target['start']] if target else ''
+    after = text[target['end']:quote['end']] if target else ''
+    between = text[source['end']:target['start']] if source and target and source['end'] <= target['start'] else ''
     if re.search(r"\b(?:not|never|cannot|proposed|draft|nicht|weder|entwurf)\b|n't\b", sentence, re.I):
         issues.append('Negated, proposed or draft statement needs review')
     for key in ('scope', 'conditions', 'valid_from', 'valid_to'):
         value = candidate.get(key, '')
         if not isinstance(value, str) or (value and value not in sentence):
             issues.append(f'{key} must be copied from the evidence')
-    if re.search(r'\b(?:if|unless|except|only|wenn|sofern|nur)\b', sentence, re.I) and not candidate.get('conditions'):
+    conditional = sentence
+    if relation == 'APPLIES_TO' and target:
+        # "applies only to X" / "applies to X only" restricts the target; it is not a condition.
+        conditional = (re.sub(r'\b(?:(?:applies?|applicable)\s+only\s+to|gilt\s+nur\s+für)\b', ' ', before, flags=re.I)
+                       + ' ' + re.sub(r'^\s+only\b', ' ', after, flags=re.I))
+    if re.search(r'\b(?:if|unless|except|only|wenn|sofern|nur)\b', conditional, re.I) and not candidate.get('conditions'):
         issues.append('Conditional statement needs explicit conditions')
     for key in ('valid_from', 'valid_to'):
         raw = candidate.get(key)
@@ -128,23 +149,30 @@ def check_relation(text, candidate):
         issues.append('Validity start has no explicit temporal cue')
     if candidate.get('valid_to') and not re.search(r'\b(?:until|through|expires?|ends?|bis|endet)\b', sentence, re.I):
         issues.append('Validity end has no explicit temporal cue')
-    target = endpoints.get('target')
-    source = endpoints.get('source')
-    before = text[quote['start']:target['start']] if target else ''
-    after = text[target['end']:quote['end']] if target else ''
-    between = text[source['end']:target['start']] if source and target and source['end'] <= target['start'] else ''
+    reference_cue = (r'(?:see|refer\w*|according to|pursuant to|in accordance with'
+                     r'|as (?:defined|set out|specified|described) in|siehe|verweis\w*|gemä(?:ss|ß))')
     cues = {
-        'REFERENCES': r'\b(?:see|refer\w*|according to|pursuant to|siehe|verweis\w*)\b[^.;\n]{0,80}$',
-        'AMENDS': r'\b(?:amend\w*|supplement\w*|ändert|ergänzt)\b[^.;\n]{0,80}$',
-        'SUPERSEDES': r'\b(?:supersed\w*|replac\w*|succeeds|ersetzt)\b[^.;\n]{0,80}$',
-        'APPLIES_TO': r'\b(?:applies? to|applies? only to|applicable to|gilt für|gilt nur für)\b[^.;\n]{0,80}$',
+        'REFERENCES': r'\b' + reference_cue + r'\b[^.;\n]{0,80}$',
+        'AMENDS': r'\b(?:amend\w*|supplement\w*|modif(?:y|ies)|ändert|ergänzt)\b' + _CLAUSE + r'{0,80}$',
+        'SUPERSEDES': r'\b(?:supersed\w*|replac\w*|succeeds|ersetzt)\b' + _CLAUSE + r'{0,80}$',
+        'APPLIES_TO': r'\b(?:applies? to|applies? only to|applicable to|gilt für|gilt nur für)\b' + _CLAUSE + r'{0,80}$',
     }
-    if relation in cues:
+    # A leading "AMENDMENT No. 1 / to the ... Agreement" heading names the current document as the amendment.
+    amendment_heading = (relation == 'AMENDS' and not source and target and not text[:quote['start']].strip()
+        and re.fullmatch(r'\s*(?:amendment|addendum|supplement|nachtrag)\s*(?:(?:no\.?|nr\.?|number)\s*[\w-]+)?\s*\n'
+                         r'\s*(?:to|zu[mr]?)\s+(?:the\s+|de[mn]\s+)?'
+                         r'(?:(?:[\w-]+\s+){0,4}(?:agreement|contract|vertrag\w*|vereinbarung)\s+(?:(?:no\.?|nr\.?|number)\s*:?\s*)?)?',
+                         before, re.I))
+    if relation in cues and not amendment_heading:
         if not re.search(cues[relation], between if source else before, re.I):
             issues.append('Missing explicit relationship cue before target')
         if not source and relation in ('AMENDS', 'SUPERSEDES'):
-            prefix = before.rsplit('\n', 1)[-1].strip()
-            if not re.match(r'(?:(?:this|the present|dies\w*)\b[^.;]{0,50}\s)?(?:amend\w*|supplement\w*|supersed\w*|replac\w*|succeeds|ändert|ergänzt|ersetzt)\b', prefix, re.I):
+            prefix = re.sub('^' + _SECTION, '', before.rsplit('\n', 1)[-1].strip(), flags=re.I)
+            scope = candidate.get('scope', '')
+            # "For <scope>, this agreement succeeds ..." keeps the current document as the subject.
+            lead = re.match(re.escape(scope) + r'\s*,\s*', prefix, re.I) if scope else None
+            prefix = prefix[lead.end():] if lead else prefix
+            if not re.match(r'(?:(?:this|the present|dies\w*)\b' + _CLAUSE + r'{0,50}\s)?' + _CHANGE_VERB + r'\b', prefix, re.I):
                 issues.append('Implicit source is not explicitly the current document')
     if relation == 'HAS_PARTY':
         role = candidate.get('role')
@@ -159,8 +187,15 @@ def check_relation(text, candidate):
             issues.append('Customer/supplier role is not explicit for the target')
     elif candidate.get('role'):
         issues.append('Role is only supported for HAS_PARTY')
-    if relation == 'HAS_PRODUCT' and not re.search(r'\b(?:includes?|covers?|provides?|comprises?|umfasst|enthält)\b|\bproduct\s*:', between, re.I):
-        issues.append('Co-occurrence does not establish a contractual product assignment')
+    if relation == 'HAS_PRODUCT':
+        reverse = text[target['end']:source['start']] if source and target and target['end'] <= source['start'] else ''
+        forward = re.search(r'\b(?:includes?|covers?|provides?|comprises?|delivers?|supplies|umfasst|enthält|beinhaltet|liefert)\b'
+                            r'|\b(?:products?|produkte?)\s*:', between, re.I)
+        # "<product> is provided under <contract>" states the same assignment in passive voice.
+        passive = re.match(r'\s*,?\s*(?:which\s+)?(?:is|are|shall be|will be)\s+(?:provided|delivered|supplied|licen[cs]ed|included|covered)'
+                           r'\s+(?:under|by|in|pursuant to)\b' + _CLAUSE + r'{0,40}$', reverse, re.I)
+        if not (forward or passive):
+            issues.append('Co-occurrence does not establish a contractual product assignment')
     if relation == 'DESCRIBES':
         heading = text.splitlines()[0].strip() if text.splitlines() else ''
         own_prefix = text[text.rfind('\n', 0, target['start']) + 1:target['start']] if target else ''
@@ -168,22 +203,28 @@ def check_relation(text, candidate):
             and quote['start'] < 500 and re.search(r'\b(?:agreement|contract|vertrag)\b', heading, re.I)
             and re.fullmatch(r'\s*(?:[\w -]*agreement|contract|vertrag)\s*(?:(?:no\.?|number|id|identifier)\s*)?[:#]?\s*', own_prefix, re.I)
             and not re.search(r'\b(?:see|refer\w*|amend\w*|draft|under|to)\b', heading + ' ' + own_prefix, re.I))
-        if not header_contract and not re.search(r'\b(?:this document describes|this document concerns|dieses dokument beschreibt)\b[^.;\n]{0,80}$', before, re.I):
+        subject = (r'\b(?:(?:this|the present)\s+(?:document|agreement|contract|order\s+form)\s+(?:describes|concerns|sets\s+out)'
+                   r'|(?:dieses\s+dokument|dieser\s+vertrag)\s+(?:beschreibt|betrifft))\b[^.;\n]{0,80}$')
+        if not header_contract and not re.search(subject, before, re.I):
             issues.append('Mention alone does not establish the document subject')
-    if relation in ('AMENDS', 'SUPERSEDES', 'APPLIES_TO') and not candidate.get('scope'):
+    if relation in ('AMENDS', 'SUPERSEDES', 'APPLIES_TO') and re.fullmatch(_ONLY_SCOPE, candidate.get('scope', ''), re.I):
         issues.append('Affected scope is not explicit')
     if relation in ('AMENDS', 'SUPERSEDES') and candidate.get('scope'):
         scope = candidate['scope'].casefold()
-        if candidate['target']['text'].casefold() in scope and not re.search(r'\b(?:entire|whole|full|vollständig|gesamt\w*)\b', scope):
+        # "supersedes Schedule 1." replaces exactly that named provision as a whole.
+        whole_provision = (relation == 'SUPERSEDES' and re.match(_PROVISION, candidate['target']['text'], re.I)
+                           and re.fullmatch(r'\s*[.;]?\s*', after))
+        if (candidate['target']['text'].casefold() in scope and not whole_provision
+                and not re.search(r'\b(?:entire|whole|full|vollständig|gesamt\w*)\b', scope)):
             issues.append('Target identifier alone does not establish the affected scope')
     if candidate['source'].get('current_document') and relation == 'REFERENCES':
-        if not re.match(r'\s*(?:see|refer\w*|according to|pursuant to|this document|siehe|verweis\w*)\b', before.rsplit('\n', 1)[-1], re.I):
+        prefix = re.sub('^' + _SECTION, '', before.rsplit('\n', 1)[-1].strip(), flags=re.I)
+        if not re.match(r'(?:' + reference_cue + '|' + _SELF_NOUN + r')\b', prefix, re.I):
             issues.append('Reference source is not explicitly the current document')
     if candidate['source'].get('current_document') and relation == 'APPLIES_TO':
-        prefix = before.rsplit('\n', 1)[-1].strip().casefold()
-        scope = candidate.get('scope', '').casefold()
-        if not (prefix.startswith(('this document', 'this agreement', 'this clause', 'dieses dokument', 'diese regelung'))
-                or (scope and prefix.startswith(scope))):
+        prefix = re.sub('^' + _SECTION, '', before.rsplit('\n', 1)[-1].strip(), flags=re.I)
+        scope = candidate.get('scope', '')
+        if not (re.match(_SELF_NOUN, prefix, re.I) or (scope and prefix.casefold().startswith(scope.casefold()))):
             issues.append('Applicability needs an explicit current-document or provision subject')
     return issues
 
