@@ -82,6 +82,12 @@ rsync -a --ignore-existing modal-results/full-e24-v2b/ runs/full-e24-v2b/
 
 Vor dem `rsync` mit `ls` prüfen, wo die `shard-*`-Ordner liegen.
 
+## Nacharbeit des abgeschlossenen Hauptlaufs
+
+Für die separat als ZIP übergebenen 761 Nacharbeitsdokumente gibt es eine
+[Anleitung mit Agent-Auftrag und lokaler Paketprüfung](extraktion-nacharbeit.md).
+Der Vollbestand und die Nacharbeitsunterlagen werden nicht in Git gespeichert.
+
 ## Für Cyrill: On-Prem-Lauf
 
 Plan auf dem Server anlegen, Ordner und Korpus auf den Laptop kopieren:
