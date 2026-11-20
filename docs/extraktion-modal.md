@@ -7,7 +7,7 @@ Es gibt zwei getrennte Läufe mit denselben Prompts und demselben Code:
 | `full-e24-v2b` | Modal, vLLM auf H100 | alle 256 Teile, Attribute + Relationen | **Hauptlauf** für JSONB-Import und Graph |
 | `full-e24-v2b-onprem` | Laptop (RTX 3060) + Projektserver (CPU), Ollama | Teile 1–3 komplett, Teil 4 nur Attribute | Laufzeit on-prem (Latenz, Pflegeaufwand) und Vergleich Ollama gegen vLLM auf denselben Dokumenten |
 
-vLLM rechnet `google/gemma-4-E4B-it` in BF16 mit Revision `4ecc2ba6…`, Ollama `gemma4:e4b` quantisiert. Die Ergebnisse sind ähnlich, aber nicht identisch. Darum werden die beiden Läufe **nie gemischt**: Jeder Teil hält Modell-Digest und Laufzeitumgebung fest, und das Zusammenführen lehnt gemischte Teile ab. Vor dem Hauptlauf prüft `validate`, ob vLLM auf Redwood-Development die TF1-Qualität erreicht.
+vLLM rechnet `google/gemma-4-E4B-it` in BF16 mit Revision `4ecc2ba6…`, Ollama `gemma4:e4b` quantisiert. Die Ergebnisse sind ähnlich, aber nicht identisch. Darum werden die beiden Läufe **nie gemischt**: Jeder Teil hält Modell-Digest und Laufzeitumgebung fest, und das Zusammenführen lehnt gemischte Teile ab. Einzige Ausnahme ist die Nacharbeit der 761 fehlgeschlagenen Dokumente des Hauptlaufs ([E40](entscheidungen.md), [Zusammenführung](extraktion-zusammenfuehrung.md)). Vor dem Hauptlauf prüft `validate`, ob vLLM auf Redwood-Development die TF1-Qualität erreicht.
 
 Der Bestand umfasst 50'281 Dokumente mit 120'024 Fenstern (384/64 Wörter).
 
