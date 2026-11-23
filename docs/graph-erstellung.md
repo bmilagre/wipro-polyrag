@@ -35,6 +35,10 @@ Dokumentziele werden eindeutig über `doc_id`, Titel oder bestätigte Eigenkennu
 
 Die Regeln prüfen Originaltext, Richtung, Endpunkttypen und explizite Beziehungshinweise. Rollen, Teiländerungen und Bedingungen bleiben erhalten. Ein blosses gemeinsames Auftreten erzeugt keine Vertrags- oder Produktzuordnung. Datumsangaben werden nur bei eindeutiger Tagesgenauigkeit übernommen; die Bedeutung einschliesslicher Enddaten bleibt für das spätere Retrieval zu berücksichtigen.
 
+## Mehrere Rechner und Fortsetzen
+
+`extract-relations` unterstützt `--shard i/N`, `--workers K` und `--resume` (wiederholt nur unvollständige Dokumente). Ablauf und Zusammenführen: [Extraktion auf mehreren Rechnern](extraktion-verteilt.md).
+
 ## Wiederholte Läufe
 
 JSONB und AGE werden für die gesamte Datei atomar aktualisiert. Identische Importe ändern nichts. Der Dry-Run meldet geplante Änderungen ohne Speicherung.

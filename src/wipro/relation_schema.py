@@ -11,7 +11,10 @@ SCHEMA = json.loads(SCHEMA_TEXT)
 RELATION_TYPES = tuple(SCHEMA['relations'])
 ENTITY_KINDS = tuple(SCHEMA['entity_kinds'])
 RULE_VERSION = 'relation-checks-v1'
-RESPONSE_VERSION = 'relation-output-v2'
+RESPONSE_VERSION = 'relation-output-v3'
+MAX_RELATIONS = 15   # per window (v3); with MAX_EVIDENCE the answer always fits the token budget
+MAX_EVIDENCE = 600   # characters per evidence quote (v3)
+MENTION_EXCLUDED_KINDS = ('Person',)   # v3: persons only via roles, not as bare mentions (email headers, attendee lists)
 
 # A clause character; "No." / "Nr." abbreviations do not end the clause.
 _CLAUSE = r'(?:[^.;\n]|(?<=\bno)\.|(?<=\bnr)\.)'
@@ -38,13 +41,14 @@ def response_schema():
     for name, definition in SCHEMA['relations'].items():
         properties = {'type': {'type': 'string', 'enum': [name]},
                       'source': endpoint(definition['source'], current=definition['source'] == ['Document']),
-                      'target': endpoint(definition['target']),
+                      'target': endpoint([k for k in definition['target'] if name != 'MENTIONS' or k not in MENTION_EXCLUDED_KINDS]),
                       **{key: {'type': 'string'} for key in ('evidence', 'role', 'scope', 'conditions', 'valid_from', 'valid_to')}}
+        properties['evidence'] = {'type': 'string', 'maxLength': MAX_EVIDENCE}
         properties['role'] = {'type': 'string', 'enum': ['customer', 'supplier'] if name == 'HAS_PARTY' else ['']}
         branches.append({'type': 'object', 'additionalProperties': False,
                          'properties': properties, 'required': list(properties)})
     return {'type': 'object', 'additionalProperties': False, 'required': ['relations'],
-            'properties': {'relations': {'type': 'array', 'items': {'anyOf': branches}}}}
+            'properties': {'relations': {'type': 'array', 'maxItems': MAX_RELATIONS, 'items': {'anyOf': branches}}}}
 
 
 def response_schema_sha256():

@@ -3,17 +3,23 @@ from copy import deepcopy
 import json
 from pathlib import Path
 import re
+import time
 
 import httpx
 
 from .config import digest, text_hash
 from .corpus import read_jsonl
+from .llm_backend import make_client
 from .relation_schema import (RELATION_TYPES, RULE_VERSION, RESPONSE_VERSION, SCHEMA, candidate_id,
                               check_relation, response_schema, response_schema_sha256, schema_sha256, valid_item)
+from .sharding import (DeviceLock, append_segment, check_run_config, code_sha256, file_sha256, host_name, in_shard,
+                       now_iso, prepare_resume, read_jsonl_tolerant, run_parallel, session_status,
+                       shard_label, summarize_segments)
 from .slm_extraction import locate, word_windows
 
 SYSTEM_PROMPT = (
-    'Extract only explicitly stated relations from this business-document excerpt. '
+    'Extract only explicitly stated relations from this excerpt of a company document '
+    '(contract, email, chat, ticket, meeting notes, wiki or CRM record). '
     'Use the allowed relation types and entity kinds. Copy endpoint names/identifiers, evidence, '
     'affected scope, conditions and dates verbatim. Evidence must include both endpoint mentions '
     'and the words establishing the relation. For every Document source, ALWAYS use '
@@ -33,9 +39,12 @@ SYSTEM_PROMPT = (
     'over adding generic words to its name. '
     'Do not infer roles, product assignments, replacement or validity from co-occurrence. '
     'Use empty strings for absent role/scope/conditions/dates, and an empty relations list '
-    'if no explicit relation exists. Include MENTIONS for explicitly named entities, including '
-    'when no stronger contractual relation is justified. A contact alone supports MENTIONS, '
-    'not HAS_PARTY. Emit each supported type; deduplicate repeated mentions of the same entity. '
+    'if no explicit relation exists. Include MENTIONS for explicitly named organizations, products '
+    'and contracts, including when no stronger contractual relation is justified; never emit MENTIONS '
+    'for persons (names in email headers, greetings, signatures or attendee lists are not relations). '
+    'A contact alone supports MENTIONS, not HAS_PARTY. Emit each supported type; deduplicate repeated '
+    'mentions of the same entity. Return at most 15 relations, the most specific first, each with a '
+    'short evidence quote (at most a few lines). '
     'HAS_PARTY roles are customer or supplier. '
     'Use explicit contract identifiers for Contract endpoints. Document endpoints name the '
     'referenced document, not its underlying business contract. '
@@ -132,7 +141,7 @@ def bind_relation(text, window_start, window, item):
 
 
 class SlmRelationExtractor:
-    def __init__(self, client, model, *, num_ctx=8192, num_predict=2048, think=False):
+    def __init__(self, client, model, *, num_ctx=8192, num_predict=4096, think=False):
         self.client, self.model, self.think = client, model, think
         self.options = {'temperature': 0, 'seed': 0, 'num_ctx': num_ctx, 'num_predict': num_predict}
 
@@ -169,42 +178,109 @@ class SlmRelationExtractor:
                 'candidates': list(candidates.values())}, raw
 
 
+def _run_config(model, digest_value, extractor, think, shard, corpus_sha256, selection_sha256):
+    """Everything a resumed run must share with the run it continues (workers/device may differ)."""
+    return {'model': model, 'model_digest': digest_value, 'options': extractor.options, 'think': think,
+            'word_window': 384, 'word_overlap': 64, 'relation_schema_sha256': schema_sha256(),
+            'prompt_sha256': digest({'system': SYSTEM_PROMPT, 'template': user_prompt('{excerpt}'),
+                                     'format': response_schema()}),
+            'rule_version': RULE_VERSION, 'response_schema_version': RESPONSE_VERSION,
+            'response_schema_sha256': response_schema_sha256(), 'evidence_binding_version': EVIDENCE_BINDING_VERSION,
+            # Code hash: rule changes without a RULE_VERSION bump must not mix within one shard.
+            'processor_sha256': {name: code_sha256(Path(__file__).with_name(name))
+                                 for name in ('relation_extraction.py', 'relation_schema.py', 'slm_extraction.py')},
+            'shard': shard_label(shard), 'corpus_sha256': corpus_sha256,
+            'selection_sha256': selection_sha256}
+
+
 def extract_to_file(corpus, output, *, model, ollama_url='http://localhost:11434', doc_ids=(),
-                    num_ctx=8192, num_predict=2048, think=False, timeout=3600, client=None):
+                    num_ctx=8192, num_predict=4096, think=False, timeout=3600, client=None,
+                    shard=None, workers=1, resume=False, takeover=False, progress=None):
+    """Extract relations to JSONL + raw answers + manifest.
+
+    shard: (i, N) keeps only the doc_ids of shard i (see wipro.sharding); workers: documents in
+    flight at once; resume: continue an existing output with the same configuration (any device),
+    retrying documents that were incomplete or not yet processed; takeover: continue a shard
+    another device had locked. Ctrl+C keeps every finished document.
+    """
     output = Path(output)
     raw_path, manifest_path = output.with_suffix('.raw.jsonl'), output.with_suffix('.manifest.json')
-    if any(path.exists() for path in (output, raw_path, manifest_path)):
-        raise ValueError('Relation output already exists; choose a new path.')
+    config_path = output.with_suffix('.run.json')
+    existing = [path for path in (output, raw_path, manifest_path, config_path) if path.exists()]
+    if existing and not resume:
+        raise ValueError('Relation output already exists; choose a new path or pass --resume.')
     if num_ctx <= 0 or num_predict <= 0:
         raise ValueError('Token budgets must be positive.')
+    if workers < 1:
+        raise ValueError('workers must be at least 1.')
     documents = list(read_jsonl(Path(corpus)))
     wanted = set(doc_ids)
     if wanted:
         documents = [doc for doc in documents if doc.doc_id in wanted]
         if {doc.doc_id for doc in documents} != wanted:
             raise ValueError('Requested relation documents are missing from the corpus.')
+    documents = [doc for doc in documents if in_shard(doc.doc_id, shard)]
     if not documents:
         raise ValueError('No documents selected.')
+    selected = {doc.doc_id for doc in documents}
     own_client = client is None
-    client = client or httpx.Client(base_url=ollama_url, timeout=timeout, trust_env=False)
+    client = client or make_client(ollama_url, timeout=timeout)   # Ollama, or vLLM via WIPRO_LLM_BACKEND
     try:
         response = client.get('/api/tags')
         response.raise_for_status()
         tags = {item['name']: item for item in response.json().get('models', [])}
         if model not in tags or not tags[model].get('digest'):
             raise ValueError('The requested SLM is not available with an identifiable digest.')
+        try:
+            ollama_version = client.get('/api/version').json().get('version')
+        except (httpx.HTTPError, ValueError):
+            ollama_version = None
         extractor = SlmRelationExtractor(client, model, num_ctx=num_ctx, num_predict=num_predict, think=think)
+        config = _run_config(model, tags[model]['digest'], extractor, think, shard, file_sha256(Path(corpus)),
+                             digest(sorted(selected)))
         output.parent.mkdir(parents=True, exist_ok=True)
-        rows = []
-        with output.open('x', encoding='utf-8') as stream, raw_path.open('x', encoding='utf-8') as raw_stream:
-            for doc in documents:
-                row, raw = extractor.extract(doc)
-                rows.append(row)
-                stream.write(json.dumps(row, ensure_ascii=False, allow_nan=False) + '\n')
-                stream.flush()
-                raw_stream.write(json.dumps({'doc_id': doc.doc_id, 'windows': raw}, ensure_ascii=False) + '\n')
-                raw_stream.flush()
-        complete = all(row['complete'] for row in rows)
+        if existing and not config_path.exists():
+            raise ValueError('Existing output has no run configuration (.run.json); it cannot be resumed.')
+        check_run_config(config_path, config, exists=bool(existing))
+        segments_path = output.with_suffix('.segments.jsonl')
+        with DeviceLock(output.with_suffix('.lock.json'), takeover=takeover):
+            kept, retried = ([], 0)
+            if existing:
+                kept, retried = prepare_resume(output, raw_path, selected, keep=lambda row: row.get('complete') is True)
+                if manifest_path.exists():
+                    manifest_path.unlink()   # rewritten below for the whole file
+            done = {row['doc_id'] for row in kept}
+            todo = [doc for doc in documents if doc.doc_id not in done]
+            if progress:
+                progress(f'{len(documents)} documents, {len(done)} already complete, {len(todo)} to do '
+                         f'({retried} incomplete retried), {workers} parallel.')
+            session = {'host': host_name(), 'started_at': now_iso(), 'workers': workers,
+                       'ollama_version': ollama_version}
+            started = time.perf_counter()
+            written, incomplete, error = 0, 0, None
+            try:
+                with output.open('a', encoding='utf-8') as stream, raw_path.open('a', encoding='utf-8') as raw_stream:
+                    for number, (doc, (row, raw)) in enumerate(run_parallel(todo, extractor.extract, workers), 1):
+                        stream.write(json.dumps(row, ensure_ascii=False, allow_nan=False) + '\n')
+                        stream.flush()
+                        raw_stream.write(json.dumps({'doc_id': doc.doc_id, 'windows': raw}, ensure_ascii=False) + '\n')
+                        raw_stream.flush()
+                        written += 1
+                        incomplete += not row['complete']
+                        if progress:
+                            progress(f"{len(done) + number}/{len(documents)} {doc.doc_id} "
+                                     f"{len(row['candidates'])} relations{'' if row['complete'] else ' INCOMPLETE'}")
+            except BaseException as exc:
+                error = exc
+                raise
+            finally:
+                append_segment(segments_path, {**session, 'ended_at': now_iso(),
+                                               'seconds': round(time.perf_counter() - started, 3),
+                                               'documents': written, 'stats': {'incomplete': incomplete},
+                                               'status': session_status(error)})
+        rows = read_jsonl_tolerant(output)
+        complete = len(rows) == len(documents) and all(row['complete'] for row in rows)
+        summary = summarize_segments(segments_path)
         manifest = {'schema_version': 'relation-run-v1', 'method': 'slm', 'model': model,
                     'model_digest': tags[model]['digest'], 'complete': complete, 'documents': len(rows),
                     'options': extractor.options, 'think': think,
@@ -213,12 +289,17 @@ def extract_to_file(corpus, output, *, model, ollama_url='http://localhost:11434
                     'response_schema_version': RESPONSE_VERSION,
                     'response_schema_sha256': response_schema_sha256(),
                     'evidence_binding_version': EVIDENCE_BINDING_VERSION,
-                    'prompt_sha256': digest({'system': SYSTEM_PROMPT, 'template': user_prompt('{excerpt}'), 'format': response_schema()}),
+                    'prompt_sha256': config['prompt_sha256'], 'processor_sha256': config['processor_sha256'],
                     'relation_types': list(RELATION_TYPES), 'rule_version': RULE_VERSION,
+                    'corpus_sha256': config['corpus_sha256'], 'shard': config['shard'],
+                    'selection_sha256': config['selection_sha256'], 'workers': workers,
+                    'ollama_version': ollama_version, 'seconds_total': summary['seconds_total'],
+                    'hosts': summary['hosts'], 'segments': summary['segments'],
                     'output_sha256': text_hash(output.read_bytes().decode('utf-8'))}
         manifest_path.write_text(json.dumps(manifest, indent=2) + '\n', encoding='utf-8')
         if not complete:
-            raise ValueError('Relation run is incomplete; its manifest blocks graph synchronization. Retry into a new output path.')
+            raise ValueError(f"Relation run is incomplete ({sum(not r['complete'] for r in rows)} documents); "
+                             'its manifest blocks graph synchronization. Rerun with --resume to retry them.')
         return {'documents': len(rows), 'complete': True, 'output': str(output)}
     finally:
         if own_client:
