@@ -68,6 +68,12 @@ Die Shardliste steht in `shards.json` (per Prüfsumme im Manifest gebunden), wei
 
 PostgreSQL-JSONB kann kein NUL speichern. Im Korpus gibt es keins; das Modell hat aber in einem Modal-Dokument (`dsid_3b4aba67cea243faaeb0be8ae6a1ab24`, Shard 2) den wörtlichen Text `\u0000` aus einem Chat als echtes NUL ausgegeben. Der Kandidat (`document_type`) ist bereits `rejected`. Ohne Reparatur scheitert der gesamte Attributimport (eine Transaktion). Das Skript ersetzt NUL **nur** in bereits verworfenen Kandidaten durch U+FFFD und listet jede Ersetzung mit dem Digest des Originalkandidaten unter `nul_repairs`; jedes andere NUL bricht ab. Der wörtliche Text `\u0000` als Ersatz scheidet aus, weil die NUL-Prüfung des Imports auch ihn ablehnt.
 
+### Identische Kandidaten-Duplikate (nur Attribute)
+
+`import-extractions` lehnt Kandidaten mit gleicher Import-Identität (Dokument, Feld, Wert, Label, Subjekt, Scope, Belegtext und -spanne) ab. Im Modal-Lauf haben 8'065 Dokumente solche Duplikate, insgesamt 10'007 überzählige Kopien: `document_type` 9'852, `customer_name` 73, `product_name` 38, `organization_name` 32, `supplier_name` 12. Ursache: Bei mehreren Fenstern liefert jedes Fenster dasselbe verworfene Label ohne Belegspanne (bzw. denselben Wert an derselben Stelle im Überlappungsbereich). Das Muster besteht auch im On-Prem-Lauf und ist keine Folge der Nacharbeit.
+
+`merge_nacharbeit.py` behält von byte-identischen Kandidaten nur die erste Kopie und listet jede Entfernung in `merged/identische-duplikate.json` (Dokument, Identität, Feld, Anzahl); das Manifest fasst sie unter `identical_duplicates` zusammen. Haben zwei Kandidaten dieselbe Identität, aber unterschiedlichen Inhalt (z. B. Status oder Score), bricht das Skript ab. Es geht dadurch keine Information verloren.
+
 ## Prüfung ohne Datenbank (21.11.2026)
 
 Auf dem Laptop mit `data/search-corpus-e24-v2/corpus.jsonl`:
@@ -94,6 +100,40 @@ uv run wipro sync-graph runs/full-e24-v2b/relations/merged/relations.jsonl
 ```
 
 Die Nachverarbeitung entfällt, wenn `rules/` und `final/` mitkopiert werden. Vorhandene, abweichende JSONB-Extraktionen werden nur mit `--replace` ersetzt.
+
+### Laufzeit von `sync-graph`: Indizes nötig
+
+Der erste echte `sync-graph`-Lauf (21.11.2026, 00:19) war nach 1 h 54 min erst bei rund 18 % der Dokumente und wurde quadratisch langsamer (Hochrechnung > 2 Tage), während alle Dokumentzeilen per `FOR UPDATE` gesperrt blieben. Ursache: Der Graph ist leer angelegt, AGE erzeugt die Label-Tabellen erst beim ersten `MERGE` innerhalb der Importtransaktion, und es gibt keine Indizes auf den Eigenschaften. Jede Abfrage pro Dokument (`MATCH ()-[r]->() WHERE r.owner_doc_id = …`, `MERGE (n:Kind {entity_id: …})`, `MERGE (s)-[r:TYPE {edge_id: …}]->(t)`) liest deshalb alle bisher geschriebenen Knoten bzw. Kanten. Der Lauf wurde abgebrochen (vollständiges Rollback, eine Transaktion).
+
+Behebung ohne Codeänderung, auf dem Server einmalig in `wipro_v3` (SQL in `runs/full-e24-v2b/import-logs/graph-indexes.sql` auf dem Server, nicht im Repo):
+
+- alle Labels aus `relation_schema` vorab angelegt (`create_vlabel` für die 9 Entitätsarten, `create_elabel` für die 8 Beziehungstypen);
+- je Label ein GIN-Index auf `properties` (für die Eigenschafts-Maps in `MATCH`/`MERGE`), je Kantenlabel zusätzlich ein Ausdrucksindex auf `owner_doc_id` sowie B-Baum-Indizes auf `start_id` und `end_id` (41 Indizes);
+- `sync-graph` mit `PGOPTIONS='-c enable_seqscan=off -c enable_mergejoin=off -c enable_hashjoin=off'` gestartet, nur für diese Verbindung. Ohne das wählt der Planer weiter Seq Scans, weil die Tabellen innerhalb der laufenden Transaktion leer erscheinen (keine Statistik für noch nicht committete Zeilen); ein zweiter Lauf nur mit Indizes wurde deshalb nach wenigen Minuten ebenfalls abgebrochen.
+
+Mit erzwungenen Indexplänen dauerte der Lauf 2 h 29 min statt hochgerechnet über 2 Tage. Er wurde gegen Ende trotzdem langsamer (von etwa 1.7 % auf 0.5 % der Dokumente pro Minute). Für künftige Importe gehören das Anlegen von Labels und Indizes in `wipro init-graph` und die Planereinstellung (`SET LOCAL`) in `GraphStore.sync`. Zusätzlich sollte `_existing_edges` die vorhandenen Kanten einmal vorab statt einmal pro Dokument lesen. Das ist noch nicht umgesetzt.
+
+## Importergebnis `wipro_v3` (21.11.2026)
+
+Server `wipro`, Checkout `~/wipro-polyrag` (Branch `feat/slm-parallel-sharding`, `7ff48f8`), Datenbank `wipro_v3` im Container `wipro-polyrag-db-1`. Logs unter `runs/full-e24-v2b/import-logs/`. Nachverarbeitung (`rules/`, `final/`) auf dem Server neu gerechnet, weil das lokale Manifest einen Windows-Pfad enthielt; Inhalt bis auf die Zeilenenden identisch.
+
+| Schritt | Zeit | Ergebnis |
+|---|---|---|
+| Backup | 20.11., 23:41 | `backups/wipro_v3-before-e24-import-20261121.dump` (860 MB, `pg_dump -Fc`, 7 Tabellen) |
+| `init-graph` | 00:04 | Spalte `documents.relation_candidates`, Graph `wipro_knowledge` |
+| `sync-graph --dry-run` | 00:04–00:06 | 1:40 min, gleiche Zahlen wie Lauf 3 |
+| `import-extractions --dry-run` | 00:15–00:17 | 50'281 würden aktualisiert, kein `--replace` nötig |
+| `import-extractions` | 00:17–00:19 | 50'281 aktualisiert, `run_id` `ca466e4a05fcdaa43d8262e1d2c1946184c6ea8a039f3b46b6e53693c6c11b26` |
+| `sync-graph` (Läufe 1 und 2) | 00:19–02:21 | abgebrochen, Rollback (siehe oben); Logs `relations-import-1-abgebrochen.log`, `-2-abgebrochen.log` |
+| `sync-graph` (Lauf 3) | 02:21–04:50 | 50'281 Dokumente, 150'184 Kanten eingefügt, 0 aktualisiert/gelöscht, 124'074 ungelöste Kandidaten, 50'281 JSONB aktualisiert |
+
+Kontrolle danach (nur lesend, danach `ANALYZE` auf `documents` und die Graph-Tabellen):
+
+- `documents`: 50'281 Zeilen, alle mit Attribut-Run `ca466e4a…` und mit `relation_candidates`.
+- Graph: 150'184 Kanten (`MENTIONS` 150'173, `DESCRIBES` 10, `APPLIES_TO` 1) und 121'077 Knoten (`Product` 53'692, `Organization` 26'500, `Service` 19'005, `Document` 12'099, `Project` 6'883, `Location` 1'458, `Pool` 1'399, `Contract` 41).
+- Datenbankgrösse danach: 3.0 GB.
+
+Fast alle Kanten sind `MENTIONS` (Dokument nennt eine Entität). Typisierte Beziehungen zwischen Entitäten bleiben fast alle ungelöst, als Kandidaten mit Status in `relation_candidates`. Das entspricht dem Dry-run und ist eine Eigenschaft der Endpunktauflösung, keine Folge des Imports.
 
 ## Für den Bericht
 

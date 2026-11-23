@@ -3,14 +3,27 @@ from __future__ import annotations
 import html
 import json
 from pathlib import Path
+import sys
 
 import streamlit as st
 
 from core import (attribute_title, discover, field_summary, gold_display, gold_evidence,
-                  highlighted, read_gold, read_rows, source_matches)
+                  highlighted, load_prompting, macro_f1, pipeline_counts, prompt_matches, raw_values,
+                  read_gold, read_raw, read_rows, reason_de, run_manifest, run_setup, seconds,
+                  source_matches, speed_ratio, timing, STATUS_DE)
 
 HERE = Path(__file__).resolve().parent
 PROJECT = HERE.parent.parent
+try:  # project scorer (stdlib only); without it the quality column stays empty
+    sys.path.insert(0, str(PROJECT / "src"))
+    from wipro.extraction_scoring import CORE_FIELDS, score
+except ImportError:
+    CORE_FIELDS, score = (), None
+try:  # versioned field descriptions the models receive
+    from wipro.extraction_schema import LABELS_PACKS, load_labels_pack
+except ImportError:
+    LABELS_PACKS, load_labels_pack = (), None
+PROMPTING = load_prompting(PROJECT / "src/wipro/slm_extraction.py")
 DEFAULT_ROOT = PROJECT / "runs/vm-extraction-comparisons"
 
 
@@ -45,6 +58,11 @@ max-height:580px;overflow:auto;padding:16px;background:#fff;color:#111827;border
 .value {font-size:17px;font-weight:600;line-height:1.5;color:#111827;overflow-wrap:anywhere;margin-bottom:8px}
 .evidence {padding:12px;background:#f3f4f6;color:#111827;border:1px solid #9ca3af;
 font:15px/1.6 ui-monospace,Menlo,monospace;white-space:pre-wrap;overflow-wrap:anywhere}
+.source.full {max-height:none}
+.flow {display:flex;flex-wrap:wrap;gap:6px;align-items:stretch;margin:4px 0 16px}
+.flow .step {flex:1 1 170px;padding:10px 12px;border:1px solid #9ca3af;border-radius:6px;background:#f9fafb;color:#111827;font-size:14px;line-height:1.45}
+.flow .step b {display:block;font-size:15px;margin-bottom:4px}
+.flow .arrow {align-self:center;color:#6b7280;font-size:20px}
 </style>""", unsafe_allow_html=True)
 
 
@@ -56,6 +74,23 @@ def rows_cached(path, modified, size):
 def read(path):
     stat = Path(path).stat()
     return rows_cached(str(path), stat.st_mtime_ns, stat.st_size)
+
+
+@st.cache_data(show_spinner=False)
+def gold_cached(folder, doc_ids):
+    found = {}
+    for doc_id in doc_ids:
+        try:
+            gold = read_gold(folder, doc_id)
+        except (ValueError, OSError):
+            gold = None
+        if gold is not None:
+            found[doc_id] = gold
+    return found
+
+
+def fmt_seconds(value):
+    return "—" if value is None else (f"{value:.2f} s" if value < 100 else f"{value:,.0f} s".replace(",", "'"))
 
 
 def preferred(items):
@@ -78,7 +113,8 @@ with st.sidebar:
     picks = []
     for side, default_root in (("Links", DEFAULT_LEFT), ("Rechts", DEFAULT_RIGHT)):
         selected_path = st.session_state.get(f"run-{side}") or st.session_state.get(f"root-{side}", str(default_root))
-        method_name = "SLM" if "slm" in str(selected_path).lower() else "GLiNER"
+        recorded = str(run_manifest(selected_path).get("method", "")).lower() if Path(selected_path).is_file() else ""
+        method_name = {"slm": "SLM", "gliner": "GLiNER"}.get(recorded) or ("SLM" if "slm" in str(selected_path).lower() else "GLiNER")
         st.subheader(method_name)
         root = Path(st.text_input(f"{method_name} · Run-Verzeichnis", str(default_root), key=f"root-{side}")).expanduser().resolve()
         if not root.is_dir():
@@ -119,7 +155,8 @@ ids = sorted(set(left) & set(right) if intersection else set(left) | set(right))
 if not ids:
     st.warning("Diese Varianten enthalten keine gemeinsamen Dokumente. Deaktiviere den Filter in der Seitenleiste.")
     st.stop()
-search = st.text_input("Dokument suchen", placeholder="Titel oder Dokument-ID …")
+run_ids = list(ids)
+search =st.text_input("Dokument suchen", placeholder="Titel oder Dokument-ID …")
 ids = [doc_id for doc_id in ids if search.casefold() in (doc_id + " " + corpus.get(doc_id, {}).get("title", "")).casefold()]
 if not ids:
     st.info("Keine Dokumente für diese Suche.")
@@ -164,9 +201,225 @@ for index, column in enumerate(st.columns(2, gap="large")):
         st.markdown("**Variante:** " + item["label"])
         if row is not None:
             populated = len({c.get("field") for c in row.get("candidates", [])})
-            st.caption(f"{populated} von {len(all_fields)} Attributen mit Funden · {len(row.get('candidates', []))} einzelne Funde")
+            st.caption(f"{populated} von {len(all_fields)} Attributen mit Funden · {len(row.get('candidates', []))} einzelne Funde"
+                       f" · Laufzeit für dieses Dokument: {fmt_seconds(seconds(row))}")
 
-overview, inspect, reference, raw = st.tabs(["Attributübersicht", "Textbelege", "Gold-Referenz", "Originaldaten"])
+original, overview, inspect, reference, method_tab, tradeoff, raw = st.tabs(
+    ["Originaltext", "Attributübersicht", "Textbelege", "Gold-Referenz", "Methodik", "Laufzeit & Qualität", "Originaldaten"])
+side_names = [f"{item['method']} · {item['run_name']}" for item in picks]
+
+with original:
+    if not source:
+        st.info("Quelltext nicht verfügbar. In der Seitenleiste den passenden Quellkorpus wählen.")
+    else:
+        text = source["text"]
+        st.markdown(f"**{html.escape(source.get('title') or doc_id)}**")
+        st.caption(f"{doc_id} · {len(text.split()):,} Wörter · {len(text):,} Zeichen".replace(",", "'"))
+        marks = st.radio("Markierungen im Text", ["Keine"] + side_names + (["Gold-Referenz"] if gold else []), horizontal=True)
+        if marks == "Keine":
+            body = html.escape(text)
+        elif marks == "Gold-Referenz":
+            body = highlighted(text, gold_evidence(gold, all_fields), NAMES) if source_matches(gold, source) else None
+        else:
+            row = rows[side_names.index(marks)]
+            body = highlighted(text, row.get("candidates", []), NAMES) if row and source_matches(row, source) else None
+        if body is None:
+            st.warning("Textversion passt nicht zu dieser Auswahl; Markierungen deaktiviert.")
+            body = html.escape(text)
+        elif marks != "Keine":
+            st.caption("Mit der Maus über eine Markierung fahren, um das Attribut zu sehen.")
+        st.markdown('<div class="source full">' + body + '</div>', unsafe_allow_html=True)
+        st.download_button("Originaltext herunterladen", text, file_name=f"{doc_id}.txt", mime="text/plain")
+
+
+@st.cache_data(show_spinner=False)
+def raw_cached(path, modified):
+    return read_raw(path)
+
+
+def raw_for(item):
+    raw_path = Path(item["path"]).with_suffix(".raw.jsonl")
+    return raw_cached(item["path"], raw_path.stat().st_mtime_ns if raw_path.is_file() else 0)
+
+
+with method_tab:
+    manifests = [run_manifest(item["path"]) for item in picks]
+    kinds = [str(m.get("method") or item["method"]).lower() for m, item in zip(manifests, picks)]
+    raws = [raw_for(item).get(doc_id) for item in picks]
+    st.caption("Wie aus einem unstrukturierten Dokument strukturierte Attribute werden. Beide Verfahren laufen durch denselben "
+               "Prozessor (E36): gleiche Fenster, gleiche Feldbeschreibungen, gleiche Belegprüfung und Feldregeln. "
+               "Nur der Modellaufruf unterscheidet sich.")
+    st.markdown("""<div class="flow">
+<div class="step"><b>1 · Fenster</b>Text in Abschnitte von 384 Wörtern mit 64 Wörtern Überlappung teilen.</div><div class="arrow">→</div>
+<div class="step"><b>2 · Modellaufruf</b>GLiNER: Textstellen mit Konfidenz je Feldbeschreibung, Dokumenttyp per Klassifikation.<br>SLM: Prompt mit Feldbeschreibungen, Antwort als JSON nach Schema, Werte wörtlich kopiert.</div><div class="arrow">→</div>
+<div class="step"><b>3 · Belegprüfung</b>Jeder Wert muss exakt im Originaltext stehen (Zeichenposition). SLM-Werte werden im Fenster gesucht; nicht gefunden = abgelehnt.</div><div class="arrow">→</div>
+<div class="step"><b>4 · Feldregeln</b><code>field-context-v1</code>: Kontext prüfen, z.&nbsp;B. Unterschriftsdatum ≠ Gültigkeitsbeginn, Name allein ≠ Kundenrolle, Verweis ≠ eigene Kennung. Nur eindeutige Kopfangaben werden bestätigt.</div><div class="arrow">→</div>
+<div class="step"><b>5 · Ergebnis</b>JSON je Dokument (<code>extraction-candidates-v2</code>): Wert, Beleg mit Position, Status und Begründung.</div>
+</div>""", unsafe_allow_html=True)
+
+    st.markdown("**Dieses Dokument Schritt für Schritt**")
+    steps = []
+    for item, row, raw_row, manifest, kind in zip(picks, rows, raws, manifests, kinds):
+        counts = pipeline_counts(row)
+        size, overlap = manifest.get("word_window", 384), manifest.get("word_overlap", 64)
+        windows = len(PROMPTING["word_windows"](source["text"], size, overlap)) if PROMPTING and source else None
+        if kind == "slm":
+            n_windows, n_values, n_invalid = raw_values(raw_row)
+            model = f"{n_values} Werte aus {n_windows} Antworten" + (f", {n_invalid} ungültiges JSON" if n_invalid else "") if raw_row else "Rohausgabe nicht vorhanden"
+        else:
+            classification = ((raw_row or {}).get("classification") or [{}])[0]
+            model = ("Dokumenttyp " + str(classification.get("label")) + (f" (Konfidenz {classification['confidence']:.2f})" if isinstance(classification.get("confidence"), (int, float)) else "")
+                     if classification.get("label") else "Rohausgabe nicht vorhanden") + "; Textstellen nicht separat protokolliert"
+        steps.append([f"{windows if windows is not None else '—'} Fenster ({size}/{overlap} Wörter)", model,
+                      f"{counts['valid_evidence']} mit gültigem Beleg, {counts['invalid_evidence']} ohne",
+                      f"{counts['field_rule']} durch Regel bewertet",
+                      f"{counts['findings']} Funde: {counts['confirmed']} bestätigt, {counts['candidate']} Kandidaten, {counts['rejected']} abgelehnt"])
+    labels_steps = ["1 · Fenster", "2 · Modellaufruf", "3 · Belegprüfung", "4 · Feldregeln", "5 · Ergebnis"]
+    st.dataframe([{"Schritt": label, **{name: s[i] for name, s in zip(side_names, steps)}} for i, label in enumerate(labels_steps)],
+                 hide_index=True, width="stretch")
+
+    st.markdown("**Konfiguration der Runs**")
+    for column, item, manifest, row, kind in zip(st.columns(2, gap="large"), picks, manifests, rows, kinds):
+        with column:
+            st.subheader(item["method"])
+            options = manifest.get("options") or {}
+            pack = (row or {}).get("labels_pack") or manifest.get("labels_pack")
+            config = [("Modell", manifest.get("model") or manifest.get("model_id")),
+                      ("Fenster / Überlappung", f"{manifest.get('word_window', '—')} / {manifest.get('word_overlap', '—')} Wörter"),
+                      ("Feldbeschreibungen", pack or "im Run nicht protokolliert"),
+                      ("Feldregeln", manifest.get("validation_rules")),
+                      ("Dokumenttyp", manifest.get("document_type_method") or (f"Label aus Liste im Prompt ({len(manifest.get('document_type_labels') or [])} Labels)" if kind == "slm" else None))]
+            if kind == "slm":
+                match = prompt_matches(PROMPTING, manifest)
+                config += [("Temperatur / Seed", f"{options.get('temperature', '—')} / {options.get('seed', '—')}"),
+                           ("Kontext / max. Antworttokens", f"{options.get('num_ctx', '—')} / {options.get('num_predict', '—')}"),
+                           ("Thinking", "aus" if manifest.get("think") is False else manifest.get("think")),
+                           ("System-Prompt", {True: "entspricht aktuellem Code", False: "weicht vom aktuellen Code ab", None: "nicht prüfbar"}[match])]
+            else:
+                config += [("Schwellwert Konfidenz", manifest.get("threshold")), ("Hardware", run_setup(manifest)["device"])]
+            st.dataframe([{"Einstellung": k, "Wert": "—" if v is None else str(v)} for k, v in config], hide_index=True, width="stretch")
+
+    st.markdown("**Was das Modell bekommt**")
+    recorded = [(row or {}).get("labels_pack") or m.get("labels_pack") for row, m in zip(rows, manifests)]
+    default_pack = next((p for p in recorded if p in LABELS_PACKS), LABELS_PACKS[-1] if LABELS_PACKS else None)
+    if load_labels_pack and default_pack:
+        pack = st.selectbox("Feldbeschreibungen (Paket)", LABELS_PACKS, index=LABELS_PACKS.index(default_pack),
+                            help="Vorausgewählt ist das im Run protokollierte Paket. Runs ohne Angabe: " +
+                                 (", ".join(n for n, p in zip(side_names, recorded) if not p) or "keine"))
+        labels = load_labels_pack(pack)
+        with st.expander(f"Feldbeschreibungen · {pack} · {len(labels)} Felder", expanded=True):
+            st.dataframe([{"Attribut": NAMES.get(f, f), "Feld": f, "Beschreibung an das Modell": d} for f, d in labels.items()],
+                         hide_index=True, width="stretch")
+    else:
+        labels = {}
+        st.info("Feldbeschreibungen nicht verfügbar (Projektcode unter src/ nicht gefunden).")
+
+    for item, manifest, raw_row, kind in zip(picks, manifests, raws, kinds):
+        vocab = sorted(set(manifest.get("document_type_labels") or []))
+        if kind == "slm":
+            with st.expander(f"{item['method']} · Prompt und Antwort für dieses Dokument"):
+                if not PROMPTING:
+                    st.info("Prompt-Code nicht gefunden.")
+                    continue
+                st.markdown("**System-Prompt**")
+                st.code(PROMPTING["SYSTEM_PROMPT"], language=None, wrap_lines=True)
+                windows = PROMPTING["word_windows"](source["text"], manifest.get("word_window", 384), manifest.get("word_overlap", 64)) if source else []
+                answers = (raw_row or {}).get("windows") or []
+                if windows and labels:
+                    number = st.number_input("Fenster", 1, len(windows), 1, key=f"window-{item['path']}") if len(windows) > 1 else 1
+                    start, end = windows[number - 1]
+                    st.markdown(f"**User-Prompt für Fenster {number} von {len(windows)}** (aus dem aktuellen Code rekonstruiert)")
+                    st.code(PROMPTING["user_prompt"](source["text"][start:end], labels, vocab), language=None, wrap_lines=True)
+                    with st.popover("Antwortschema (JSON Schema)"):
+                        st.json(PROMPTING["response_schema"](list(labels), vocab))
+                    if number <= len(answers):
+                        answer = answers[number - 1]
+                        st.markdown("**Rohantwort des Modells** (protokolliert im Run)")
+                        st.code(answer.get("content", ""), language="json", wrap_lines=True)
+                        duration = answer.get("total_duration_ns")
+                        st.caption(f"{answer.get('eval_count', '—')} Antworttokens · " + (f"{duration / 1e9:.2f} s" if isinstance(duration, (int, float)) else "Dauer unbekannt"))
+                    else:
+                        st.info("Für dieses Fenster ist keine Rohantwort protokolliert.")
+        else:
+            with st.expander(f"{item['method']} · Modellaufruf für dieses Dokument"):
+                st.code(f"""model.extract_entities_long(
+    text, labels=<Feldbeschreibungen>,   # je Feld eine Beschreibung, siehe Tabelle oben
+    threshold={manifest.get('threshold', 0.5)}, chunk_size={manifest.get('word_window', 384)}, chunk_overlap={manifest.get('word_overlap', 64)},
+    include_spans=True, include_confidence=True)   # -> Textstellen mit Position und Konfidenz
+
+model.classify_text_long(
+    text, {{"document_type": [{len(vocab)} Labels]}},
+    chunk_size={manifest.get('word_window', 384)}, chunk_overlap={manifest.get('word_overlap', 64)})   # -> ein Dokumenttyp""", language="python")
+                if vocab:
+                    st.caption("Dokumenttyp-Labels: " + ", ".join(vocab))
+                if raw_row:
+                    st.markdown("**Rohausgabe der Klassifikation** (protokolliert im Run)")
+                    st.json(raw_row.get("classification"), expanded=False)
+
+    st.markdown("**Prüfschritte je Fund**")
+    for column, item, row in zip(st.columns(2, gap="large"), picks, rows):
+        with column:
+            st.subheader(item["method"])
+            if not row:
+                st.info("Dokument in diesem Run nicht vorhanden.")
+                continue
+            st.dataframe([{"Attribut": NAMES.get(c.get("field"), c.get("field")),
+                           "Wert": c.get("label") or c.get("raw_value"),
+                           "Beleg im Text": (c.get("evidence") or {}).get("text"),
+                           "Status":STATUS_DE.get(c.get("status"), c.get("status")),
+                           "Regel": (c.get("validation") or {}).get("rule"),
+                           "Begründung": reason_de((c.get("validation") or {}).get("reason"))}
+                          for c in row.get("candidates", [])], hide_index=True, width="stretch")
+
+with tradeoff:
+    st.caption(f"Über alle {len(run_ids)} Dokumente der Auswahl (Suchfeld ignoriert). Laufzeit aus dem Feld `seconds` je Dokument, "
+               "ohne Laden des Modells. Qualität mit dem Projekt-Scorer (Stufe A, Makro-F1 über die 9 Kernfelder wie E36/E37), "
+               "nur auf Dokumenten mit Gold-Referenz.")
+    left_rows, right_rows = left, right
+    gold_docs = gold_cached(str(gold_folder), tuple(run_ids)) if gold_folder.is_dir() else {}
+    table, quality = [], []
+    for item, rows_of_run in zip(picks, (left_rows, right_rows)):
+        setup = run_setup(run_manifest(item["path"]))
+        t = timing(rows_of_run, run_ids)
+        try:
+            macro, per_field, scored = macro_f1(score, CORE_FIELDS, rows_of_run, gold_docs, run_ids) if score else (None, {}, 0)
+        except (ValueError, KeyError, TypeError) as exc:  # text hash of run and gold differ, or incomplete rows
+            macro, per_field, scored = None, {}, 0
+            st.warning(f"{item['method']}: Qualität nicht berechenbar ({type(exc).__name__}: {exc}).")
+        quality.append(per_field)
+        table.append({"Verfahren": f"{item['method']} · {item['run_name']}", "Modell": setup["model"], "Hardware": setup["device"],
+                      "Dokumente mit Zeit": t["documents"], "Gesamt": fmt_seconds(t["total"]),
+                      "Ø pro Dokument": fmt_seconds(t["mean"]), "Median pro Dokument": fmt_seconds(t["median"]),
+                      "Modell laden": fmt_seconds(setup["model_load_seconds"]),
+                      "Makro-F1 (Stufe A)": "—" if macro is None else f"{macro:.3f}",
+                      "Dokumente mit Gold": scored})
+    st.dataframe(table, hide_index=True, width="stretch")
+
+    ratio, timed = speed_ratio(left_rows, right_rows, run_ids)
+    f1s = [row["Makro-F1 (Stufe A)"] for row in table]
+    names = [item["method"] for item in picks]
+    cols = st.columns(2)
+    if ratio:
+        faster, factor = (names[0], ratio) if ratio >= 1 else (names[1], 1 / ratio)
+        cols[0].metric("Geschwindigkeit", f"{faster} {factor:.1f}× schneller", help=f"Mittlere Sekunden pro Dokument auf {timed} gemeinsamen Dokumenten")
+    else:
+        cols[0].metric("Geschwindigkeit", "—", help="Keine Laufzeiten in den Run-Dateien")
+    if "—" not in f1s:
+        diff = float(f1s[1]) - float(f1s[0])
+        cols[1].metric("Qualität (Makro-F1)", f"{names[1]} {float(f1s[1]):.3f} · {names[0]} {float(f1s[0]):.3f}", f"{diff:+.3f} rechts gegen links")
+    else:
+        cols[1].metric("Qualität (Makro-F1)", "—", help="Keine Gold-Referenzen oder kein Scorer verfügbar")
+    if len({row["Hardware"] for row in table}) > 1 or any("nicht protokolliert" in row["Hardware"] for row in table):
+        st.warning("Die Runs liefen auf unterschiedlicher oder nicht protokollierter Hardware. Der Geschwindigkeitsfaktor gilt nur für "
+                   "diese beiden Runs und ist kein fairer Verfahrensvergleich. Die Projektmessung (≈17× schneller für GLiNER, "
+                   "1.7 s gegen 29 s je Dokument) lief für beide Verfahren auf demselben Server mit 8 CPU.")
+
+    if any(quality):
+        st.markdown("**F1 je Kernfeld**")
+        st.dataframe([{"Attribut": NAMES.get(f, f), **{f"{n} · {item['run_name']}": ("—" if q.get(f) is None else f"{q[f]:.3f}")
+                                                        for n, item, q in zip(names, picks, quality)}} for f in CORE_FIELDS],
+                     hide_index=True, width="stretch")
+    st.caption("Viewer-Berechnung auf der aktuellen Auswahl, nicht die eingefrorene Testmessung (E37: SLM 0.818 gegen GLiNER 0.730 auf Redwood-Test).")
 with overview:
     st.caption("Alle Attribute sind sichtbar, auch ohne Treffer. Kein Fund bedeutet nicht, dass das Attribut im Dokument fehlt. Verglichen werden eindeutige Labels bzw. normalisierte Werte, sonst Rohwerte. Gleiche Werte bedeuten keine bestätigte Richtigkeit.")
     headings = {side: f"{item['method']} · {item['run_name']} · {item['label']}" for side, item in zip(("Links", "Rechts"), picks)}

@@ -163,5 +163,21 @@ def test_nul_only_repaired_in_rejected_candidates():
         mn.sanitize_nul({'d2': attribute_row('d2', [accepted])})
 
 
+def test_identical_copies_kept_once_but_differing_copies_stop():
+    label = {'field': 'document_type', 'label': 'chat_thread', 'raw_value': 'chat_thread', 'status': 'rejected',
+             'evidence': {'text': 'chat_thread', 'start': None, 'end': None}}
+    other = {'field': 'product_name', 'raw_value': 'X', 'status': 'candidate',
+             'evidence': {'text': 'X', 'start': 0, 'end': 1}}
+    rows = {'d1': attribute_row('d1', [label, other, dict(label), dict(label)])}
+    removed = mn.dedupe_identical(rows)
+    assert rows['d1']['candidates'] == [label, other]
+    assert removed == {'d1': [{'candidate_identity': mn.candidate_identity('d1', label),
+                               'field': 'document_type', 'copies_removed': 2}]}
+
+    same_identity = {**label, 'score': 0.5}
+    with pytest.raises(ValueError, match='share an import identity but differ'):
+        mn.dedupe_identical({'d2': attribute_row('d2', [label, same_identity])})
+
+
 def test_ranges():
     assert mn.ranges([1, 2, 3, 7, 9, 10]) == '1-3,7,9-10'

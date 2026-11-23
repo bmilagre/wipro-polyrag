@@ -30,6 +30,11 @@ PostgreSQL JSONB cannot store NUL. One Modal row contains a NUL that the model p
 literal text backslash-u0000 in a chat; that candidate is already rejected. NUL in rejected
 candidates is replaced by U+FFFD and listed under `nul_repairs`; a NUL anywhere else stops the
 merge. (The literal text would not work: the importer's NUL check also refuses it.)
+
+Attributes only: overlapping windows repeat findings; without a source span (mostly a rejected
+document_type label per window) the copies are byte-identical and the importer refuses them as
+duplicate identities. Exact copies are kept once and listed in identische-duplikate.json;
+candidates with the same identity but any other difference stop the merge.
 """
 from __future__ import annotations
 
@@ -96,6 +101,38 @@ def sanitize_nul(rows: dict) -> list[dict]:
         if _replace_nul(rest) != rest:
             raise ValueError(f'{doc_id}: NUL outside the candidates.')
     return repairs
+
+
+def candidate_identity(doc_id: str, candidate: dict) -> str:
+    """The identity wipro.extraction_import uses (payload: candidate_id); it refuses duplicates."""
+    evidence = candidate.get('evidence') or {}
+    return digest({'doc_id': doc_id, 'field': candidate.get('field'), 'raw_value': candidate.get('raw_value'),
+                   'label': candidate.get('label'), 'subject': candidate.get('subject'),
+                   'scope': candidate.get('scope'),
+                   'evidence': {key: evidence.get(key) for key in ('text', 'start', 'end')}})
+
+
+def dedupe_identical(rows: dict) -> dict:
+    """Overlapping windows repeat the same finding; without a source span (e.g. a rejected
+    document_type label) the copies are byte-identical, and the importer refuses them. Keep the
+    first copy, drop exact copies, list them; same identity with any other difference stops."""
+    removed = {}
+    for doc_id, row in rows.items():
+        kept, seen, dropped = [], {}, Counter()
+        for candidate in row['candidates']:
+            key = candidate_identity(doc_id, candidate)
+            if key not in seen:
+                seen[key] = candidate
+                kept.append(candidate)
+            elif candidate == seen[key]:
+                dropped[(key, candidate.get('field'))] += 1
+            else:
+                raise ValueError(f'{doc_id}: candidates share an import identity but differ.')
+        if dropped:
+            row['candidates'] = kept
+            removed[doc_id] = [{'candidate_identity': key, 'field': field, 'copies_removed': n}
+                               for (key, field), n in sorted(dropped.items())]
+    return removed
 
 
 def load_shards(run: Path, job: str, count: int) -> list[dict]:
@@ -199,7 +236,8 @@ def merge(run: Path, package: Path, review: Path, job: str) -> dict:
     manifest_path = output.with_suffix('.manifest.json')
     list_path = output.parent / 'nacharbeit-ersetzungen.json'
     shards_path = output.parent / 'shards.json'
-    if any(p.exists() for p in (output, manifest_path, list_path, shards_path)):
+    dup_path = output.parent / 'identische-duplikate.json'
+    if any(p.exists() for p in (output, manifest_path, list_path, shards_path, dup_path)):
         raise ValueError(f'{output.parent}: merge output already exists; remove it deliberately first.')
 
     shards = load_shards(run, job, count)
@@ -241,6 +279,7 @@ def merge(run: Path, package: Path, review: Path, job: str) -> dict:
         if incomplete:
             raise ValueError(f'{len(incomplete)} relation documents stay incomplete, e.g. {incomplete[:3]}.')
     nul_repairs = sanitize_nul(rows)
+    duplicates = dedupe_identical(rows) if job == 'attributes' else {}
 
     output.parent.mkdir(parents=True, exist_ok=True)
     order = sorted(rows)
@@ -302,10 +341,25 @@ def merge(run: Path, package: Path, review: Path, job: str) -> dict:
         'note': ('NUL characters (not storable in PostgreSQL JSONB, absent from the corpus) emitted by the model '
                  'in already rejected candidates, replaced by U+FFFD (the importer also refuses the literal text).'),
         'candidates': nul_repairs}
+    if job == 'attributes':
+        dup_content = json.dumps({'schema_version': 'identical-duplicates-v1', 'documents': duplicates},
+                                 indent=2, ensure_ascii=False) + '\n'
+        dup_path.write_text(dup_content, encoding='utf-8', newline='\n')
+        by_field = Counter()
+        for items in duplicates.values():
+            for item in items:
+                by_field[item['field']] += item['copies_removed']
+        manifest['identical_duplicates'] = {
+            'note': ('Byte-identical copies of a candidate (same import identity, usually a rejected '
+                     'document_type label without source span repeated per window) are kept once.'),
+            'documents': len(duplicates), 'copies_removed': sum(by_field.values()),
+            'copies_removed_by_field': dict(sorted(by_field.items())),
+            'file': dup_path.name, 'sha256': sha256(dup_content.encode('utf-8')).hexdigest()}
     manifest['output_sha256'] = file_sha256(output)
     manifest_path.write_text(json.dumps(manifest, indent=2, ensure_ascii=False) + '\n', encoding='utf-8', newline='\n')
     return {'job': job, 'documents': len(rows), 'replaced': len(replaced), 'output': str(output),
-            'labels_pack_sha256_variants': variants, 'models': sorted(models), 'nul_repairs': len(nul_repairs)}
+            'labels_pack_sha256_variants': variants, 'models': sorted(models), 'nul_repairs': len(nul_repairs),
+            'documents_with_identical_duplicates': len(duplicates)}
 
 
 def main():

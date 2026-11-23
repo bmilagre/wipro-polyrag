@@ -53,6 +53,15 @@ class DataTests(unittest.TestCase):
             self.assertEqual(options[0]['method'], 'SLM')
             self.assertEqual(options[0]['label'], 'final.jsonl')
 
+    def test_method_from_manifest_wins_over_folder_name(self):
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder) / 'prompt-tests'
+            root.mkdir()
+            (root / 'candidates.jsonl').write_text(json.dumps({'schema_version': 'extraction-candidates-v2', 'doc_id': 'one', 'candidates': []}) + '\n')
+            self.assertEqual(discover(root)[0][0]['method'], 'GLiNER')
+            (root / 'candidates.manifest.json').write_text(json.dumps({'method': 'slm'}))
+            self.assertEqual(discover(root)[0][0]['method'], 'SLM')
+
     def test_overlapping_spans_escaped_and_invalid_spans_ignored(self):
         text = '<ab>cd'
         candidates = [{"evidence": {"start": 0, "end": 3, "text": '<ab'}},
@@ -167,6 +176,24 @@ class AppTests(unittest.TestCase):
         self.assertTrue(all(app.dataframe[0].value['Gold-Referenz'] == 'Keine Referenz vorhanden'))
         self.assertEqual(len(app.get('form')), 0)
 
+    def test_original_text_and_method_tabs_render_with_raw_output(self):
+        (self.slm / 'final.manifest.json').write_text(json.dumps({
+            'method': 'slm', 'model': 'gemma', 'word_window': 384, 'word_overlap': 64, 'labels_pack': 'slm-v3-v1',
+            'options': {'temperature': 0, 'seed': 0}, 'document_type_labels': ['invoice']}))
+        answer = {'content': json.dumps({'customer_name': [{'text': 'Acme'}]}), 'eval_count': 7, 'total_duration_ns': 2e9}
+        (self.slm / 'final.raw.jsonl').write_text(''.join(json.dumps({'doc_id': d, 'windows': [answer]}) + '\n' for d in ('doc-1', 'doc-2')))
+        app = self.app()
+        self.assertEqual(len(app.exception), 0)
+        markdown = ' '.join(m.value for m in app.markdown)
+        self.assertIn('Customer: Acme', markdown)          # original text shown
+        self.assertIn('Dieses Dokument Schritt für Schritt', markdown)
+        self.assertIn('System-Prompt', markdown)
+        self.assertIn('customer_name', ' '.join(c.value for c in app.code))  # raw answer / user prompt
+        marks = next(r for r in app.radio if r.label == 'Markierungen im Text')
+        marks.set_value(marks.options[2]).run()
+        self.assertEqual(len(app.exception), 0)
+        self.assertIn('<mark', ' '.join(m.value for m in app.markdown))
+
     def test_same_variant_in_both_columns_and_hash_mismatch(self):
         app = self.app()
         app.text_input(key='root-Rechts').input(str(self.gliner)).run()
@@ -199,6 +226,79 @@ class AppTests(unittest.TestCase):
         slm_column = next(c for c in table.columns if c.startswith('SLM'))
         self.assertEqual(reference[gliner_column], 'Nicht angefragt')
         self.assertEqual(reference[slm_column], 'Kein Fund')
+
+
+class MethodTests(unittest.TestCase):
+    def test_prompting_is_taken_from_the_project_module(self):
+        from core import load_prompting, prompt_matches
+        prompting = load_prompting(Path(__file__).resolve().parents[2] / 'src/wipro/slm_extraction.py')
+        self.assertIsNotNone(prompting)
+        self.assertEqual(prompting['word_windows']('a b c d e', 3, 1), [(0, 5), (4, 9)])
+        self.assertIn('Excerpt:', prompting['user_prompt']('text', {'customer_name': 'desc'}, ['invoice']))
+        digest = hashlib.sha256(prompting['SYSTEM_PROMPT'].encode()).hexdigest()
+        self.assertTrue(prompt_matches(prompting, {'system_prompt_sha256': digest}))
+        self.assertFalse(prompt_matches(prompting, {'system_prompt_sha256': '0' * 64}))
+        self.assertIsNone(prompt_matches(prompting, {}))
+        self.assertIsNone(load_prompting(Path('missing.py')))
+
+    def test_raw_values_and_pipeline_counts(self):
+        from core import pipeline_counts, raw_values, read_raw, reason_de
+        raw = {'windows': [{'content': json.dumps({'a': [{'text': 'x'}, {'text': 'y'}], 'b': []})}, {'content': 'not json'}]}
+        self.assertEqual(raw_values(raw), (2, 2, 1))
+        self.assertEqual(raw_values(None), (0, 0, 0))
+        row = {'candidates': [
+            {'status': 'confirmed', 'validation': {'rule': 'field-context-v1', 'evidence_matches_source': True}},
+            {'status': 'candidate', 'validation': {'rule': 'source-span-v1', 'evidence_matches_source': True}},
+            {'status': 'rejected', 'validation': {'rule': 'source-span-v1', 'evidence_matches_source': False}}]}
+        self.assertEqual(pipeline_counts(row), {'findings': 3, 'invalid_evidence': 1, 'valid_evidence': 2, 'field_rule': 1,
+                                                'candidate': 1, 'confirmed': 1, 'rejected': 1})
+        self.assertEqual(reason_de('invoice date is not a effective date'), 'Invoice-Datum ist kein Gültigkeitsdatum')
+        self.assertEqual(reason_de('Explicit own-document attribute in header'), 'Eindeutiges Attribut im Dokumentkopf (bestätigt)')
+        self.assertEqual(reason_de('Unknown rule'), 'Unknown rule')
+        with tempfile.TemporaryDirectory() as folder:
+            run = Path(folder) / 'candidates.jsonl'
+            self.assertEqual(read_raw(run), {})
+            (Path(folder) / 'candidates.raw.jsonl').write_text(json.dumps({'doc_id': 'a', 'windows': []}) + '\n')
+            self.assertEqual(list(read_raw(run)), ['a'])
+
+
+class TradeoffTests(unittest.TestCase):
+    def test_timing_ignores_rows_without_seconds(self):
+        from core import timing
+        rows = {'a': {'seconds': 1.0}, 'b': {'seconds': 3.0}, 'c': {}, 'd': {'seconds': True}}
+        self.assertEqual(timing(rows, ['a', 'b', 'c', 'd', 'missing']),
+                         {'documents': 2, 'total': 4.0, 'mean': 2.0, 'median': 2.0})
+        self.assertEqual(timing({}, ['a'])['documents'], 0)
+
+    def test_speed_ratio_uses_only_documents_timed_in_both_runs(self):
+        from core import speed_ratio
+        left = {'a': {'seconds': 1.0}, 'b': {'seconds': 1.0}, 'c': {'seconds': 100.0}}
+        right = {'a': {'seconds': 17.0}, 'b': {'seconds': 17.0}, 'c': {}}
+        self.assertEqual(speed_ratio(left, right, ['a', 'b', 'c']), (17.0, 2))
+        self.assertEqual(speed_ratio(left, {}, ['a']), (None, 0))
+
+    def test_manifest_setup_reports_hardware_or_says_it_is_unknown(self):
+        from core import run_manifest, run_setup
+        with tempfile.TemporaryDirectory() as folder:
+            run = Path(folder) / 'candidates.jsonl'
+            self.assertEqual(run_manifest(run), {})
+            (Path(folder) / 'candidates.manifest.json').write_text(json.dumps(
+                {'model_id': 'gliner', 'device': 'cpu', 'torch_threads': 8, 'model_load_seconds': 6.0}))
+            self.assertEqual(run_setup(run_manifest(run)), {'model': 'gliner', 'device': 'CPU, 8 Threads', 'model_load_seconds': 6.0})
+        self.assertIn('nicht protokolliert', run_setup({'model': 'gemma', 'ollama_version': '1'})['device'])
+
+    def test_macro_f1_pools_blocks_and_counts_unscored_fields_as_zero(self):
+        from core import macro_f1
+        def fake_score(results, gold, fields):
+            self.assertEqual(set(results), {'a'})  # only documents with gold and prediction
+            c = lambda p, ph, g, gh: {'predictions': p, 'pred_hits': ph, 'gold': g, 'gold_hits': gh}
+            return {'stages': {'A': {'development/value': {'x': c(2, 1, 1, 1)}, 'test/value': {'x': c(2, 1, 1, 0)}}}}
+        macro, per_field, documents = macro_f1(fake_score, ('x', 'y'), {'a': {}, 'b': {}}, {'a': {}}, ['a', 'b'])
+        self.assertEqual(documents, 1)
+        self.assertAlmostEqual(per_field['x'], 0.5)  # P 2/4, R 1/2
+        self.assertIsNone(per_field['y'])
+        self.assertAlmostEqual(macro, 0.25)
+        self.assertEqual(macro_f1(fake_score, ('x',), {}, {}, ['a']), (None, {}, 0))
 
 
 if __name__ == '__main__':
