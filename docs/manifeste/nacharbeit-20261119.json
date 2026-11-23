@@ -1,0 +1,21 @@
+{
+  "schema_version": "wipro-nacharbeit-handoff-v1",
+  "run": "full-e24-v2b",
+  "zip_name": "nacharbeit-20261119.zip",
+  "zip_bytes": 6729356,
+  "zip_sha256": "94aae11a318fe9577af6e506da579994efa56f2fd0f3f30f0d8a84eacf24fcee",
+  "directory_name": "nacharbeit-20261119",
+  "package_manifest_sha256": "9e61d8eae5b2f48de886b6445b358113a06bf8a42aec6cc337428784ebc24a46",
+  "documents": 761,
+  "tasks": 766,
+  "tasks_by_job": {
+    "attributes": 489,
+    "relations": 277
+  },
+  "failed_windows": 770,
+  "status": "prepared_not_reviewed",
+  "source_commit": "33f442a8eb4f43bd6aa967956952c427e5ceaa3f",
+  "corpus_sha256": "91ee5827902f70505a745e9e01bc4c042c289cefc2ebc3bfb732b3da9bec7f2b",
+  "model_revision": "4ecc2ba63bcac23ba4a767fc87025b1450f84c9c",
+  "data_delivery": "separate_zip_not_in_git"
+}
