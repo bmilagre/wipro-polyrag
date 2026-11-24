@@ -83,6 +83,9 @@ def main():
     imports.add_argument('--manifest', type=Path, help='Default: extraction file with .manifest.json suffix')
     imports.add_argument('--replace', action='store_true', help='Explicitly replace different existing JSONB extractions')
     imports.add_argument('--dry-run', action='store_true', help='Check the complete import without writing')
+    projection = sub.add_parser('project-attributes',
+                                help='Fill typed filter columns from confirmed JSONB attributes (E41)')
+    projection.add_argument('--dry-run', action='store_true', help='Report the changes without writing')
     relations = sub.add_parser('extract-relations', help='Extract the eight relation types with a local SLM')
     relations.add_argument('corpus', type=Path)
     relations.add_argument('--model', required=True)
@@ -141,6 +144,16 @@ def main():
         store = Store(dsn)
         try:
             emit(store.import_extractions(run, replace=args.replace, dry_run=args.dry_run))
+        finally:
+            store.close()
+        return
+    if args.command == 'project-attributes':
+        dsn = os.environ.get('DATABASE_URL')
+        if not dsn:
+            raise ValueError('Set DATABASE_URL to the target experiment database.')
+        store = Store(dsn)
+        try:
+            emit(store.project_attributes(dry_run=args.dry_run))
         finally:
             store.close()
         return

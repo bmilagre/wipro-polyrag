@@ -217,6 +217,42 @@ class Store:
                 counts[self._apply_extraction(doc_id, payload, replace=replace, dry_run=dry_run)] += 1
         return {**counts, 'dry_run': dry_run, 'run_id': run.provenance['run_id']}
 
+    def project_attributes(self, *, dry_run=False):
+        """Atomically fill the typed filter columns from confirmed JSONB attributes (E41).
+
+        Recomputes every document; rows whose columns already match stay untouched.
+        """
+        from .attribute_projection import COLUMNS, PROJECTION_VERSION, project
+        counts = {'updated': 0, 'unchanged': 0}
+        filled = {column: 0 for column in COLUMNS if column != 'validity_status'}
+        status = {}
+        documents = 0
+        with self.conn.transaction():
+            # Readers continue; concurrent writers wait until the projection commits.
+            self.conn.execute('LOCK TABLE documents IN SHARE ROW EXCLUSIVE MODE')
+            cursor = self.conn.cursor(name='attribute_projection')
+            cursor.itersize = 500
+            cursor.execute('SELECT doc_id, extraction_candidates, ' + ', '.join(COLUMNS) +
+                           ' FROM documents ORDER BY doc_id')
+            for row in cursor:
+                documents += 1
+                new = project(row['extraction_candidates'])
+                for column in filled:
+                    filled[column] += new[column] is not None
+                status[new['validity_status']] = status.get(new['validity_status'], 0) + 1
+                if all(row[column] == new[column] for column in COLUMNS):
+                    counts['unchanged'] += 1
+                    continue
+                counts['updated'] += 1
+                if not dry_run:
+                    self.conn.execute(
+                        'UPDATE documents SET ' + ', '.join(f'{c}=%s' for c in COLUMNS) +
+                        ', updated_at=CURRENT_TIMESTAMP WHERE doc_id=%s',
+                        [new[c] for c in COLUMNS] + [row['doc_id']])
+            cursor.close()
+        return {**counts, 'filled': filled, 'validity_status': status, 'documents': documents,
+                'projection_version': PROJECTION_VERSION, 'dry_run': dry_run}
+
     def _save_document(self, doc, chunks, embeddings, manifest, *, progress=None,
                        extraction_payload=None, replace_extractions=False, stats=None):
         if len(embeddings) != len(chunks):

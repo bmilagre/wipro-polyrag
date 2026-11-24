@@ -5,6 +5,9 @@
         --thresholds runs/<dev-lauf>/field-thresholds.json \
         --output runs/<lauf>-pp/candidates.jsonl
 
+`--rule field-context-v2` confirms document-level attributes for the typed filter columns (E41);
+it reads `source_metadata.source_type` from the corpus.
+
 Works for GLiNER and SLM candidates alike (same rules for both in a comparison). Thresholds are
 chosen on development with scripts/sweep_field_thresholds.py and then frozen. Writes the new
 candidates and <output>.manifest.json; the input file is not changed.
@@ -32,9 +35,10 @@ def main():
     if args.thresholds:
         data = json.loads(args.thresholds.read_text(encoding='utf-8'))
         thresholds = {k: float(v) for k, v in data.get('thresholds', data).items()}
-    texts = {d.doc_id: d.text for d in read_jsonl(args.corpus)}
+    documents = {d.doc_id: d for d in read_jsonl(args.corpus)}
     rows = [json.loads(l) for l in args.candidates.read_text(encoding='utf-8').splitlines() if l.strip()]
-    out = [apply(r, texts[r['doc_id']], rules=tuple(args.rule), thresholds=thresholds) for r in rows]
+    out = [apply(r, documents[r['doc_id']].text, rules=tuple(args.rule), thresholds=thresholds,
+                 source_type=documents[r['doc_id']].source_metadata.get('source_type')) for r in rows]
     args.output.parent.mkdir(parents=True, exist_ok=True)
     with args.output.open('x', encoding='utf-8') as stream:
         for r in out:
@@ -42,9 +46,11 @@ def main():
     totals = {}
     for r in out:
         for rule, stats in r['postprocess']['stats'].items():
-            for k, v in (stats.get('dropped', {}) if rule == 'field_thresholds' else stats).items():
-                key = f'{rule}.{k}'
-                totals[key] = totals.get(key, 0) + v
+            flat = stats.get('dropped', {}) if rule == 'field_thresholds' else stats
+            for k, v in flat.items():
+                for sub, n in (v.items() if isinstance(v, dict) else [(None, v)]):
+                    key = f'{rule}.{k}' + (f'.{sub}' if sub else '')
+                    totals[key] = totals.get(key, 0) + n
     manifest = {
         'input': str(args.candidates), 'input_sha256': sha256(args.candidates.read_bytes()).hexdigest(),
         'rules': args.rule, 'thresholds': thresholds or {},

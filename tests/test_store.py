@@ -446,3 +446,25 @@ def test_corpus_extension_adds_documents_and_keeps_base(store):
     s.begin_corpus(manifest, "extension", extend=True)  # retry of the same extension is allowed
     s.finish_corpus()
     assert len(s.conn.execute("SELECT corpus_extensions FROM v1_manifest").fetchone()["corpus_extensions"]) == 1
+
+
+@pytest.mark.integration
+def test_project_attributes_fills_typed_columns_from_confirmed_values_only(store):
+    from psycopg.types.json import Jsonb
+    s, manifest = store
+    for doc_id in ('typed', 'empty'):
+        s.ingest(Document(doc_id, 'Original ' + doc_id), manifest, FakeEmbedder())
+    s.finish_corpus()
+    candidates = [{'field': 'document_type', 'normalized_value': 'invoice', 'status': 'confirmed'},
+                  {'field': 'document_version', 'normalized_value': '2', 'status': 'candidate'},
+                  {'field': 'effective_date', 'normalized_value': '2026-01-01', 'status': 'confirmed'},
+                  {'field': 'expiration_date', 'normalized_value': '2026-12-31', 'status': 'confirmed'}]
+    s.conn.execute("UPDATE documents SET extraction_candidates=%s WHERE doc_id='typed'", (Jsonb(candidates),))
+    dry = s.project_attributes(dry_run=True)
+    assert (dry['updated'], dry['unchanged'], dry['dry_run']) == (1, 1, True)
+    assert s.conn.execute("SELECT document_type FROM documents WHERE doc_id='typed'").fetchone()['document_type'] is None
+    assert s.project_attributes()['updated'] == 1
+    row = s.conn.execute("SELECT * FROM documents WHERE doc_id='typed'").fetchone()
+    assert (row['document_type'], row['document_version'], str(row['valid_from']), str(row['valid_to']),
+            row['validity_status']) == ('invoice', None, '2026-01-01', '2027-01-01', 'confirmed')
+    assert s.project_attributes()['unchanged'] == 2

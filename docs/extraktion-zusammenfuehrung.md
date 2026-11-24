@@ -113,6 +113,8 @@ Behebung ohne Codeänderung, auf dem Server einmalig in `wipro_v3` (SQL in `runs
 
 Mit erzwungenen Indexplänen dauerte der Lauf 2 h 29 min statt hochgerechnet über 2 Tage. Er wurde gegen Ende trotzdem langsamer (von etwa 1.7 % auf 0.5 % der Dokumente pro Minute). Für künftige Importe gehören das Anlegen von Labels und Indizes in `wipro init-graph` und die Planereinstellung (`SET LOCAL`) in `GraphStore.sync`. Zusätzlich sollte `_existing_edges` die vorhandenen Kanten einmal vorab statt einmal pro Dokument lesen. Das ist noch nicht umgesetzt.
 
+Nach dem Import sind die typisierten Spalten noch leer; Bestätigung und Projektion: [extraktion-bestaetigung.md](extraktion-bestaetigung.md) (E41).
+
 ## Importergebnis `wipro_v3` (21.11.2026)
 
 Server `wipro`, Checkout `~/wipro-polyrag` (Branch `feat/slm-parallel-sharding`, `7ff48f8`), Datenbank `wipro_v3` im Container `wipro-polyrag-db-1`. Logs unter `runs/full-e24-v2b/import-logs/`. Nachverarbeitung (`rules/`, `final/`) auf dem Server neu gerechnet, weil das lokale Manifest einen Windows-Pfad enthielt; Inhalt bis auf die Zeilenenden identisch.
