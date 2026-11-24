@@ -1,0 +1,176 @@
+{"doc_id": "dsid_01a8b282526c4bff9fc99ad07fc732be", "source_type": "gmail", "category": "order_form", "verdict": "wrong", "better": "none", "reason": "Redline order form sent with negotiation questions on invoicing entity; discussion, not order form"}
+{"doc_id": "dsid_0304b480b93948f6a01bcb7786d53631", "source_type": "gmail", "category": "invoice", "verdict": "wrong", "better": "none", "reason": "Customer requests final invoice and wiring details; not an invoice"}
+{"doc_id": "dsid_039773d65ec94fed9170c8ea8726219e", "source_type": "gmail", "category": "draft_amendment", "verdict": "wrong", "better": "none", "reason": "Mid-contract uplift request thread; asks pricing, attaches SOW; not amendment text"}
+{"doc_id": "dsid_03ffcc4201ca41a5a07be8ab22420ffc", "source_type": "gmail", "category": "order_form", "verdict": "wrong", "better": "none", "reason": "Customer questions on liability cap in draft order form"}
+{"doc_id": "dsid_044d1d1604de4715a8f3699269226536", "source_type": "gmail", "category": "amendment", "verdict": "unclear", "better": "draft_amendment", "reason": "Email transmits proposed DPA amendment v3 with its key terms; proposed, not executed"}
+{"doc_id": "dsid_07fa8799d58f4c4cbdae411b68917b59", "source_type": "gmail", "category": "order_form", "verdict": "wrong", "better": "none", "reason": "MSA liability carve-out negotiation ask"}
+{"doc_id": "dsid_0852a3f06772468a8dd5124c04747ec6", "source_type": "gmail", "category": "order_form", "verdict": "wrong", "better": "none", "reason": "RFQ for dedicated capacity; constraints, not order form"}
+{"doc_id": "dsid_0998eac23b584667a06d1d395f8f30d1", "source_type": "gmail", "category": "order_form", "verdict": "wrong", "better": "none", "reason": "Questions on invoice recipient/VAT in draft order form"}
+{"doc_id": "dsid_0b11d1bb2f684419ba2fb368dc97bc4c", "source_type": "gmail", "category": "invoice", "verdict": "wrong", "better": "none", "reason": "Vendor onboarding question about invoice submission methods"}
+{"doc_id": "dsid_0b25092599384fe69d18a79633496605", "source_type": "gmail", "category": "order_form", "verdict": "wrong", "better": "none", "reason": "DPA execution logistics; not order form"}
+{"doc_id": "dsid_0c3e251111184ceaa4c53ba6be929436", "source_type": "gmail", "category": "order_form", "verdict": "wrong", "better": "none", "reason": "Customer order form redlines/commercial asks; negotiation"}
+{"doc_id": "dsid_0e7f1e4b111142f693e2d9a2cc425035", "source_type": "gmail", "category": "order_form", "verdict": "wrong", "better": "none", "reason": "Expansion pricing exploration"}
+{"doc_id": "dsid_0e90395fdbca4eaeba873141c9f393e0", "source_type": "gmail", "category": "invoice", "verdict": "wrong", "better": "none", "reason": "Request for consolidated invoice format; not an invoice"}
+{"doc_id": "dsid_101a9bb9e2184ce69d7ce58388bb2375", "source_type": "gmail", "category": "order_form", "verdict": "wrong", "better": "none", "reason": "Vendor form and PO structure questions"}
+{"doc_id": "dsid_10a12dd512244b79bf14db31edebeeb9", "source_type": "gmail", "category": "invoice", "verdict": "wrong", "better": "none", "reason": "Proration question for add-on; not an invoice"}
+{"doc_id": "dsid_10cf476155234692bda822825d7165e5", "source_type": "gmail", "category": "master_services_agreement", "verdict": "wrong", "better": "none", "reason": "Commercial appendix proposal on crediting; not MSA text"}
+{"doc_id": "dsid_15af011f3c5e4a9991384920200be19a", "source_type": "gmail", "category": "invoice_correction", "verdict": "wrong", "better": "none", "reason": "Billing dispute requesting credit; not a correction notice"}
+{"doc_id": "dsid_192e272a1bd04f3c8a6e86fdb7eaab7e", "source_type": "gmail", "category": "order_form", "verdict": "wrong", "better": "none", "reason": "Questions to capture in order form; discussion"}
+{"doc_id": "dsid_1988872fc49d44fdafef8ff5b0f80f49", "source_type": "gmail", "category": "draft_amendment", "verdict": "wrong", "better": "none", "reason": "Renewal SOC 2 evidence discussion; no amendment text"}
+{"doc_id": "dsid_1c32d66cf16c48ada1ee6dd2b6092977", "source_type": "gmail", "category": "order_form", "verdict": "wrong", "better": "none", "reason": "POC extension/credit ask"}
+{"doc_id": "dsid_1c64d9ac508a48d4858c29b0005c7535", "source_type": "gmail", "category": "master_services_agreement", "verdict": "wrong", "better": "none", "reason": "Internal thread on DPA/MSA redline asks"}
+{"doc_id": "dsid_1d187b3b524b40c99d48aa8d01880b9a", "source_type": "gmail", "category": "invoice", "verdict": "wrong", "better": "none", "reason": "Payment reconciliation/VAT hold discussion"}
+{"doc_id": "dsid_2531786a6279413fa92c9104b519b3d5", "source_type": "gmail", "category": "order_form", "verdict": "wrong", "better": "none", "reason": "Liability cap and SLA credit negotiation points"}
+{"doc_id": "dsid_25e980c930804f408f6d601d0f551a96", "source_type": "gmail", "category": "invoice", "verdict": "wrong", "better": "none", "reason": "Long-term prepay pricing question"}
+{"doc_id": "dsid_26a6ca8c93af45b6bce8aaff07f42d9a", "source_type": "gmail", "category": "order_form", "verdict": "wrong", "better": "none", "reason": "Vendor tax onboarding and PO next steps"}
+{"doc_id": "dsid_2aaf5a828fcc4d9abec26bcc73ab2a5a", "source_type": "gmail", "category": "invoice_correction", "verdict": "wrong", "better": "none", "reason": "Customer reports VAT error, payment on hold; requests correction"}
+{"doc_id": "dsid_2ac37016524c431492147769f258db85", "source_type": "gmail", "category": "draft_amendment", "verdict": "wrong", "better": "none", "reason": "Reseller addendum redline discussion of pass-through items"}
+{"doc_id": "dsid_2c7f84bfeeb94fb4828a8cbec41e15e4", "source_type": "gmail", "category": "draft_amendment", "verdict": "wrong", "better": "none", "reason": "DPA redline questions on telemetry retention"}
+{"doc_id": "dsid_2d8fd624a8f9496398a40d8525deb7a8", "source_type": "gmail", "category": "invoice", "verdict": "wrong", "better": "none", "reason": "GPU burst request with billing split question"}
+{"doc_id": "dsid_2eb2ae6e732948c1bf7605a331a4fc37", "source_type": "gmail", "category": "order_form", "verdict": "wrong", "better": "none", "reason": "Legal questions on IP/training in order form draft"}
+{"doc_id": "dsid_2ec8a6fb3bc443f4ad7ac1f363f4667d", "source_type": "gmail", "category": "order_form", "verdict": "wrong", "better": "none", "reason": "Discount ladder clarification request"}
+{"doc_id": "dsid_31e5aa8314f24d73a358cbc0d479474c", "source_type": "gmail", "category": "draft_amendment", "verdict": "wrong", "better": "none", "reason": "Renewal asks; requests SLA addendum, no text"}
+{"doc_id": "dsid_3446d2b6ed8441499602493567ace042", "source_type": "gmail", "category": "order_form", "verdict": "wrong", "better": "none", "reason": "Transmits draft performance rider/annex, not an order form"}
+{"doc_id": "dsid_357944013a01430cb5a4eb3ca8fdc46a", "source_type": "gmail", "category": "invoice", "verdict": "wrong", "better": "none", "reason": "Invoice routing and month-close questions"}
+{"doc_id": "dsid_37b10bb68e60472bb9b45d35afd7c2d1", "source_type": "gmail", "category": "invoice", "verdict": "wrong", "better": "none", "reason": "Wire allocation request across open invoices"}
+{"doc_id": "dsid_3c36e2c3d8f04a3fa3d37d76452501bd", "source_type": "gmail", "category": "order_form", "verdict": "wrong", "better": "none", "reason": "Request for higher commit proposal"}
+{"doc_id": "dsid_3f863ac921e043f68fceaa4bbef92a37", "source_type": "gmail", "category": "order_form", "verdict": "wrong", "better": "none", "reason": "Seat swap request asking for proforma"}
+{"doc_id": "dsid_41f6050e47e04ae0b1562d0b3900d4f2", "source_type": "gmail", "category": "order_form", "verdict": "wrong", "better": "none", "reason": "Order form clarification questions"}
+{"doc_id": "dsid_42f3819582db4e1696466bbbbcc3bece", "source_type": "gmail", "category": "master_services_agreement", "verdict": "wrong", "better": "none", "reason": "Privacy/data-use questions; not MSA"}
+{"doc_id": "dsid_43af5d3e80304428b801ff302a3dbc63", "source_type": "gmail", "category": "order_form", "verdict": "wrong", "better": "none", "reason": "Renewal capacity uplift request"}
+{"doc_id": "dsid_45697e4ab71e48b6b296575757e05d76", "source_type": "gmail", "category": "order_form", "verdict": "wrong", "better": "none", "reason": "Renewal capacity increase request"}
+{"doc_id": "dsid_45bc0d7e514948f889e01bdd3d051956", "source_type": "gmail", "category": "order_form", "verdict": "wrong", "better": "none", "reason": "Kickoff asking to put MSA/Order Form in place"}
+{"doc_id": "dsid_47809d1822b744b7be42212d4342adcd", "source_type": "gmail", "category": "invoice", "verdict": "wrong", "better": "none", "reason": "Internal VAT posting reclass issue"}
+{"doc_id": "dsid_48b479804f5d48b9a64298de5798ef00", "source_type": "gmail", "category": "invoice", "verdict": "wrong", "better": "none", "reason": "Pilot billing explanation request"}
+{"doc_id": "dsid_49dab06873de4ae6accf788ef8de7e1c", "source_type": "gmail", "category": "invoice", "verdict": "wrong", "better": "none", "reason": "Customer payment/VAT question about an invoice; not the invoice"}
+{"doc_id": "dsid_4ad8c4fbc2394e529f2f0d6cf201e840", "source_type": "gmail", "category": "invoice_correction", "verdict": "wrong", "better": "none", "reason": "Customer reports duplicate lines, requests reconciliation"}
+{"doc_id": "dsid_4b62ed9baebf4b26ab9c7c98fa2a3f16", "source_type": "gmail", "category": "order_form", "verdict": "wrong", "better": "none", "reason": "Order form redline negotiation on damages"}
+{"doc_id": "dsid_4bf42bba14be4bbaa4be9c1f244e7c47", "source_type": "gmail", "category": "invoice", "verdict": "wrong", "better": "none", "reason": "Demo recap and pricing ask"}
+{"doc_id": "dsid_4c83a494ccf14f03999728f3adbf3090", "source_type": "gmail", "category": "order_form", "verdict": "wrong", "better": "none", "reason": "SOW billing questions"}
+{"doc_id": "dsid_4dfda0f18235400f84354988f10528ff", "source_type": "gmail", "category": "draft_amendment", "verdict": "wrong", "better": "none", "reason": "Customer contract remedy requirement; no amendment text"}
+{"doc_id": "dsid_4f3a4881e69e47e4824174158cd59232", "source_type": "gmail", "category": "order_form", "verdict": "wrong", "better": "none", "reason": "DPA/order form redline questions"}
+{"doc_id": "dsid_4f5fc63270c9446283391e99f4ea589d", "source_type": "gmail", "category": "amendment", "verdict": "wrong", "better": "none", "reason": "Internal approval request for non-standard terms; not amendment text"}
+{"doc_id": "dsid_508a65b536af4035846592a4b94b4e44", "source_type": "gmail", "category": "order_form", "verdict": "wrong", "better": "none", "reason": "Renewal term and capacity asks"}
+{"doc_id": "dsid_511082cdd8b14eda9a68027ff8e57b35", "source_type": "gmail", "category": "invoice", "verdict": "wrong", "better": "none", "reason": "PO setup and invoicing preferences discussion"}
+{"doc_id": "dsid_51585221028c4a65a2fedab839c31da9", "source_type": "google_drive", "category": "draft_amendment", "verdict": "wrong", "better": "none", "reason": "POC scoping and pricing proposal doc, not an amendment"}
+{"doc_id": "dsid_51ecaec2fe6a416e82650fa555341397", "source_type": "gmail", "category": "invoice", "verdict": "wrong", "better": "none", "reason": "Pricing alignment and burst handling questions"}
+{"doc_id": "dsid_52e29033e8d0416486ce5a01ba1fd583", "source_type": "gmail", "category": "order_form", "verdict": "wrong", "better": "none", "reason": "POC extension and pricing question"}
+{"doc_id": "dsid_5446e7ab3bab4dd98794f444d57c9197", "source_type": "gmail", "category": "order_form", "verdict": "wrong", "better": "none", "reason": "Invoice trace-token/PO requirements"}
+{"doc_id": "dsid_55541cef5e724b2eb3a302c8748de7eb", "source_type": "google_drive", "category": "draft_amendment", "verdict": "wrong", "better": "none", "reason": "Internal pilot playbook; rider only mentioned"}
+{"doc_id": "dsid_5558b568bb114be498c5deef1cc4ab30", "source_type": "gmail", "category": "master_services_agreement", "verdict": "wrong", "better": "none", "reason": "SLA template review feedback; not MSA"}
+{"doc_id": "dsid_55c6d212571a474ebae8662587d32241", "source_type": "google_drive", "category": "master_services_agreement", "verdict": "wrong", "better": "none", "reason": "Personal negotiation scratchpad notes"}
+{"doc_id": "dsid_55eb3d670393411ebbe4ece6b089b6d5", "source_type": "gmail", "category": "order_form", "verdict": "wrong", "better": "none", "reason": "AWS co-sell enlistment request"}
+{"doc_id": "dsid_57859ab56a5a4cc8b003a5ab8e86dc58", "source_type": "gmail", "category": "order_form", "verdict": "wrong", "better": "none", "reason": "Vendor onboarding and PO request"}
+{"doc_id": "dsid_58ec55dd262e43f5a6bfac83a09ab74f", "source_type": "gmail", "category": "master_services_agreement", "verdict": "wrong", "better": "none", "reason": "MSA/Order Form kickoff intake"}
+{"doc_id": "dsid_5acbeb32b2c74426923d14459a281bda", "source_type": "gmail", "category": "draft_amendment", "verdict": "wrong", "better": "none", "reason": "Dedicated capacity planning request"}
+{"doc_id": "dsid_5bc93998011e4c6a8f8b549e795e4a65", "source_type": "gmail", "category": "invoice", "verdict": "wrong", "better": "none", "reason": "Onboarding tax/PO info request"}
+{"doc_id": "dsid_5f4eb009385842b7a7438f256bb1fb78", "source_type": "gmail", "category": "order_form", "verdict": "wrong", "better": "none", "reason": "Trade show endcap layout notes"}
+{"doc_id": "dsid_61bade624ebe4b01b089e71e9d45d028", "source_type": "gmail", "category": "order_form", "verdict": "wrong", "better": "none", "reason": "Legal questions on order form"}
+{"doc_id": "dsid_61e9df7e87204970a518defa8deffce4", "source_type": "gmail", "category": "order_form", "verdict": "wrong", "better": "none", "reason": "PO field and net-term requirements request"}
+{"doc_id": "dsid_6249dd3994b141f4bbba3a26bd185c0b", "source_type": "google_drive", "category": "invoice", "verdict": "wrong", "better": "none", "reason": "Unit economics worksheet; not an invoice"}
+{"doc_id": "dsid_655710287f5545009015a2010078835f", "source_type": "gmail", "category": "order_form", "verdict": "wrong", "better": "none", "reason": "Renewal proposal recommendation; not order form"}
+{"doc_id": "dsid_675cfa6cc658419cadbd4735d5fa102d", "source_type": "gmail", "category": "invoice", "verdict": "wrong", "better": "none", "reason": "Discovery recap for invoice estimate"}
+{"doc_id": "dsid_67a8c3300752435296938175e9a1daf5", "source_type": "google_drive", "category": "amendment", "verdict": "correct", "better": "amendment", "reason": "Document is the actual Addendum to MSA contract text"}
+{"doc_id": "dsid_6c339854566f494b8b14e86a244579bb", "source_type": "gmail", "category": "master_services_agreement", "verdict": "wrong", "better": "none", "reason": "MSA redline negotiation points"}
+{"doc_id": "dsid_6cd0e46bf77e42588747ad5ebae4a69f", "source_type": "gmail", "category": "invoice", "verdict": "wrong", "better": "none", "reason": "Pilot billing clarification"}
+{"doc_id": "dsid_6fbfb7aa56ab40b9850415b0715f29d0", "source_type": "gmail", "category": "master_services_agreement", "verdict": "wrong", "better": "none", "reason": "MSA redline discussion on governing law"}
+{"doc_id": "dsid_7308e665e0e44119bc0e04d1d12218f9", "source_type": "gmail", "category": "order_form", "verdict": "wrong", "better": "none", "reason": "MSA liability carve-out ask"}
+{"doc_id": "dsid_73734fcb3a514a1e8ad66708273c66c1", "source_type": "gmail", "category": "invoice", "verdict": "correct", "better": "invoice", "reason": "Email sends invoice INV-6374 for April usage attached with remittance asks"}
+{"doc_id": "dsid_73a313e147474a65a1c03dd780187e37", "source_type": "gmail", "category": "order_form", "verdict": "wrong", "better": "none", "reason": "Pilot residency/audit requirements"}
+{"doc_id": "dsid_77fdc9392195429f97ba467c8e77e848", "source_type": "gmail", "category": "master_services_agreement", "verdict": "wrong", "better": "none", "reason": "Internal deal desk request on pricing terms"}
+{"doc_id": "dsid_7a29e84874b14e4389bddcd5be04b9d2", "source_type": "gmail", "category": "master_services_agreement", "verdict": "wrong", "better": "none", "reason": "Publicity clause redline proposal"}
+{"doc_id": "dsid_7ab751be00ad4eaea4736ffdabe74999", "source_type": "gmail", "category": "order_form", "verdict": "wrong", "better": "none", "reason": "Internal discussion of customer redlines"}
+{"doc_id": "dsid_7abd93fae83e4127aad00df9c9b6a33b", "source_type": "gmail", "category": "order_form", "verdict": "wrong", "better": "none", "reason": "Order form pricing questions before signature"}
+{"doc_id": "dsid_7b191b7a301d4b0fbb413c1e2de073cc", "source_type": "gmail", "category": "order_form", "verdict": "wrong", "better": "none", "reason": "Customer order form redline asks"}
+{"doc_id": "dsid_7c41d943a1d4464a93e46720651feca7", "source_type": "gmail", "category": "order_form", "verdict": "wrong", "better": "none", "reason": "Discovery recap and pilot proposal"}
+{"doc_id": "dsid_7c98bb2266e54cc984a53c62e67ca771", "source_type": "gmail", "category": "order_form", "verdict": "wrong", "better": "none", "reason": "Post-call recap on model suitability"}
+{"doc_id": "dsid_7cebc62d1f9c4734962c739518d20195", "source_type": "gmail", "category": "order_form", "verdict": "wrong", "better": "none", "reason": "Order form questions on remit/tax"}
+{"doc_id": "dsid_7d48a64a6e42437bbba2d94628524c98", "source_type": "gmail", "category": "invoice", "verdict": "wrong", "better": "none", "reason": "Pilot billing question"}
+{"doc_id": "dsid_7e1844192ccf4c85aa9fa5d1e8cb1d3e", "source_type": "gmail", "category": "draft_amendment", "verdict": "wrong", "better": "none", "reason": "DPA open items; amendment only promised"}
+{"doc_id": "dsid_7e333b2566f443e0b53f9f279c8ab377", "source_type": "gmail", "category": "order_form", "verdict": "wrong", "better": "none", "reason": "MSA subprocessor redline discussion"}
+{"doc_id": "dsid_822dc2af16db4a829fdcb67038611e65", "source_type": "gmail", "category": "order_form", "verdict": "wrong", "better": "none", "reason": "Order form/DPA redline questions"}
+{"doc_id": "dsid_834688b91cf741b6bd5ce3fa022361c0", "source_type": "gmail", "category": "invoice", "verdict": "wrong", "better": "none", "reason": "Customer disputes invoice lines; requests credit"}
+{"doc_id": "dsid_83df68872da649cf81cd7e2079cd75ce", "source_type": "gmail", "category": "invoice", "verdict": "correct", "better": "invoice", "reason": "Vendor sends invoice PDF with due date and payment options"}
+{"doc_id": "dsid_8444c27a115e498584227cabee03a011", "source_type": "gmail", "category": "order_form", "verdict": "wrong", "better": "none", "reason": "Commercial questions on draft order form"}
+{"doc_id": "dsid_8713e73e8e734c53bbccbb8d517145aa", "source_type": "gmail", "category": "order_form", "verdict": "wrong", "better": "none", "reason": "Order form redline asks"}
+{"doc_id": "dsid_874053eba58044d9805ebd73fc9f9e27", "source_type": "gmail", "category": "order_form", "verdict": "wrong", "better": "none", "reason": "Discovery recap trial and payment path"}
+{"doc_id": "dsid_87aa521b654b4e95bc58f644f1beff06", "source_type": "gmail", "category": "amendment", "verdict": "wrong", "better": "none", "reason": "Security questionnaire follow-up"}
+{"doc_id": "dsid_89b022f151e44d01a706f7dfca5c304a", "source_type": "gmail", "category": "order_form", "verdict": "wrong", "better": "none", "reason": "Request for order-form language"}
+{"doc_id": "dsid_8d7edc244ade42888cb48ca0a27f3fa2", "source_type": "gmail", "category": "order_form", "verdict": "wrong", "better": "none", "reason": "Order form redline discussion"}
+{"doc_id": "dsid_90aa47253beb429d80bf874c4e3af320", "source_type": "gmail", "category": "invoice_correction", "verdict": "wrong", "better": "none", "reason": "Customer requests corrected invoice; not correction"}
+{"doc_id": "dsid_91d660fd23a94dc0ac9aac8332e053bd", "source_type": "gmail", "category": "order_form", "verdict": "wrong", "better": "none", "reason": "Order form indemnity redline discussion"}
+{"doc_id": "dsid_933b5e95fa0b47edbe073bf4a218572d", "source_type": "gmail", "category": "order_form", "verdict": "wrong", "better": "none", "reason": "Order form liability redline discussion"}
+{"doc_id": "dsid_93a534f6d21f4842942c9da8fb98e4e7", "source_type": "gmail", "category": "order_form", "verdict": "wrong", "better": "none", "reason": "Evaluation pricing/migration ask"}
+{"doc_id": "dsid_95c479453ed14318875f752b8c962fdb", "source_type": "gmail", "category": "invoice", "verdict": "wrong", "better": "none", "reason": "PO and vendor registration requirements"}
+{"doc_id": "dsid_96e1d06bdf5946e0a08b0131f248a965", "source_type": "gmail", "category": "invoice", "verdict": "wrong", "better": "none", "reason": "PO and invoice cadence questions"}
+{"doc_id": "dsid_97122a9334074c5e83737c7d9c8fc0a5", "source_type": "gmail", "category": "invoice", "verdict": "wrong", "better": "none", "reason": "True-up invoicing options proposal; not invoice"}
+{"doc_id": "dsid_986c17d0ac0a4ade8d495393465089dc", "source_type": "gmail", "category": "order_form", "verdict": "wrong", "better": "none", "reason": "Transmits SLA addendum draft and MSA redlines; not order form"}
+{"doc_id": "dsid_99cf580aa19545e389996e1e7dfa926d", "source_type": "gmail", "category": "order_form", "verdict": "wrong", "better": "none", "reason": "Order form clarification questions"}
+{"doc_id": "dsid_9d01638840414af9a1f870f2398ba2c2", "source_type": "gmail", "category": "invoice", "verdict": "wrong", "better": "none", "reason": "Invoice sending process discussion"}
+{"doc_id": "dsid_9dadff3c4b104f08acd53ceedf9c5e82", "source_type": "gmail", "category": "amendment", "verdict": "wrong", "better": "none", "reason": "Renewal capacity ask; no amendment text"}
+{"doc_id": "dsid_9f3cb4bbbb294e9ab1f865d7e81da3e5", "source_type": "gmail", "category": "amendment", "verdict": "wrong", "better": "none", "reason": "Customer redline asks before signing amendment; negotiation"}
+{"doc_id": "dsid_a1400162f965456aae274b71ddb81bf1", "source_type": "gmail", "category": "order_form", "verdict": "wrong", "better": "none", "reason": "MSA liability redline discussion"}
+{"doc_id": "dsid_a70f7948b8af4182a326db74a59774cc", "source_type": "gmail", "category": "order_form", "verdict": "wrong", "better": "none", "reason": "Pen-test/SOC 2 questions"}
+{"doc_id": "dsid_a972df96c838421288b3fd482002648c", "source_type": "gmail", "category": "renewal_order", "verdict": "wrong", "better": "none", "reason": "Renewal proposal email; not renewal order"}
+{"doc_id": "dsid_aa8b922b444f4ffea225b869fc0d1982", "source_type": "gmail", "category": "invoice", "verdict": "wrong", "better": "none", "reason": "Renewal pricing proposal"}
+{"doc_id": "dsid_abb63648d2c14ab4bd3b210bef642cc7", "source_type": "gmail", "category": "order_form", "verdict": "wrong", "better": "none", "reason": "Vendor form and sample PO request"}
+{"doc_id": "dsid_acb9500434b24cecb5a05cdc2f35108d", "source_type": "gmail", "category": "invoice", "verdict": "wrong", "better": "none", "reason": "Procurement gate artifacts request"}
+{"doc_id": "dsid_aea28c75de524a3890ca3125f4997427", "source_type": "gmail", "category": "invoice", "verdict": "wrong", "better": "none", "reason": "Onsite ground transportation planning"}
+{"doc_id": "dsid_b0413212b1ae49f1838f1ddf71867c1a", "source_type": "gmail", "category": "order_form", "verdict": "wrong", "better": "none", "reason": "Request for custom SLO rider"}
+{"doc_id": "dsid_b0a06b1af4f2451a9e36e585e2e6ed56", "source_type": "gmail", "category": "master_services_agreement", "verdict": "wrong", "better": "none", "reason": "Trial extension/credit ask"}
+{"doc_id": "dsid_b1ea3de171ab4e85b0a0fcaa73480721", "source_type": "gmail", "category": "invoice", "verdict": "wrong", "better": "none", "reason": "Usage spike true-up request"}
+{"doc_id": "dsid_b7c7e7582d544d46894648f06d0dcac2", "source_type": "gmail", "category": "order_form", "verdict": "wrong", "better": "none", "reason": "Order form commercial alignment discussion"}
+{"doc_id": "dsid_b9b9edb1f9ac4df5979da11f297fb46a", "source_type": "google_drive", "category": "amendment", "verdict": "unclear", "better": "none", "reason": "Contract exhibit text for interim access; exhibit, not clearly an amendment"}
+{"doc_id": "dsid_be022accb6e64f73be40a74ecc4d73ee", "source_type": "google_drive", "category": "master_services_agreement", "verdict": "wrong", "better": "none", "reason": "Subprocessor negotiation playbook"}
+{"doc_id": "dsid_be15d5c13b1d4078a31ab0a5ccb71e5c", "source_type": "gmail", "category": "amendment", "verdict": "wrong", "better": "none", "reason": "Request for SLA relaxation via addendum"}
+{"doc_id": "dsid_bebfe8c2468545be9c0debf90a7c17b9", "source_type": "gmail", "category": "order_form", "verdict": "wrong", "better": "none", "reason": "MAP sequencing ask"}
+{"doc_id": "dsid_bf8ad6fa6db347d1bf269bd5db2c0868", "source_type": "gmail", "category": "draft_amendment", "verdict": "unclear", "better": "none", "reason": "Proposal email with draft rollforward terms and attached amendment draft"}
+{"doc_id": "dsid_bf8e98c28c0a4d0aaf569056ebfa650b", "source_type": "gmail", "category": "invoice", "verdict": "wrong", "better": "none", "reason": "Customer VAT question about invoice; not issuing invoice"}
+{"doc_id": "dsid_c06404be4ddd490a90ad631d3b2fce28", "source_type": "gmail", "category": "invoice", "verdict": "wrong", "better": "none", "reason": "Split payment request for invoice"}
+{"doc_id": "dsid_c0996888e0c94c109fea69adaa1f1515", "source_type": "gmail", "category": "invoice", "verdict": "wrong", "better": "none", "reason": "Billing entity confirmation before invoice"}
+{"doc_id": "dsid_c0e7654e4f7c4de6bc8b1305f82c6dd8", "source_type": "gmail", "category": "order_form", "verdict": "wrong", "better": "none", "reason": "Partner paper/marketplace billing alignment"}
+{"doc_id": "dsid_c29c495a6604489fae5034b97c916572", "source_type": "gmail", "category": "master_services_agreement", "verdict": "wrong", "better": "none", "reason": "MSA indemnity redline asks"}
+{"doc_id": "dsid_c30ef98f3dc04539ba79abf816db12e0", "source_type": "gmail", "category": "order_form", "verdict": "wrong", "better": "none", "reason": "Reseller audit questions on order form"}
+{"doc_id": "dsid_c3c83733b28a441eb6a7f5c65fdc90f2", "source_type": "gmail", "category": "order_form", "verdict": "wrong", "better": "none", "reason": "Order form invoice routing questions"}
+{"doc_id": "dsid_c3e582bac9f048b585e9178de9dd288d", "source_type": "gmail", "category": "order_form", "verdict": "wrong", "better": "none", "reason": "Vendor activation tax docs and PO process"}
+{"doc_id": "dsid_c46763374301491babebe09aa78741a1", "source_type": "gmail", "category": "invoice", "verdict": "wrong", "better": "none", "reason": "Invoice split request for true-up"}
+{"doc_id": "dsid_c5631272ef2b4cca8dcf79a8bef83341", "source_type": "gmail", "category": "order_form", "verdict": "wrong", "better": "none", "reason": "PO and net60 requirements"}
+{"doc_id": "dsid_c6fc5a1d44a64026902c35ebbc6dab68", "source_type": "gmail", "category": "order_form", "verdict": "wrong", "better": "none", "reason": "Internal order form redline asks"}
+{"doc_id": "dsid_c786de6f8bc5468cbdf5df15936462a8", "source_type": "gmail", "category": "master_services_agreement", "verdict": "wrong", "better": "none", "reason": "RFI commercial clarifications"}
+{"doc_id": "dsid_c870d760763a49069726e4ead04e4bc6", "source_type": "gmail", "category": "master_services_agreement", "verdict": "wrong", "better": "none", "reason": "Customer MSA redline asks"}
+{"doc_id": "dsid_c88bb9f8331048c29fb4e3b0b95b4cbf", "source_type": "gmail", "category": "draft_amendment", "verdict": "wrong", "better": "none", "reason": "POC top-up/credit request"}
+{"doc_id": "dsid_ca23ee126b6b4251a0df55266c7f2a9d", "source_type": "gmail", "category": "order_form", "verdict": "wrong", "better": "none", "reason": "Publicity questions on order form"}
+{"doc_id": "dsid_cc6ae72e24ea466cbdf86e53f566e56c", "source_type": "gmail", "category": "order_form", "verdict": "wrong", "better": "none", "reason": "Notice/TFC questions in MSA redline"}
+{"doc_id": "dsid_cca8eef4455046b8bf5805f052c2dcdd", "source_type": "gmail", "category": "draft_amendment", "verdict": "wrong", "better": "none", "reason": "Request for HA rider; asks, not draft text"}
+{"doc_id": "dsid_ce4d215568b1489c8abb49f8491b931f", "source_type": "gmail", "category": "order_form", "verdict": "wrong", "better": "none", "reason": "Quote/SOW approval discussion"}
+{"doc_id": "dsid_d0441cd0ebd2444c8b0b7ca28da0cadd", "source_type": "gmail", "category": "order_form", "verdict": "wrong", "better": "none", "reason": "License scope/evidence questions"}
+{"doc_id": "dsid_d22ed3869d9b47f5954ddbd6ff6d2da6", "source_type": "gmail", "category": "invoice", "verdict": "wrong", "better": "none", "reason": "Renewal PO/billing contact request before invoice"}
+{"doc_id": "dsid_d398db89ae854fafb678efc66247deea", "source_type": "gmail", "category": "order_form", "verdict": "wrong", "better": "none", "reason": "Encryption annex and subcontracting redline discussion"}
+{"doc_id": "dsid_d49dabe598344274a3c3f77b39bb3af7", "source_type": "gmail", "category": "order_form", "verdict": "wrong", "better": "none", "reason": "Competitive pricing grid discussion"}
+{"doc_id": "dsid_d5cf2cbe3f8742e5a1862fb57c40308c", "source_type": "gmail", "category": "invoice", "verdict": "wrong", "better": "none", "reason": "Onboarding handoff"}
+{"doc_id": "dsid_d5dae4fca7264a1f89fb19632626dd3d", "source_type": "gmail", "category": "draft_amendment", "verdict": "wrong", "better": "none", "reason": "RFP pricing follow-up"}
+{"doc_id": "dsid_d6b322e85a59433a97be10eb12224a39", "source_type": "google_drive", "category": "order_form", "verdict": "wrong", "better": "none", "reason": "Capacity planning calculator doc"}
+{"doc_id": "dsid_d9753a45e34f41beb7e609829f5d9922", "source_type": "gmail", "category": "draft_amendment", "verdict": "wrong", "better": "none", "reason": "SLA template initial questions"}
+{"doc_id": "dsid_d9e88158f6de4f58b7bcb138fec6894c", "source_type": "gmail", "category": "invoice", "verdict": "wrong", "better": "none", "reason": "Customer proposes staggered payment of balance"}
+{"doc_id": "dsid_dde4b86b16bd427cbaf2c09202299497", "source_type": "gmail", "category": "draft_amendment", "verdict": "wrong", "better": "none", "reason": "Renewal footprint change request"}
+{"doc_id": "dsid_ddfac73052db49bdb325bf2b28153e70", "source_type": "gmail", "category": "master_services_agreement", "verdict": "wrong", "better": "none", "reason": "MSA damages redline discussion"}
+{"doc_id": "dsid_de10bee9249e4d3ba022c273da2db396", "source_type": "gmail", "category": "order_form", "verdict": "wrong", "better": "none", "reason": "POC extension and credits ask"}
+{"doc_id": "dsid_dfedfc029274406a837585df294097b4", "source_type": "gmail", "category": "invoice", "verdict": "wrong", "better": "none", "reason": "Final invoice processing questions"}
+{"doc_id": "dsid_e1c9229efc8c44a4a55c5f49f8d106e2", "source_type": "gmail", "category": "invoice_correction", "verdict": "wrong", "better": "none", "reason": "Customer disputes charge, asks credit/amended invoice"}
+{"doc_id": "dsid_e2bbac0eb5824fae98dfa15ebaf3b8a4", "source_type": "gmail", "category": "order_form", "verdict": "wrong", "better": "none", "reason": "Renewal rates discussion"}
+{"doc_id": "dsid_e37db7825c5c4eeb8bdb277e199c60fb", "source_type": "gmail", "category": "order_form", "verdict": "wrong", "better": "none", "reason": "MSA/order form redline asks"}
+{"doc_id": "dsid_e7e2062c8a7b4292a6703353874160cc", "source_type": "gmail", "category": "master_services_agreement", "verdict": "unclear", "better": "none", "reason": "Transmits final MSA redline and clean order form for e-sign; mostly signer logistics"}
+{"doc_id": "dsid_e8c1ab4d365b4be390f325aa091e39b0", "source_type": "gmail", "category": "order_form", "verdict": "wrong", "better": "none", "reason": "Order form redline billing/tax asks"}
+{"doc_id": "dsid_e97c255e0b59474c9f7f271244074a7c", "source_type": "gmail", "category": "order_form", "verdict": "wrong", "better": "none", "reason": "Order form auto-renew questions"}
+{"doc_id": "dsid_ea5ae732c2e94248a43da9b9d2f7717b", "source_type": "gmail", "category": "amendment", "verdict": "wrong", "better": "none", "reason": "Internal pilot quota uplift ask"}
+{"doc_id": "dsid_ec02f15af7b34dd4adf0a248c0364e96", "source_type": "gmail", "category": "order_form", "verdict": "wrong", "better": "none", "reason": "Invoicing cadence preferences for order form"}
+{"doc_id": "dsid_ed1ec229e3d24265976e6b67cc40fe19", "source_type": "gmail", "category": "invoice", "verdict": "wrong", "better": "none", "reason": "Capacity buffer and surcharge question"}
+{"doc_id": "dsid_ee6a01d3a15b47fd9dd1bf857c792150", "source_type": "gmail", "category": "order_form", "verdict": "wrong", "better": "none", "reason": "MSA/order form redline issues"}
+{"doc_id": "dsid_ef2837e804a946ae9dcc4ea3ff2db66e", "source_type": "gmail", "category": "order_form", "verdict": "wrong", "better": "none", "reason": "Notarization/execution sequencing request"}
+{"doc_id": "dsid_ef7e5ec477bc423f8379db45010997c5", "source_type": "gmail", "category": "order_form", "verdict": "wrong", "better": "none", "reason": "Publicity carve-out proposal for order form"}
+{"doc_id": "dsid_f2aefe23df86429d8df36083cb550daa", "source_type": "gmail", "category": "order_form", "verdict": "unclear", "better": "none", "reason": "Transmits latest order form with commit ladder terms for legal review"}
+{"doc_id": "dsid_fb22413fbff14d7ebae7a6b5f9494119", "source_type": "gmail", "category": "order_form", "verdict": "wrong", "better": "none", "reason": "Revshare and order form mapping issues"}
+{"doc_id": "dsid_fb701c56e15d4e9fbd564b517683074a", "source_type": "gmail", "category": "order_form", "verdict": "wrong", "better": "none", "reason": "Pricing and competitor comparison request"}
+{"doc_id": "dsid_fe296c86760e49b28759e874d39b6714", "source_type": "gmail", "category": "order_form", "verdict": "wrong", "better": "none", "reason": "Addendum request for top-up; asks path"}
+{"doc_id": "dsid_fe9d8016c17e4ddabe4d15bf2aadde52", "source_type": "gmail", "category": "draft_amendment", "verdict": "wrong", "better": "none", "reason": "Renewal term options discussion"}
+{"doc_id": "dsid_ff35b57190374e8c9c7fa8feda70c8bc", "source_type": "gmail", "category": "master_services_agreement", "verdict": "wrong", "better": "none", "reason": "MSA indemnity redline discussion"}

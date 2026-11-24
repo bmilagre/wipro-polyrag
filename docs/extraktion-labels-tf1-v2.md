@@ -50,7 +50,7 @@ Nur `name` → englische `description` für:
 | `expiration_date` | belegtes Gültigkeitsende; nicht bloße Zahlungs- oder Eventdaten |
 | `document_identifier` | Eigenkennung des Dokuments; keine Kennung fremder Vorgänge |
 | `document_version` | eigene Dokumentversion; keine Produkt- oder Vertragsversion |
-| `document_type` | inhaltlicher Dokumenttyp; Quellsystem ist kein Typ |
+| `document_type` | inhaltlicher Dokumenttyp; Quellsystem ist kein Typ (E42: nach dem Modell in Form und Fachtyp getrennt, [Dokumentform und Fachtyp](extraktion-dokumentform-fachtyp.md)) |
 | `supersedes_reference` | Textspan einer expliziten Ersetzung/Vorgängerangabe; Versionsnummer allein genügt nicht |
 
 Feldnamen und Semantik der Goldannotation bleiben; nur der dem Modell

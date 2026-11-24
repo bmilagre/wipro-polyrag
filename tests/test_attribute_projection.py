@@ -4,21 +4,33 @@ from wipro.attribute_projection import project
 
 
 def cand(field, value, status='confirmed'):
-    return {'field': field, 'normalized_value': value, 'status': status}
+    rule = 'document-category-v1' if field == 'document_type' else 'field-context-v2'
+    return {'field': field, 'normalized_value': value, 'status': status, 'validation': {'rule': rule}}
 
 
 def test_only_confirmed_values_are_projected_and_end_date_is_exclusive():
     out = project([cand('document_type', 'invoice'), cand('document_identifier', 'INV-1'),
                    cand('document_version', '1.0', 'candidate'), cand('effective_date', '2025-08-01'),
                    cand('expiration_date', '2027-07-31')])
-    assert out == {'document_type': 'invoice', 'document_identifier': 'INV-1', 'document_version': None,
+    assert out == {'document_form': None, 'document_type': 'invoice', 'document_identifier': 'INV-1',
+                   'document_version': None,
                    'valid_from': date(2025, 8, 1), 'valid_to': date(2027, 8, 1),
                    'validity_status': 'confirmed'}
 
 
 def test_duplicate_confirmations_of_one_value_project_once():
-    out = project([cand('document_type', 'chat_thread'), cand('document_type', 'chat_thread')])
-    assert out['document_type'] == 'chat_thread' and out['validity_status'] == 'unknown'
+    out = project([cand('document_type', 'invoice'), cand('document_type', 'invoice')])
+    assert out['document_type'] == 'invoice' and out['validity_status'] == 'unknown'
+
+
+def test_form_comes_from_the_source_and_a_confirmed_form_label_is_no_category():
+    # field-context-v2 confirmed form labels such as chat_thread; they no longer fill document_type (E42).
+    out = project([cand('document_type', 'chat_thread')], 'slack')
+    assert (out['document_form'], out['document_type']) == ('chat_thread', None)
+    v2_category = {**cand('document_type', 'invoice'), 'validation': {'rule': 'field-context-v2'}}
+    assert project([v2_category], 'google_drive')['document_type'] is None
+    assert project([], 'google_drive')['document_form'] == 'file'
+    assert project([], 'unknown')['document_form'] is None
 
 
 def test_competing_values_and_conflict_status_project_nothing():
@@ -36,5 +48,5 @@ def test_inverted_interval_is_a_conflict_and_one_sided_interval_is_confirmed():
 
 
 def test_empty_document_stays_unknown():
-    assert project([]) == {'document_type': None, 'document_identifier': None, 'document_version': None,
+    assert project([]) == {'document_form': None, 'document_type': None, 'document_identifier': None, 'document_version': None,
                            'valid_from': None, 'valid_to': None, 'validity_status': 'unknown'}

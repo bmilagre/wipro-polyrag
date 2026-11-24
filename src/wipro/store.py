@@ -218,7 +218,7 @@ class Store:
         return {**counts, 'dry_run': dry_run, 'run_id': run.provenance['run_id']}
 
     def project_attributes(self, *, dry_run=False):
-        """Atomically fill the typed filter columns from confirmed JSONB attributes (E41).
+        """Atomically fill the typed filter columns from confirmed JSONB attributes (E41, E42).
 
         Recomputes every document; rows whose columns already match stay untouched.
         """
@@ -227,16 +227,21 @@ class Store:
         filled = {column: 0 for column in COLUMNS if column != 'validity_status'}
         status = {}
         documents = 0
+        missing = self.conn.execute(
+            "SELECT 1 FROM information_schema.columns WHERE table_schema = current_schema() "
+            "AND table_name = 'documents' AND column_name = 'document_form'").fetchone() is None
+        if missing:
+            raise ValueError('Column documents.document_form is missing; apply database/document-form.sql first (E42).')
         with self.conn.transaction():
             # Readers continue; concurrent writers wait until the projection commits.
             self.conn.execute('LOCK TABLE documents IN SHARE ROW EXCLUSIVE MODE')
             cursor = self.conn.cursor(name='attribute_projection')
             cursor.itersize = 500
-            cursor.execute('SELECT doc_id, extraction_candidates, ' + ', '.join(COLUMNS) +
-                           ' FROM documents ORDER BY doc_id')
+            cursor.execute("SELECT doc_id, extraction_candidates, source_metadata->>'source_type' AS source_type, " +
+                           ', '.join(COLUMNS) + ' FROM documents ORDER BY doc_id')
             for row in cursor:
                 documents += 1
-                new = project(row['extraction_candidates'])
+                new = project(row['extraction_candidates'], row['source_type'])
                 for column in filled:
                     filled[column] += new[column] is not None
                 status[new['validity_status']] = status.get(new['validity_status'], 0) + 1

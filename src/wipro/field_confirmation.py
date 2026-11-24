@@ -173,13 +173,18 @@ def _confirm(c: dict, text: str, reason: str, normalized: str, doc_id: str) -> N
                        'context_evidence': {'text': text[left:right], 'start': left, 'end': right}}
 
 
-def confirm_fields(text: str, doc_id: str, candidates: list[dict], source_type: str | None = None
-                   ) -> tuple[list[dict], dict]:
-    """Return candidates with v2 confirmations (in place on the given list) and counts per field."""
+def confirm_fields(text: str, doc_id: str, candidates: list[dict], source_type: str | None = None,
+                   fields: tuple[str, ...] = FIELDS) -> tuple[list[dict], dict]:
+    """Return candidates with v2 confirmations (in place on the given list) and counts per field.
+
+    `fields` restricts the rule to a subset; `document-category-v1` (E42) takes over `document_type`.
+    """
+    if set(fields) - set(FIELDS):
+        raise ValueError(f'Unknown field-context-v2 fields: {sorted(set(fields) - set(FIELDS))}')
     stats = {'confirmed': defaultdict(int), 'conflict': defaultdict(int)}
-    type_label = _document_types(candidates, source_type)
+    type_label = _document_types(candidates, source_type) if 'document_type' in fields else None
     for c in candidates:
-        if c['field'] not in FIELDS or c['status'] != 'candidate':
+        if c['field'] not in fields or c['status'] != 'candidate':
             continue
         if not c.get('validation', {}).get('evidence_matches_source'):
             continue
@@ -202,7 +207,7 @@ def confirm_fields(text: str, doc_id: str, candidates: list[dict], source_type: 
             stats['confirmed'][field] += 1
     groups = defaultdict(list)
     for c in candidates:
-        if c['field'] in FIELDS and c['status'] == 'confirmed':
+        if c['field'] in fields and c['status'] == 'confirmed':
             groups[c['field']].append(c)
     for field, values in groups.items():
         distinct = {_norm_name(str(c['normalized_value'])) for c in values}
