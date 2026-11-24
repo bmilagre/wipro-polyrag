@@ -26,12 +26,16 @@ Rules:
 - `document-category-v1`: confirm the business category of a document (see
   `wipro.document_category`, E42). Together with `field-context-v2` it replaces the v2
   `document_type` rule; v2 then confirms only the other five fields.
+- `customer-bill-to-v1`: confirm the `Bill to:` party of an invoice issued by the own
+  organisation as customer (see `wipro.customer_confirmation`, E43); runs last and needs the
+  category from `document-category-v1`.
 """
 from __future__ import annotations
 
 import copy
 import re
 
+from .customer_confirmation import RULE as CUSTOMER_BILL_TO, confirm_customer
 from .document_category import RULE as DOCUMENT_CATEGORY, confirm_category
 from .field_confirmation import FIELDS as FIELD_CONTEXT_V2_FIELDS, RULE as FIELD_CONTEXT_V2, confirm_fields
 
@@ -39,7 +43,8 @@ ROLE_CONTEXT = 'role-context-v1'
 SUPERSEDES_TRIGGER = 'supersedes-trigger-v1'
 DATE_ROLE = 'date-role-v1'
 DATE_CUE = 'date-cue-v1'
-RULES = (ROLE_CONTEXT, SUPERSEDES_TRIGGER, DATE_ROLE, DATE_CUE, FIELD_CONTEXT_V2, DOCUMENT_CATEGORY)
+RULES = (ROLE_CONTEXT, SUPERSEDES_TRIGGER, DATE_ROLE, DATE_CUE, FIELD_CONTEXT_V2, DOCUMENT_CATEGORY,
+         CUSTOMER_BILL_TO)
 _DATE_FIELDS = ('effective_date', 'expiration_date')
 _OTHER_DATE_ROLE = re.compile(
     r'(?:invoice date|date of invoice|issue date|issued(?: on)?|^\s*date\s*:|sent\s*:|'
@@ -213,6 +218,10 @@ def apply(row: dict, text: str, *, rules: tuple[str, ...] = (), thresholds: dict
                        if f != 'document_type' or DOCUMENT_CATEGORY not in rules)
         candidates, info[FIELD_CONTEXT_V2] = confirm_fields(text, row['doc_id'], candidates, source_type,
                                                             fields=fields)
+    if CUSTOMER_BILL_TO in rules:
+        if DOCUMENT_CATEGORY not in rules:
+            raise ValueError(f'{CUSTOMER_BILL_TO} needs {DOCUMENT_CATEGORY} in the same run')
+        candidates, info[CUSTOMER_BILL_TO] = confirm_customer(text, row['doc_id'], candidates)
     out['candidates'] = candidates
     out['confirmed_attributes'] = [c for c in candidates if c['status'] == 'confirmed']
     out['postprocess'] = {'rules': list(rules), 'thresholds': thresholds or {}, 'stats': info}
