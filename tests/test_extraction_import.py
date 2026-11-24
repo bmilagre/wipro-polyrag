@@ -248,3 +248,17 @@ def test_conflicting_jsonb_is_detected_before_embedding_new_group(db, tmp_path):
         list(store.ingest_many([Document('new', TEXT), doc], manifest, NoEmbeddings(), extractions=replacement))
     assert store.conn.execute('SELECT count(*) AS n FROM documents').fetchone()['n'] == 1
     assert store.conn.execute('SELECT attributes FROM documents').fetchone()['attributes']['provenance']['model_revision'] == 'revision-a'
+
+
+def test_literal_backslash_u0000_in_source_text_is_not_a_nul(tmp_path):
+    text = TEXT + '\nlog: payload ended with \\u0000 marker'
+    line = text.splitlines()[-1]
+    source = row(text=text)
+    source['candidates'][0]['validation']['context_evidence'] = {
+        'text': line, 'start': text.index(line), 'end': len(text)}
+    run = ExtractionRun.load(write_run(tmp_path, [source]))
+    assert '\\u0000' in json.dumps(run.rows['d1']['candidates'][0], ensure_ascii=False)
+    real = row(text=text)
+    real['candidates'][0]['raw_value'] = 'a\x00b'
+    with pytest.raises(ValueError, match='NUL'):
+        ExtractionRun.load(write_run(tmp_path / 'real', [real]))

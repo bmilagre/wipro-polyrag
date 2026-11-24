@@ -14,10 +14,22 @@ IMPORT_VERSION = 'extraction-jsonb-v1'
 STATUSES = {'candidate', 'confirmed', 'rejected', 'conflict'}
 
 
+def _has_nul(value) -> bool:
+    if isinstance(value, str):
+        return '\x00' in value
+    if isinstance(value, dict):
+        return any(_has_nul(k) or _has_nul(v) for k, v in value.items())
+    if isinstance(value, list):
+        return any(_has_nul(v) for v in value)
+    return False
+
+
 def _safe_json(value):
     encoded = json.dumps(value, ensure_ascii=False, allow_nan=False)
     encoded.encode('utf-8', errors='strict')
-    if '\\u0000' in encoded:
+    # Only a real NUL character fails in JSONB. A source text may contain the literal
+    # characters backslash-u0000 (e.g. a pasted log line); they are stored escaped.
+    if _has_nul(value):
         raise ValueError('Extraction data contains NUL, which PostgreSQL JSONB cannot store.')
 
 
