@@ -1,0 +1,46 @@
+{
+  "rule": "customer-bill-to-v1",
+  "decision": "E43",
+  "rules_applied": [
+    "field-context-v2 (ohne document_type)",
+    "document-category-v1",
+    "customer-bill-to-v1"
+  ],
+  "input": "runs/full-e24-v2b/attributes/final/candidates.jsonl",
+  "postprocess_totals": {
+    "customer-bill-to-v1.no_invoice": 50092,
+    "customer-bill-to-v1.confirmed": 65,
+    "customer-bill-to-v1.issuer_not_own": 124,
+    "field-context-v2.confirmed.customer_name": 30
+  },
+  "redwood_customer_name_B_confirmed": {
+    "development": {
+      "predictions": 33,
+      "pred_hits": 33,
+      "gold": 65,
+      "gold_hits": 33,
+      "precision": 1.0,
+      "recall": 0.5076923076923077
+    },
+    "test": {
+      "predictions": 62,
+      "pred_hits": 62,
+      "gold": 106,
+      "gold_hits": 62,
+      "precision": 1.0,
+      "recall": 0.5849056603773585
+    }
+  },
+  "before_field_context_v2": {
+    "development": {
+      "predictions": 12,
+      "precision": 1.0,
+      "recall": 0.19
+    },
+    "test": {
+      "predictions": 18,
+      "precision": 1.0,
+      "recall": 0.17
+    }
+  }
+}

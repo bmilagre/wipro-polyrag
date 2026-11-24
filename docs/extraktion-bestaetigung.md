@@ -2,7 +2,7 @@
 
 Stand: 24.11.2026. Entscheidung [E41](entscheidungen.md).
 
-> **Abgelöst für `document_type` durch [E42](extraktion-dokumentform-fachtyp.md):** Die v2-Regel für den Dokumenttyp bestätigte vor allem Formlabels aus dem Quellsystem (`chat_thread`, `email_thread` …). Seit E42 steht die Form in `document_form`, und `document_type` enthält nur Fachtypen (`document-category-v1`). Die übrigen fünf Felder dieser Seite gelten unverändert. Vorgänger: [JSONB-Import](extraktion-jsonb-import.md), [Zusammenführung E24](extraktion-zusammenfuehrung.md).
+> **Abgelöst für `document_type` durch [E42](extraktion-dokumentform-fachtyp.md):** Die v2-Regel für den Dokumenttyp bestätigte vor allem Formlabels aus dem Quellsystem (`chat_thread`, `email_thread` …). Seit E42 steht die Form in `document_form`, und `document_type` enthält nur Fachtypen (`document-category-v1`). Die übrigen fünf Felder dieser Seite gelten unverändert. Für `customer_name` ergänzt [E43](extraktion-kunde-rechnung.md) die `Bill to:`-Empfänger eigener Rechnungen. Vorgänger: [JSONB-Import](extraktion-jsonb-import.md), [Zusammenführung E24](extraktion-zusammenfuehrung.md).
 
 ## Ausgangslage
 
