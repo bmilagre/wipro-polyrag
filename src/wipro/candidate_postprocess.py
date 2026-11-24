@@ -21,17 +21,21 @@ Rules:
   `with effect from`, `takes effect`, `valid from` ... / `ends on`, `expires`, `valid until` ...).
   Choose between the two date rules on development only.
 - field thresholds: drop candidates of a field whose score is below that field's threshold.
+- `field-context-v2`: confirm document-level attributes for the typed filter columns
+  (see `wipro.field_confirmation`); runs after all other rules and needs the source type.
 """
 from __future__ import annotations
 
 import copy
 import re
 
+from .field_confirmation import RULE as FIELD_CONTEXT_V2, confirm_fields
+
 ROLE_CONTEXT = 'role-context-v1'
 SUPERSEDES_TRIGGER = 'supersedes-trigger-v1'
 DATE_ROLE = 'date-role-v1'
 DATE_CUE = 'date-cue-v1'
-RULES = (ROLE_CONTEXT, SUPERSEDES_TRIGGER, DATE_ROLE, DATE_CUE)
+RULES = (ROLE_CONTEXT, SUPERSEDES_TRIGGER, DATE_ROLE, DATE_CUE, FIELD_CONTEXT_V2)
 _DATE_FIELDS = ('effective_date', 'expiration_date')
 _OTHER_DATE_ROLE = re.compile(
     r'(?:invoice date|date of invoice|issue date|issued(?: on)?|^\s*date\s*:|sent\s*:|'
@@ -170,8 +174,12 @@ def field_thresholds(candidates: list[dict], thresholds: dict[str, float]) -> tu
     return keep, {'dropped': dropped}
 
 
-def apply(row: dict, text: str, *, rules: tuple[str, ...] = (), thresholds: dict[str, float] | None = None) -> dict:
-    """Return a new row; `text` must be the document text (hash-checked)."""
+def apply(row: dict, text: str, *, rules: tuple[str, ...] = (), thresholds: dict[str, float] | None = None,
+          source_type: str | None = None) -> dict:
+    """Return a new row; `text` must be the document text (hash-checked).
+
+    `source_type` (`source_metadata.source_type`) is only used by `field-context-v2`.
+    """
     from hashlib import sha256
     if sha256(text.encode('utf-8')).hexdigest() != row['text_sha256']:
         raise ValueError(f"{row['doc_id']}: text hash differs from candidate row")
@@ -192,6 +200,8 @@ def apply(row: dict, text: str, *, rules: tuple[str, ...] = (), thresholds: dict
     for rule in (DATE_ROLE, DATE_CUE):
         if rule in rules:
             candidates, info[rule] = date_rule(text, candidates, rule)
+    if FIELD_CONTEXT_V2 in rules:
+        candidates, info[FIELD_CONTEXT_V2] = confirm_fields(text, row['doc_id'], candidates, source_type)
     out['candidates'] = candidates
     out['confirmed_attributes'] = [c for c in candidates if c['status'] == 'confirmed']
     out['postprocess'] = {'rules': list(rules), 'thresholds': thresholds or {}, 'stats': info}
