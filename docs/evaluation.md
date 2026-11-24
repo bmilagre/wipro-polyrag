@@ -506,6 +506,10 @@ bewertet. Regeln im Skript:
   (`normalized_value`), auf Stufe A ebenso. Ein reiner Textfund wie „Invoice“
   trifft nur, wenn er normalisiert dem Label entspricht. Ein Extraktor muss für
   dieses Feld also ein Label aus dem Annotationsschema liefern.
+- Seit E42 wird `document_type` als Fachtyp ausgewertet: `scripts/score_document_category.py`
+  rechnet das Gold um (Fachtyp-Label = Fachtyp, Formlabel = „kein Fachtyp“ plus Form) und misst
+  Fachtyp-Precision/-Recall, „kein Fachtyp“ und Form getrennt
+  ([Dokumentform und Fachtyp](extraktion-dokumentform-fachtyp.md)).
 - CUAD: Modus `span` gemäss E34; die Rollenwortliste ist vorläufig und wird mit
   `--role-words` auf den Entwicklungsverträgen festgelegt.
 - Golddokumente ohne Vorhersage zählen als vollständig verpasst und werden als

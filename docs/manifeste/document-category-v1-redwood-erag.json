@@ -1,0 +1,276 @@
+{
+  "rule": "document-category-v1",
+  "projection": "attribute-projection-v2",
+  "decision": "E42",
+  "input": "runs/full-e24-v2b/attributes/final/candidates.jsonl (role-context-v1, supersedes-trigger-v1, date-cue-v1)",
+  "rules_applied": [
+    "field-context-v2 (ohne document_type)",
+    "document-category-v1"
+  ],
+  "postprocess_totals": {
+    "document-category-v1.no_category_label": 49793,
+    "document-category-v1.no_heading": 189,
+    "document-category-v1.form_without_category": 66,
+    "document-category-v1.confirmed": 233,
+    "field-context-v2.confirmed.effective_date": 37,
+    "field-context-v2.confirmed.document_identifier": 217,
+    "field-context-v2.confirmed.customer_name": 30,
+    "field-context-v2.confirmed.document_version": 17,
+    "field-context-v2.confirmed.expiration_date": 18
+  },
+  "redwood": {
+    "dev": {
+      "counts": {
+        "documents": 99,
+        "gold": 84,
+        "predictions": 80,
+        "tp": 80,
+        "form_gold": 15,
+        "form_correct": 15,
+        "no_category_correct": 15,
+        "fn": 4,
+        "no_category_gold": 15
+      },
+      "category": {
+        "precision": 1.0,
+        "recall": 0.9523809523809523,
+        "f1": 0.975609756097561
+      },
+      "no_category_accuracy": 1.0,
+      "form_accuracy": 1.0,
+      "confusion": [
+        {
+          "gold": "invoice_correction",
+          "predicted": "-",
+          "documents": 3
+        },
+        {
+          "gold": "adjustment_notice",
+          "predicted": "-",
+          "documents": 1
+        }
+      ],
+      "errors": [
+        {
+          "doc_id": "wipro_3242a88c53e45cb4b9ac459420d75dd6",
+          "source_type": "gmail",
+          "gold": "invoice_correction",
+          "gold_category": "invoice_correction",
+          "predicted": null
+        },
+        {
+          "doc_id": "wipro_5b848012dd5158fcabc8ea1f798f7fc8",
+          "source_type": "gmail",
+          "gold": "invoice_correction",
+          "gold_category": "invoice_correction",
+          "predicted": null
+        },
+        {
+          "doc_id": "wipro_a682d6ad7fcf534391234f6dc0b9d376",
+          "source_type": "gmail",
+          "gold": "adjustment_notice",
+          "gold_category": "adjustment_notice",
+          "predicted": null
+        },
+        {
+          "doc_id": "wipro_c777f10d053c583aa8b2cb969f718ccf",
+          "source_type": "gmail",
+          "gold": "invoice_correction",
+          "gold_category": "invoice_correction",
+          "predicted": null
+        }
+      ]
+    },
+    "test": {
+      "counts": {
+        "documents": 182,
+        "gold": 157,
+        "predictions": 152,
+        "tp": 152,
+        "form_gold": 25,
+        "form_correct": 25,
+        "no_category_correct": 25,
+        "fn": 5,
+        "no_category_gold": 25
+      },
+      "category": {
+        "precision": 1.0,
+        "recall": 0.9681528662420382,
+        "f1": 0.9838187702265372
+      },
+      "no_category_accuracy": 1.0,
+      "form_accuracy": 1.0,
+      "confusion": [
+        {
+          "gold": "invoice_correction",
+          "predicted": "-",
+          "documents": 4
+        },
+        {
+          "gold": "adjustment_notice",
+          "predicted": "-",
+          "documents": 1
+        }
+      ],
+      "errors": [
+        {
+          "doc_id": "wipro_49b5a0d869b65db9bbae237c6369f6f8",
+          "source_type": "gmail",
+          "gold": "invoice_correction",
+          "gold_category": "invoice_correction",
+          "predicted": null
+        },
+        {
+          "doc_id": "wipro_56fd5f412d2e52abbab70c1fe57e9fdc",
+          "source_type": "gmail",
+          "gold": "adjustment_notice",
+          "gold_category": "adjustment_notice",
+          "predicted": null
+        },
+        {
+          "doc_id": "wipro_58880ef83c76550ebf7cf710928cb961",
+          "source_type": "gmail",
+          "gold": "invoice_correction",
+          "gold_category": "invoice_correction",
+          "predicted": null
+        },
+        {
+          "doc_id": "wipro_8dbc962514a85b678187891f39709f25",
+          "source_type": "gmail",
+          "gold": "invoice_correction",
+          "gold_category": "invoice_correction",
+          "predicted": null
+        },
+        {
+          "doc_id": "wipro_a1a7650d42c55339a4251bbec66629e7",
+          "source_type": "gmail",
+          "gold": "invoice_correction",
+          "gold_category": "invoice_correction",
+          "predicted": null
+        }
+      ]
+    },
+    "note": "Test zuerst vor zwei Haertungen aus dem Code-Review ausgewertet (Zeile mit Doppelpunkt ist keine Ueberschrift; Wortgrenze bei Suchbegriffen); danach identische Zahlen."
+  },
+  "erag_review_without_heading_check": {
+    "note": "Alle 176 EnterpriseRAG-Dokumente, die ohne Ueberschriftenpruefung einen Fachtyp erhielten; Urteil pro Dokument durch ein Sprachmodell (Claude-Subagent) anhand der ersten 1200 Zeichen, 5 Faelle von Hand nachgeprueft. Liste: document-category-v1-erag-review.jsonl",
+    "verdicts": {
+      "wrong": 168,
+      "unclear": 5,
+      "correct": 3
+    },
+    "by_source_category_verdict": [
+      {
+        "source_type": "gmail",
+        "category": "amendment",
+        "verdict": "unclear",
+        "documents": 1
+      },
+      {
+        "source_type": "gmail",
+        "category": "amendment",
+        "verdict": "wrong",
+        "documents": 6
+      },
+      {
+        "source_type": "gmail",
+        "category": "draft_amendment",
+        "verdict": "unclear",
+        "documents": 1
+      },
+      {
+        "source_type": "gmail",
+        "category": "draft_amendment",
+        "verdict": "wrong",
+        "documents": 14
+      },
+      {
+        "source_type": "gmail",
+        "category": "invoice",
+        "verdict": "correct",
+        "documents": 2
+      },
+      {
+        "source_type": "gmail",
+        "category": "invoice",
+        "verdict": "wrong",
+        "documents": 37
+      },
+      {
+        "source_type": "gmail",
+        "category": "invoice_correction",
+        "verdict": "wrong",
+        "documents": 5
+      },
+      {
+        "source_type": "gmail",
+        "category": "master_services_agreement",
+        "verdict": "unclear",
+        "documents": 1
+      },
+      {
+        "source_type": "gmail",
+        "category": "master_services_agreement",
+        "verdict": "wrong",
+        "documents": 15
+      },
+      {
+        "source_type": "gmail",
+        "category": "order_form",
+        "verdict": "unclear",
+        "documents": 1
+      },
+      {
+        "source_type": "gmail",
+        "category": "order_form",
+        "verdict": "wrong",
+        "documents": 84
+      },
+      {
+        "source_type": "gmail",
+        "category": "renewal_order",
+        "verdict": "wrong",
+        "documents": 1
+      },
+      {
+        "source_type": "google_drive",
+        "category": "amendment",
+        "verdict": "correct",
+        "documents": 1
+      },
+      {
+        "source_type": "google_drive",
+        "category": "amendment",
+        "verdict": "unclear",
+        "documents": 1
+      },
+      {
+        "source_type": "google_drive",
+        "category": "draft_amendment",
+        "verdict": "wrong",
+        "documents": 2
+      },
+      {
+        "source_type": "google_drive",
+        "category": "invoice",
+        "verdict": "wrong",
+        "documents": 1
+      },
+      {
+        "source_type": "google_drive",
+        "category": "master_services_agreement",
+        "verdict": "wrong",
+        "documents": 2
+      },
+      {
+        "source_type": "google_drive",
+        "category": "order_form",
+        "verdict": "wrong",
+        "documents": 1
+      }
+    ],
+    "kept_by_document_category_v1": [
+      "dsid_67a8c3300752435296938175e9a1daf5 (amendment, correct)"
+    ]
+  }
+}

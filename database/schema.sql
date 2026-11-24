@@ -46,6 +46,10 @@ CREATE TABLE documents (
         CHECK (original_text_sha256 ~ '^[0-9a-f]{64}$'),
     source_metadata        jsonb NOT NULL DEFAULT '{}'::jsonb
         CHECK (jsonb_typeof(source_metadata) = 'object'),
+    -- Form des Artefakts aus dem Quellsystem (E42); keine Modellaussage.
+    document_form          text
+        CHECK (document_form IN ('chat_thread', 'crm_record', 'email_thread', 'file',
+                                 'issue_ticket', 'meeting_transcript', 'pull_request', 'wiki_page')),
     -- Wirksame Felder ausschliesslich aus geprüften Attributen befüllen.
     document_identifier    text,
     document_version       text,
@@ -72,6 +76,10 @@ COMMENT ON COLUMN documents.logical_doc_id IS
     'Initial doc_id; stabile Familienkennung, nur bei belegter Versionierung ändern.';
 COMMENT ON COLUMN documents.original_text IS
     'Unveränderter Benchmarktext bzw. eingefrorene Extraktionsrepräsentation.';
+COMMENT ON COLUMN documents.document_type IS
+    'Fachtyp (E42): Vertrag, Nachtrag, Rechnung usw.; nur bestätigt aus document-category-v1, sonst NULL (kein Fachtyp).';
+COMMENT ON COLUMN documents.document_form IS
+    'Form des Artefakts aus source_metadata.source_type (E42): Chat, Mail, Ticket, Datei usw.';
 COMMENT ON COLUMN documents.valid_to IS
     'Exklusive Grenze nach dokumentierter Normalisierung; NULL allein beweist keine Gültigkeit.';
 COMMENT ON COLUMN documents.extraction_candidates IS

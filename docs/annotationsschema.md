@@ -72,6 +72,8 @@ daher keine neue Schemaversion. Praktische Anleitung: [annotations/ANLEITUNG.md]
 Offen, bis zur Klärung als `ambiguous` markiert:
 
 - Labelliste für `document_type` (bisher verwendet: `support_ticket`, `working_notes`).
+  Für die Auswertung geklärt durch E42: Formlabels (Chat, Mail, Ticket …) bedeuten „kein Fachtyp“;
+  `document_type` ist der Fachtyp ([Dokumentform und Fachtyp](extraktion-dokumentform-fachtyp.md)).
 - Ob interne Komponenten ohne Eigennamen (Rate-limiter, Ingest coordinator) als
   `product_name` zählen.
 

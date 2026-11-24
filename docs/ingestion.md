@@ -280,7 +280,7 @@ erhalten. Der [JSONB-Import](extraktion-jsonb-import.md) implementiert das Forma
 Er ist zusammen mit dem Dokument-/Embedding-Import und separat für bereits
 gespeicherte Dokumente verfügbar. Bestehende Referenzannotationen und
 Feldbedeutungen werden dabei nicht umgedeutet. Typisierte Filterspalten füllt
-der separate Schritt `wipro project-attributes` ([Bestätigung und Projektion](extraktion-bestaetigung.md)). Die [AGE-Synchronisierung](graph-erstellung.md)
+der separate Schritt `wipro project-attributes` ([Bestätigung und Projektion](extraktion-bestaetigung.md)). `document_form` ist die Form des Artefakts aus dem Quellsystem, `document_type` der bestätigte Fachtyp oder `NULL` ([Dokumentform und Fachtyp](extraktion-dokumentform-fachtyp.md), E42). Die [AGE-Synchronisierung](graph-erstellung.md)
 verwendet einen eigenen Relationslauf.
 
 Die Datumsfelder `documents.valid_from`, `valid_to` und `validity_status`

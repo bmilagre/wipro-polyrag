@@ -113,7 +113,7 @@ Behebung ohne Codeänderung, auf dem Server einmalig in `wipro_v3` (SQL in `runs
 
 Mit erzwungenen Indexplänen dauerte der Lauf 2 h 29 min statt hochgerechnet über 2 Tage. Er wurde gegen Ende trotzdem langsamer (von etwa 1.7 % auf 0.5 % der Dokumente pro Minute). Für künftige Importe gehören das Anlegen von Labels und Indizes in `wipro init-graph` und die Planereinstellung (`SET LOCAL`) in `GraphStore.sync`. Zusätzlich sollte `_existing_edges` die vorhandenen Kanten einmal vorab statt einmal pro Dokument lesen. Das ist noch nicht umgesetzt.
 
-Nach dem Import sind die typisierten Spalten noch leer; Bestätigung und Projektion: [extraktion-bestaetigung.md](extraktion-bestaetigung.md) (E41).
+Nach dem Import sind die typisierten Spalten noch leer; Bestätigung und Projektion: [extraktion-bestaetigung.md](extraktion-bestaetigung.md) (E41), Dokumentform und Fachtyp: [extraktion-dokumentform-fachtyp.md](extraktion-dokumentform-fachtyp.md) (E42).
 
 ## Importergebnis `wipro_v3` (21.11.2026)
 

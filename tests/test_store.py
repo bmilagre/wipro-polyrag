@@ -455,7 +455,8 @@ def test_project_attributes_fills_typed_columns_from_confirmed_values_only(store
     for doc_id in ('typed', 'empty'):
         s.ingest(Document(doc_id, 'Original ' + doc_id), manifest, FakeEmbedder())
     s.finish_corpus()
-    candidates = [{'field': 'document_type', 'normalized_value': 'invoice', 'status': 'confirmed'},
+    candidates = [{'field': 'document_type', 'normalized_value': 'invoice', 'status': 'confirmed',
+                   'validation': {'rule': 'document-category-v1'}},
                   {'field': 'document_version', 'normalized_value': '2', 'status': 'candidate'},
                   {'field': 'effective_date', 'normalized_value': '2026-01-01', 'status': 'confirmed'},
                   {'field': 'expiration_date', 'normalized_value': '2026-12-31', 'status': 'confirmed'}]
@@ -467,4 +468,5 @@ def test_project_attributes_fills_typed_columns_from_confirmed_values_only(store
     row = s.conn.execute("SELECT * FROM documents WHERE doc_id='typed'").fetchone()
     assert (row['document_type'], row['document_version'], str(row['valid_from']), str(row['valid_to']),
             row['validity_status']) == ('invoice', None, '2026-01-01', '2027-01-01', 'confirmed')
+    assert row['document_form'] is None   # test documents carry no source_type
     assert s.project_attributes()['unchanged'] == 2
