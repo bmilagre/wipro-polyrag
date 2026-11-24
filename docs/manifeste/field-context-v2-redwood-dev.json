@@ -1,0 +1,142 @@
+{
+  "rule": "field-context-v2",
+  "projection": "attribute-projection-v1",
+  "date": "2026-11-24",
+  "split": "development",
+  "documents": 99,
+  "stage": "B_confirmed",
+  "value_norm": "product-lenient-v1",
+  "basis": "Redwood documents of E24 (281), candidates from runs/full-e24-v2b/attributes/shard-*/candidates.jsonl, post-processed with role-context-v1, supersedes-trigger-v1, date-cue-v1; gold redwood-contracts-ext build/extraktion restricted to these 281 documents",
+  "precision_target": 0.95,
+  "fields": {
+    "document_type": {
+      "v1": {
+        "precision": null,
+        "recall": 0.0,
+        "predictions": 0,
+        "pred_hits": 0,
+        "gold": 99,
+        "gold_hits": 0
+      },
+      "v2": {
+        "precision": 0.9587628865979382,
+        "recall": 0.9393939393939394,
+        "predictions": 97,
+        "pred_hits": 93,
+        "gold": 99,
+        "gold_hits": 93
+      }
+    },
+    "document_identifier": {
+      "v1": {
+        "precision": 1.0,
+        "recall": 0.0963855421686747,
+        "predictions": 8,
+        "pred_hits": 8,
+        "gold": 83,
+        "gold_hits": 8
+      },
+      "v2": {
+        "precision": 1.0,
+        "recall": 1.0,
+        "predictions": 83,
+        "pred_hits": 83,
+        "gold": 83,
+        "gold_hits": 83
+      }
+    },
+    "document_version": {
+      "v1": {
+        "precision": 1.0,
+        "recall": 0.2222222222222222,
+        "predictions": 2,
+        "pred_hits": 2,
+        "gold": 9,
+        "gold_hits": 2
+      },
+      "v2": {
+        "precision": 1.0,
+        "recall": 1.0,
+        "predictions": 9,
+        "pred_hits": 9,
+        "gold": 9,
+        "gold_hits": 9
+      }
+    },
+    "effective_date": {
+      "v1": {
+        "precision": null,
+        "recall": 0.0,
+        "predictions": 0,
+        "pred_hits": 0,
+        "gold": 15,
+        "gold_hits": 0
+      },
+      "v2": {
+        "precision": 1.0,
+        "recall": 0.8666666666666667,
+        "predictions": 13,
+        "pred_hits": 13,
+        "gold": 15,
+        "gold_hits": 13
+      }
+    },
+    "expiration_date": {
+      "v1": {
+        "precision": null,
+        "recall": 0.0,
+        "predictions": 0,
+        "pred_hits": 0,
+        "gold": 6,
+        "gold_hits": 0
+      },
+      "v2": {
+        "precision": 1.0,
+        "recall": 1.0,
+        "predictions": 6,
+        "pred_hits": 6,
+        "gold": 6,
+        "gold_hits": 6
+      }
+    },
+    "customer_name": {
+      "v1": {
+        "precision": null,
+        "recall": 0.0,
+        "predictions": 0,
+        "pred_hits": 0,
+        "gold": 65,
+        "gold_hits": 0
+      },
+      "v2": {
+        "precision": 1.0,
+        "recall": 0.18461538461538463,
+        "predictions": 12,
+        "pred_hits": 12,
+        "gold": 65,
+        "gold_hits": 12
+      }
+    }
+  },
+  "v2_micro_precision": 0.9818181818181818,
+  "v2_confirmed_values": 220,
+  "simulation_e24": {
+    "documents": 50281,
+    "note": "Modal shards without the 761 Nacharbeit replacements",
+    "filled_before": {
+      "document_identifier": 23,
+      "document_version": 5
+    },
+    "filled_after": {
+      "document_type": 28701,
+      "document_identifier": 240,
+      "document_version": 22,
+      "valid_from": 37,
+      "valid_to": 18
+    },
+    "validity_status_after": {
+      "confirmed": 37,
+      "unknown": 50244
+    }
+  }
+}

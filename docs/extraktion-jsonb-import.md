@@ -37,7 +37,7 @@ Beim gemeinsamen Import entsprechend `--replace-extractions` verwenden. Eine Ers
 
 Das Format heisst `extraction-jsonb-v1`. Bestätigungen werden aus den Kandidaten abgeleitet und gegen `confirmed_attributes` geprüft. Der Import bestätigt keine zusätzlichen Werte und liest keine Gold-Annotationen. Text-Hashes und Belegspannen müssen mit den Originaldokumenten übereinstimmen; gültige Belege werden den überlappenden Chunks zugeordnet. Verworfene Funde ohne gültigen Beleg bleiben als solche nachvollziehbar.
 
-Die vorhandenen Filterspalten wie `document_version`, `valid_from` und `valid_to` sowie AGE-Kanten werden durch diesen Attributimport nicht verändert. Für Beziehungen gibt es die separate [Relationsextraktion und AGE-Synchronisierung](graph-erstellung.md); die Pflege der Filterspalten steht noch aus.
+Die vorhandenen Filterspalten wie `document_version`, `valid_from` und `valid_to` sowie AGE-Kanten werden durch diesen Attributimport nicht verändert. Für Beziehungen gibt es die separate [Relationsextraktion und AGE-Synchronisierung](graph-erstellung.md). Die Filterspalten füllt danach `wipro project-attributes` aus den bestätigten Werten ([Bestätigung und Projektion](extraktion-bestaetigung.md), E41).
 
 Nachverarbeitete Dateien wie `final.jsonl` werden ebenfalls unterstützt. Deren Manifestkette muss bis zum ursprünglichen Extraktionslauf auflösbar sein; Originaldatei und Manifeste deshalb mit aufbewahren. Einen abweichenden Manifestpfad über `--manifest` beziehungsweise beim gemeinsamen Import über `--extraction-manifest` angeben.
 
