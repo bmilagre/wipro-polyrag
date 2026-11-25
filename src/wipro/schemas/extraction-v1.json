@@ -1,5 +1,5 @@
 {
-  "schema_version": "1.0.0",
+  "schema_version": "1.1.0",
   "status": "frozen_for_development",
   "fields": [
     {
@@ -205,6 +205,12 @@
       "kind": "attribute",
       "description": "Explizite Kennung eines erwähnten Tickets, Deals oder anderen Vorgangs mit Typ; keine Eigenkennung, Bestellung oder Vertragskennung doppelt zählen.",
       "cardinality": "many"
+    },
+    {
+      "name": "service_period",
+      "kind": "temporal",
+      "description": "Abgerechneter Leistungszeitraum einer Rechnung (E46), normalisiert als halboffenes Intervall [Beginn, Ende); keine Gültigkeit des Dokuments. Nur regelbasiert aus dem Rechnungskopf, nicht annotiert.",
+      "cardinality": "one"
     }
   ]
 }

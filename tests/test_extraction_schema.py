@@ -64,7 +64,7 @@ def test_slm_and_gliner_paths_share_the_same_pack_text():
 
 def test_template_does_not_turn_missing_review_into_negative_gold():
     template = annotation_template('P05', 'a' * 64)
-    assert len(template['fields']) == 34
+    assert len(template['fields']) == 35   # 34 annotated fields + service_period (E46, rule only)
     assert all(f == {'review_status': 'unreviewed', 'values': []}
                for f in template['fields'].values())
     template['fields']['person_name']['values'].append('example')
@@ -79,7 +79,7 @@ def test_requires_source_identity(doc_id, digest):
 
 def test_distinct_version_and_validity_targets_are_preserved():
     fields = {f['name']: f for f in load_schema()['fields']}
-    assert len(fields) == 34
+    assert len(fields) == 35
     assert {'document_version', 'contract_version', 'product_version',
             'effective_date', 'event_date', 'target_effective_date',
             'document_owner', 'last_modified_date', 'referenced_record_identifier'} <= fields.keys()
