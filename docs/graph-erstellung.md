@@ -20,6 +20,8 @@ Die Extraktion verarbeitet den angegebenen Korpus; mit `--doc-id` auf einzelne D
 
 `init-graph` ergänzt bei bestehenden Datenbanken die JSONB-Spalte über `database/relations.sql` und erstellt den AGE-Graphen `wipro_knowledge`. Dafür sind Rechte für die AGE-Erweiterung erforderlich. `init-graph` und `sync-graph` benötigen kein Embedding-Modell und berechnen keine neuen Embeddings. Ein anderer Graphname wird bei beiden Befehlen mit `--graph` angegeben.
 
+Versionskanten: `--rule version-edges-v1` löst ausgeführte AMENDS/SUPERSEDES-Aussagen zu ihrem Zieldokument auf ([Versionskanten](extraktion-versionskanten.md), E44).
+
 ## Prüfung und Speicherung
 
 Der separate SLM-Schritt extrahiert die [acht Beziehungstypen](ingestion.md#beziehungstypen-und-pflichtangaben). Die Attributextraktion allein erzeugt keine Graphkanten.

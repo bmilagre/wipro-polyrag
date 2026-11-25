@@ -72,6 +72,8 @@ modal run scripts/modal_extract.py::status
 - Relationen: Unvollständige Dokumente, etwa wegen abgeschnittener Antworten, werden pro Teil bis zu dreimal neu versucht. Was dann noch fehlt, erscheint als `NOT FINISHED`.
 - Ollama statt vLLM (langsamer, teurer, identisch mit dem lokalen Lauf): `WIPRO_MODAL_BACKEND=ollama modal run …`.
 
+Kleinere Läufe auf einem anderen Korpus (z. B. `rel36-e24`, E44): Plan, Labels und Korpus ins Volume laden, dann `modal run scripts/modal_extract.py::main --shards 1 --containers 1 --run <name> --corpus /vol/data/<datei>`. Seit 25.11.2026 startet vLLM mit `VLLM_USE_FLASHINFER_SAMPLER=0`, weil ein neu gebautes Image eine FlashInfer-Version mit Kompilierschritt ohne `nvcc` enthielt ([Versionskanten](extraktion-versionskanten.md)).
+
 ### 5. Ergebnisse holen (auf dem Server)
 
 ```bash

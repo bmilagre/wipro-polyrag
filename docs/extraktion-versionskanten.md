@@ -1,0 +1,112 @@
+# Versionskanten (AMENDS/SUPERSEDES) im Graph
+
+Stand: 25.11.2026. Entscheidung [E44](entscheidungen.md). Vorgänger: [Graph-Erstellung](graph-erstellung.md), [Zusammenführung E24](extraktion-zusammenfuehrung.md#importergebnis-wipro_v3-21112026).
+
+## Ausgangslage
+
+`wipro_v3` hatte nach dem E24-Import 150'184 Kanten, davon 150'173 `MENTIONS`. Bestätigte `AMENDS`- oder `SUPERSEDES`-Kanten gab es keine einzige. Die Kandidaten wurden extrahiert, scheiterten aber an den Prüfungen von `relation-checks-v1`.
+
+Ohne Versionskanten filtert V3 zeitlich nur über `valid_from`/`valid_to`, und die Kernhypothese „der Graph erkennt Nachtrag und Ablösung“ hat keine Daten. Diese Lücke ist Variante B aus der V3-Besprechung: die Endpunktauflösung für AMENDS/SUPERSEDES.
+
+## Gold und Messaufbau
+
+Relationsgold 1.0.0 (Dataset 0.6.0, `wipro-rag-datasets` PR #7, Commit `53c9105`). Laut dem README des Golds hat ein Agent alle Fälle einzeln geprüft; eine menschliche Zweitprüfung gibt es nicht.
+
+| Split | Gold-Kanten | davon auf Dokumenten in `wipro_v3` | bewertete Dokumente (positiv/negativ) |
+|---|---:|---:|---:|
+| Entwicklung | 16 (6 AMENDS, 10 SUPERSEDES) | 4 | 22 |
+| Test | 12 (6 AMENDS, 6 SUPERSEDES) | 0 | 18 |
+
+277 der 281 bestehenden Redwood-Dokumente sind im Gold `unreviewed`, also weder positiv noch negativ. Das geprüfte Gold steckt in 36 neuen Dokumenten (Familien Vale und Sable für Entwicklung, Ibis und Moss für Test). Diese Dokumente gehören nicht zum Benchmark-Bestand.
+
+**Entscheid: separate Messung, keine Aufnahme in `wipro_v3`.** Würde man die 36 Dokumente aufnehmen, änderte sich der Benchmark-Korpus, und die V1/V2-Baselines müssten neu laufen.
+
+### Extraktion der 36 Dokumente (`rel36-e24`, 25.11.2026)
+
+- **Konfiguration wie im Hauptlauf:** Modal, vLLM 0.33.0, H100, `google/gemma-4-E4B-it@4ecc2ba6`, Prompt `relation-output-v3`, Attribut-Labels und Profil `slm-v3-v1`. Ein Teil mit 36 Dokumenten, Volume `wipro-e24`, Lauf `/runs/rel36-e24`. Kosten unter 2 USD.
+- **Abweichung von der Laufumgebung:** Beim Neubau des Images hat `pip` neuere Unterpakete aufgelöst als am 19.11. Die neue FlashInfer-Version kompiliert ihren Sampler beim Start und scheiterte am fehlenden `nvcc`. Deshalb startet vLLM jetzt mit `VLLM_USE_FLASHINFER_SAMPLER=0`. Alle Anfragen nutzen `temperature 0`, der Sampler ändert die Ausgabe also nicht. Die übrigen Unterschiede der Unterpakete können die Ausgabe aber leicht verändern.
+- **Nachverarbeitung wie im Hauptlauf:** `role-context-v1`, `supersedes-trigger-v1`, `date-cue-v1`, dann `field-context-v2`, `document-category-v1` und `customer-bill-to-v1`. Für die Auflösung der Ziele zählen die bestätigten Dokumentkennungen.
+- `scripts/modal_extract.py` nimmt Lauf und Korpus neu als Argumente (`--run`, `--corpus`). Der Hauptlauf verhält sich unverändert.
+
+### Messskript
+
+`scripts/score_relations.py` prüft jedes Dokument genau wie `sync-graph` (`Resolver`) und vergleicht gerichtete Kanten „Quelle → Typ → Ziel-Dokument“ mit dem Gold:
+
+- **Kandidat:** Typ und Ziel stimmen.
+- **Bestätigt:** Die Kante besteht zusätzlich alle Prüfungen.
+
+Fehltreffer zählen aus positiven und negativen Dokumenten (Entwurf, reiner Verweis). Für jedes Dokument wird ein einzelner Chunk über den ganzen Text angenommen.
+
+## Ursachen (Entwicklung, ohne neue Regel)
+
+| Fall | Kanten | Ursache |
+|---|---:|---|
+| bestätigt | 2 | – |
+| `supersedes Order Form OF-…-01` | 1 | Ziel wird nur aufgelöst, wenn der ganze Text der Kennung entspricht |
+| `This Amendment No. 1 supersedes Clause 4.1` | 3 | Ziel ist die Klausel; den betroffenen Vertrag nennt nur der Titel |
+| `The parties supplement …`, `… is deleted and replaced in full`, `The parties substitute a new Annex T for the whole of Annex T in …` | 6 | Quelle implizit, Stichwort hinter dem Ziel, Ersetzung als AMENDS erfasst |
+| kein Kandidat | 4 | Das Modell hat die Aussage nicht als Relation geliefert |
+
+## Regel `version-edges-v1`
+
+Code: `src/wipro/version_edges.py`. Sie ist opt-in im `Resolver` und wird mit `wipro sync-graph --rule version-edges-v1` aktiviert; ohne `--rule` bleibt alles wie bisher. Sie gilt nur für AMENDS/SUPERSEDES mit dem aktuellen Dokument als Quelle.
+
+1. **Kennung im Zieltext:** `Order Form OF-RWC-MSA-2025-0731-01` wird aufgelöst, wenn darin genau eine bestätigte Dokumentkennung als ganzes Token vorkommt.
+2. **Teilablösung oder -änderung einer Bestimmung:** Ist das Ziel eine Klausel, ein Anhang oder ein Schedule, oder steht der Zieltext nicht im Beleg, dann nennt der Titel den betroffenen Vertrag (`to the Model License Agreement ORL-LIC-2025-04`, genau eine solche Zeile in den ersten 400 Zeichen). Die Bestimmung wird zum Geltungsbereich, und die Titelzeile wird als zweiter Beleg an die Kante gehängt.
+3. **Ausgeführte Aussage ohne „this …“ als Subjekt:** `The parties supplement/substitute/amend …` oder `… is amended / is deleted and replaced …`. Das aktuelle Dokument ist dann das ändernde Instrument.
+4. **Typ:** Ein AMENDS mit Ersetzungsformulierung (`deleted and replaced`, `replaced in full`, `substitute a new … for the whole of`, `in its entirety`) wird zu SUPERSEDES. Das entspricht der Gold-Semantik: SUPERSEDES ist eine Ersetzung, auch wenn sie auf eine Klausel beschränkt ist.
+
+**Aufgehoben werden nur diese Prüfungen:** Endpunkt nicht aufgelöst, Ziel nicht im Beleg, Quelle implizit, Stichwort fehlt vor dem Ziel, Geltungsbereich fehlt.
+
+**Nie bestätigt wird eine Kante:**
+- mit Verneinung, Vorschlag oder Entwurf;
+- mit einer Bedingung oder einem ungültigen Datum;
+- mit falschen Arten oder einem Beleg, der nicht aus der Quelle stammt;
+- aus einem Dokument, dessen Titel einen Entwurf oder Vorschlag anzeigt;
+- mit Modalverb (`would`, `may`).
+
+Die Kandidaten erhalten `version_repair` mit der ursprünglichen Fassung und `validation.rule = relation-checks-v1+version-edges-v1`.
+
+## Ergebnis
+
+Zahlen: [manifeste/version-edges-v1-redwood.json](manifeste/version-edges-v1-redwood.json).
+
+| bestätigte Kanten | ohne Regel | **mit `version-edges-v1`** |
+|---|---|---|
+| Entwicklung (16) | 2, P 1.00, R 0.12 | **12, P 1.00, R 0.75** |
+| Test (12, einmalig) | 1, P 1.00, R 0.08 | **7, P 1.00, R 0.58** |
+
+| Test pro Typ | mit Regel |
+|---|---|
+| SUPERSEDES (6) | 5 bestätigt, P 1.00, R 0.83 |
+| AMENDS (6) | 2 bestätigt, P 1.00, R 0.33 |
+
+Es gibt keine einzige falsche bestätigte Kante. Entwürfe („if approved, this proposal would amend …“) und reine Verweise bleiben unbestätigt. Die verbleibenden Lücken sind fast nur AMENDS-Aussagen, die das Modell gar nicht als Kandidaten liefert (`the parties add to Annex D of …`, `an additional reporting duty applicable to the entire document …`), sowie ein externes Ziel ohne Dokument im Korpus.
+
+### Wirkung auf `wipro_v3` (Simulation ohne DB)
+
+Simuliert wurde mit dem Hauptlauf (`relations/merged`) und dem aktuellen Attributstand (`confirmed-v4`). Ergebnis: **12 neue SUPERSEDES-Kanten statt 0**, alle bei Redwood, alle von Hand durchgesehen und plausibel:
+- Nachträge auf ihren Grundvertrag (z. B. Orrery, Marigold, Kaldera, Nimbusforge, Northgate, Fjordhall, Limmatblick), mit der abgelösten Klausel oder dem Anhang als Geltungsbereich;
+- Order Form 02 auf Order Form 01 (Halvorsen, Tessellate);
+- Renewal Orders auf ihren Rahmenvertrag (Brindlewood, Nimbusforge).
+
+In EnterpriseRAG wird keine Versionskante bestätigt, obwohl es dort 184 AMENDS/SUPERSEDES-Kandidaten gibt.
+
+## Übernahme in `wipro_v3` (nach dem Merge)
+
+Vorher Backup. `sync-graph` schreibt den ganzen Lauf in einer Transaktion. Mit den Indizes aus E40 dauerte der letzte vollständige Lauf 2 h 29 min. Unveränderte Kanten werden nicht neu geschrieben.
+
+```bash
+uv run wipro sync-graph runs/full-e24-v2b/relations/merged/relations.jsonl --rule version-edges-v1 --dry-run
+PGOPTIONS='-c enable_seqscan=off -c enable_mergejoin=off -c enable_hashjoin=off' \
+  uv run wipro sync-graph runs/full-e24-v2b/relations/merged/relations.jsonl --rule version-edges-v1
+```
+
+Erwartet: 12 neue Kanten (`edges_inserted`), übrige Kanten unverändert, `jsonb_updated` bei den Dokumenten mit geänderten Kandidaten.
+
+## Vorbehalte
+
+- **Kleines Gold:** Entwicklung 16 und Test 12 Kanten. Bei Recall und Precision ist die Unsicherheit entsprechend gross. Das Gold hat ein Agent geprüft, nicht ein Mensch.
+- **Vorlagennahe Regeln:** Die Muster für Titel und ausgeführte Aussagen passen zu den Redwood-Vorlagen. In EnterpriseRAG wirken sie nicht.
+- **Leicht andere Laufumgebung für die 36 Dokumente** (siehe oben). Die 12 Kanten in `wipro_v3` stammen dagegen aus dem unveränderten Hauptlauf.
+- **AMENDS bleibt schwach** (Recall 0.33 im Test). Mehr ginge nur mit einem anderen Prompt oder Textregeln ohne Modellkandidat, beides nicht in diesem Schritt.

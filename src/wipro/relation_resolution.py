@@ -12,6 +12,9 @@ from .extraction_import import _safe_json
 from .relation_schema import (ENTITY_KINDS, RELATION_TYPES, RULE_VERSION, RESPONSE_VERSION, candidate_id,
                               check_relation, response_schema_sha256, schema_sha256, valid_span)
 from .slm_extraction import word_windows
+from .version_edges import RULE as VERSION_EDGES, repair as repair_version_edge
+
+RESOLVER_RULES = (VERSION_EDGES,)
 
 
 def canonical(text):
@@ -86,10 +89,15 @@ class RelationRun:
 
 
 class Resolver:
-    def __init__(self, documents, namespace):
+    def __init__(self, documents, namespace, rules=()):
+        unknown = set(rules) - set(RESOLVER_RULES)
+        if unknown:
+            raise ValueError(f'Unknown resolver rules: {sorted(unknown)}')
         self.namespace = namespace
+        self.rules = tuple(rules)
         self.documents = {doc['doc_id']: doc for doc in documents}
         self.aliases = defaultdict(set)
+        self.identifiers = defaultdict(set)   # confirmed document identifiers only (version-edges-v1)
         for doc in documents:
             for name in (doc['doc_id'], doc.get('title')):
                 if name:
@@ -104,6 +112,7 @@ class Resolver:
                         for alias in (value.get('raw_value'), value.get('normalized_value')):
                             if isinstance(alias, str) and alias:
                                 self.aliases[canonical(alias)].add(doc['doc_id'])
+                                self.identifiers[' '.join(alias.casefold().split()).strip(' .,;:')].add(doc['doc_id'])
 
     def endpoint(self, endpoint, owner):
         kind, name = endpoint['kind'], endpoint['text']
@@ -143,6 +152,14 @@ class Resolver:
             source, source_issue = self.endpoint(candidate['source'], doc_id)
             target, target_issue = self.endpoint(candidate['target'], doc_id)
             issues += [issue for issue in (source_issue, target_issue) if issue]
+            repair = None
+            if VERSION_EDGES in self.rules:
+                issues, repair = repair_version_edge(text, doc_id, candidate, issues,
+                                                     (target or {}).get('doc_id'), self.identifiers)
+                if repair:
+                    target_doc = repair['target_doc_id']
+                    target = {'entity_id': 'doc_' + digest(target_doc), 'kind': 'Document', 'doc_id': target_doc,
+                              'name': self.documents[target_doc].get('title') or target_doc}
             if source and target and source['entity_id'] == target['entity_id']:
                 issues.append('Self-relation is not supported')
             if candidate['type'] in ('HAS_PARTY', 'HAS_PRODUCT'):
@@ -156,7 +173,10 @@ class Resolver:
                     if chunk['char_start'] < evidence['end'] and evidence['start'] < chunk['char_end']})
             if not chunk_ids:
                 issues.append('Evidence has no stored chunk reference')
-            candidate['validation'] = {'rule': RULE_VERSION, 'issues': issues, 'pending': issues}
+            candidate['validation'] = {'rule': RULE_VERSION + ('+' + VERSION_EDGES if repair else ''),
+                                       'issues': issues, 'pending': issues}
+            if repair:
+                candidate['version_repair'] = repair
             candidate['status'] = ('rejected' if not valid_span(text, candidate['evidence'])
                                    else 'candidate' if issues else 'confirmed')
             candidate['resolved_source'], candidate['resolved_target'] = source, target
@@ -173,6 +193,12 @@ class Resolver:
                 'text_sha256': row['text_sha256']})
             if candidate['evidence'] not in edge['evidence']:
                 edge['evidence'].append(candidate['evidence'])
+            heading = (repair or {}).get('heading_evidence')
+            if heading:
+                heading = {**heading, 'doc_id': doc_id, 'chunk_ids': sorted({chunk['chunk_id'] for chunk in chunks
+                           if chunk['char_start'] < heading['end'] and heading['start'] < chunk['char_end']})}
+                if heading not in edge['evidence']:
+                    edge['evidence'].append(heading)
             edge['candidate_ids'].append(candidate['candidate_id'])
         payload = {'schema_version': 'relation-jsonb-v1', 'complete': True,
                    'source_sha256': row['text_sha256'], 'provenance': provenance,

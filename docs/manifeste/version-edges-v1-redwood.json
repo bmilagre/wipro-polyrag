@@ -1,0 +1,451 @@
+{
+  "rule": "version-edges-v1",
+  "decision": "E44",
+  "gold": "wipro-rag-datasets 53c9105, Relationsgold 1.0.0 / Dataset 0.6.0, build/relations.jsonl",
+  "relation_run_36": {
+    "model": "gemma4:e4b",
+    "model_digest": "vllm:google/gemma-4-E4B-it@4ecc2ba63bcac23ba4a767fc87025b1450f84c9c",
+    "rule_version": "relation-checks-v1",
+    "response_schema_version": "relation-output-v3",
+    "documents": 36,
+    "complete": true,
+    "run": "rel36-e24",
+    "backend": "Modal vLLM 0.33.0, H100, google/gemma-4-E4B-it@4ecc2ba6, VLLM_USE_FLASHINFER_SAMPLER=0"
+  },
+  "scores": {
+    "development/none": {
+      "documents": {
+        "positive": 16,
+        "negative": 6
+      },
+      "gold_edges": {
+        "SUPERSEDES": 10,
+        "AMENDS": 6
+      },
+      "levels": {
+        "candidate": {
+          "AMENDS": {
+            "tp": 2,
+            "fn": 4,
+            "fp": 5,
+            "precision": 0.2857142857142857,
+            "recall": 0.3333333333333333
+          },
+          "SUPERSEDES": {
+            "fp": 6,
+            "fn": 7,
+            "tp": 3,
+            "precision": 0.3333333333333333,
+            "recall": 0.3
+          },
+          "all": {
+            "tp": 5,
+            "fn": 11,
+            "fp": 11,
+            "precision": 0.3125,
+            "recall": 0.3125
+          }
+        },
+        "confirmed": {
+          "AMENDS": {
+            "fn": 6,
+            "precision": null,
+            "recall": 0.0
+          },
+          "SUPERSEDES": {
+            "fn": 8,
+            "tp": 2,
+            "precision": 1.0,
+            "recall": 0.2
+          },
+          "all": {
+            "fn": 14,
+            "tp": 2,
+            "precision": 1.0,
+            "recall": 0.125
+          }
+        }
+      },
+      "missed_confirmed": [
+        {
+          "doc_id": "wipro_62d19b889b9c51cc8e788af4a25d512a",
+          "family": "FAM-CUS-HALV",
+          "type": "SUPERSEDES",
+          "target": "wipro_48d8a948689d56f6b16915c0ba72a4f2"
+        },
+        {
+          "doc_id": "wipro_528f832c3bb5506899fe935832711d4c",
+          "family": "FAM-MDL-ORR",
+          "type": "SUPERSEDES",
+          "target": "wipro_98feb78d3d165a5eaad80c0eb8bec054"
+        },
+        {
+          "doc_id": "wipro_5c8c450cd29f52e18748b592c6f6ffc8",
+          "family": "FAM-MDL-ORR",
+          "type": "SUPERSEDES",
+          "target": "wipro_98feb78d3d165a5eaad80c0eb8bec054"
+        },
+        {
+          "doc_id": "wipro_f8b7767c8b3153cb845ce25a909f6b25",
+          "family": "FAM-SLA-MARI",
+          "type": "SUPERSEDES",
+          "target": "wipro_90b76851e4375530a7321857d7e58a3d"
+        },
+        {
+          "doc_id": "wipro_014bbceb6b2e5f5792c1f6e3b4951e02",
+          "family": "FAM-REL-SABLE",
+          "type": "AMENDS",
+          "target": "wipro_50b489c10619524b9e9a9de4da717d52"
+        },
+        {
+          "doc_id": "wipro_fb46f32dc51153e89ad042e145273c00",
+          "family": "FAM-REL-SABLE",
+          "type": "AMENDS",
+          "target": "wipro_50b489c10619524b9e9a9de4da717d52"
+        },
+        {
+          "doc_id": "wipro_71836d001d0059538bd706ff86d54772",
+          "family": "FAM-REL-SABLE",
+          "type": "AMENDS",
+          "target": "wipro_50b489c10619524b9e9a9de4da717d52"
+        },
+        {
+          "doc_id": "wipro_8a898faf07d455a39ceef0a47110d9a9",
+          "family": "FAM-REL-SABLE",
+          "type": "SUPERSEDES",
+          "target": "wipro_50b489c10619524b9e9a9de4da717d52"
+        },
+        {
+          "doc_id": "wipro_fb8dd32f582d5fe98ea82e34f282114d",
+          "family": "FAM-REL-SABLE",
+          "type": "SUPERSEDES",
+          "target": "wipro_50b489c10619524b9e9a9de4da717d52"
+        },
+        {
+          "doc_id": "wipro_2206c3fee0995a31a047d7afd5912095",
+          "family": "FAM-REL-VALE",
+          "type": "AMENDS",
+          "target": "wipro_dabe8f64cd445e029f38ccbaa9620e9e"
+        },
+        {
+          "doc_id": "wipro_f9a29449d4415c41ac466d2c60b7db80",
+          "family": "FAM-REL-VALE",
+          "type": "AMENDS",
+          "target": "wipro_dabe8f64cd445e029f38ccbaa9620e9e"
+        },
+        {
+          "doc_id": "wipro_50b9c7bf96715b7d8bef264f1ba95720",
+          "family": "FAM-REL-VALE",
+          "type": "AMENDS",
+          "target": "wipro_dabe8f64cd445e029f38ccbaa9620e9e"
+        },
+        {
+          "doc_id": "wipro_b3b51a4530df5b91979139da16b9e2bb",
+          "family": "FAM-REL-VALE",
+          "type": "SUPERSEDES",
+          "target": "wipro_dabe8f64cd445e029f38ccbaa9620e9e"
+        },
+        {
+          "doc_id": "wipro_86092933ee7a53f683b992ef6803d06c",
+          "family": "FAM-REL-VALE",
+          "type": "SUPERSEDES",
+          "target": "wipro_dabe8f64cd445e029f38ccbaa9620e9e"
+        }
+      ]
+    },
+    "development/version-edges-v1": {
+      "documents": {
+        "positive": 16,
+        "negative": 6
+      },
+      "gold_edges": {
+        "SUPERSEDES": 10,
+        "AMENDS": 6
+      },
+      "levels": {
+        "candidate": {
+          "AMENDS": {
+            "tp": 2,
+            "fn": 4,
+            "fp": 2,
+            "precision": 0.5,
+            "recall": 0.3333333333333333
+          },
+          "SUPERSEDES": {
+            "tp": 10,
+            "fp": 2,
+            "precision": 0.8333333333333334,
+            "recall": 1.0
+          },
+          "all": {
+            "tp": 12,
+            "fn": 4,
+            "fp": 4,
+            "precision": 0.75,
+            "recall": 0.75
+          }
+        },
+        "confirmed": {
+          "AMENDS": {
+            "tp": 2,
+            "fn": 4,
+            "precision": 1.0,
+            "recall": 0.3333333333333333
+          },
+          "SUPERSEDES": {
+            "tp": 10,
+            "precision": 1.0,
+            "recall": 1.0
+          },
+          "all": {
+            "tp": 12,
+            "fn": 4,
+            "precision": 1.0,
+            "recall": 0.75
+          }
+        }
+      },
+      "missed_confirmed": [
+        {
+          "doc_id": "wipro_fb46f32dc51153e89ad042e145273c00",
+          "family": "FAM-REL-SABLE",
+          "type": "AMENDS",
+          "target": "wipro_50b489c10619524b9e9a9de4da717d52"
+        },
+        {
+          "doc_id": "wipro_71836d001d0059538bd706ff86d54772",
+          "family": "FAM-REL-SABLE",
+          "type": "AMENDS",
+          "target": "wipro_50b489c10619524b9e9a9de4da717d52"
+        },
+        {
+          "doc_id": "wipro_f9a29449d4415c41ac466d2c60b7db80",
+          "family": "FAM-REL-VALE",
+          "type": "AMENDS",
+          "target": "wipro_dabe8f64cd445e029f38ccbaa9620e9e"
+        },
+        {
+          "doc_id": "wipro_50b9c7bf96715b7d8bef264f1ba95720",
+          "family": "FAM-REL-VALE",
+          "type": "AMENDS",
+          "target": "wipro_dabe8f64cd445e029f38ccbaa9620e9e"
+        }
+      ]
+    },
+    "test/none": {
+      "documents": {
+        "negative": 6,
+        "positive": 12
+      },
+      "gold_edges": {
+        "AMENDS": 6,
+        "SUPERSEDES": 6
+      },
+      "levels": {
+        "candidate": {
+          "AMENDS": {
+            "tp": 2,
+            "fn": 4,
+            "fp": 5,
+            "precision": 0.2857142857142857,
+            "recall": 0.3333333333333333
+          },
+          "SUPERSEDES": {
+            "tp": 3,
+            "fn": 3,
+            "fp": 2,
+            "precision": 0.6,
+            "recall": 0.5
+          },
+          "all": {
+            "tp": 5,
+            "fn": 7,
+            "fp": 7,
+            "precision": 0.4166666666666667,
+            "recall": 0.4166666666666667
+          }
+        },
+        "confirmed": {
+          "AMENDS": {
+            "fn": 6,
+            "precision": null,
+            "recall": 0.0
+          },
+          "SUPERSEDES": {
+            "fn": 5,
+            "tp": 1,
+            "precision": 1.0,
+            "recall": 0.16666666666666666
+          },
+          "all": {
+            "fn": 11,
+            "tp": 1,
+            "precision": 1.0,
+            "recall": 0.08333333333333333
+          }
+        }
+      },
+      "missed_confirmed": [
+        {
+          "doc_id": "wipro_079d140172ed502c943b43f084af791e",
+          "family": "FAM-REL-IBIS",
+          "type": "AMENDS",
+          "target": "wipro_57df7f97cd1a5fa288165bae02aa7a1d"
+        },
+        {
+          "doc_id": "wipro_0f2d8d67d7bf5adc8facfddd5fbf76ee",
+          "family": "FAM-REL-IBIS",
+          "type": "AMENDS",
+          "target": "wipro_57df7f97cd1a5fa288165bae02aa7a1d"
+        },
+        {
+          "doc_id": "wipro_9859d58768a35113b876472eced1e621",
+          "family": "FAM-REL-IBIS",
+          "type": "AMENDS",
+          "target": "wipro_57df7f97cd1a5fa288165bae02aa7a1d"
+        },
+        {
+          "doc_id": "wipro_3bc7b491e4fa5047a84eaa6bbae4aa32",
+          "family": "FAM-REL-IBIS",
+          "type": "SUPERSEDES",
+          "target": "wipro_57df7f97cd1a5fa288165bae02aa7a1d"
+        },
+        {
+          "doc_id": "wipro_2b7fb767854751b8b43bd8f2e87debf3",
+          "family": "FAM-REL-IBIS",
+          "type": "SUPERSEDES",
+          "target": "wipro_57df7f97cd1a5fa288165bae02aa7a1d"
+        },
+        {
+          "doc_id": "wipro_f77c30fdf62a5bcb811e56ef6fdee812",
+          "family": "FAM-REL-MOSS",
+          "type": "AMENDS",
+          "target": "wipro_3f329c6d1eab5611959ccf4103032da3"
+        },
+        {
+          "doc_id": "wipro_adc8b1ebfcae5d4ab7d31e329a040866",
+          "family": "FAM-REL-MOSS",
+          "type": "AMENDS",
+          "target": "wipro_3f329c6d1eab5611959ccf4103032da3"
+        },
+        {
+          "doc_id": "wipro_4ae473225fa1550b8a1ccd8cc3c36e98",
+          "family": "FAM-REL-MOSS",
+          "type": "AMENDS",
+          "target": "wipro_3f329c6d1eab5611959ccf4103032da3"
+        },
+        {
+          "doc_id": "wipro_9bb2f594175c522dbf52b60aa491f926",
+          "family": "FAM-REL-MOSS",
+          "type": "SUPERSEDES",
+          "target": "wipro_3f329c6d1eab5611959ccf4103032da3"
+        },
+        {
+          "doc_id": "wipro_d2e9116aa1535b5b923dbcc6b11ee473",
+          "family": "FAM-REL-MOSS",
+          "type": "SUPERSEDES",
+          "target": "wipro_3f329c6d1eab5611959ccf4103032da3"
+        },
+        {
+          "doc_id": "wipro_01d7df9739cc5c6ba72b9fd72391a345",
+          "family": "FAM-REL-MOSS",
+          "type": "SUPERSEDES",
+          "target": "ref:rw-moss-legacy-2026"
+        }
+      ]
+    },
+    "test/version-edges-v1": {
+      "documents": {
+        "negative": 6,
+        "positive": 12
+      },
+      "gold_edges": {
+        "AMENDS": 6,
+        "SUPERSEDES": 6
+      },
+      "levels": {
+        "candidate": {
+          "AMENDS": {
+            "tp": 2,
+            "fn": 4,
+            "fp": 2,
+            "precision": 0.5,
+            "recall": 0.3333333333333333
+          },
+          "SUPERSEDES": {
+            "tp": 6,
+            "fp": 2,
+            "precision": 0.75,
+            "recall": 1.0
+          },
+          "all": {
+            "tp": 8,
+            "fn": 4,
+            "fp": 4,
+            "precision": 0.6666666666666666,
+            "recall": 0.6666666666666666
+          }
+        },
+        "confirmed": {
+          "AMENDS": {
+            "tp": 2,
+            "fn": 4,
+            "precision": 1.0,
+            "recall": 0.3333333333333333
+          },
+          "SUPERSEDES": {
+            "tp": 5,
+            "fn": 1,
+            "precision": 1.0,
+            "recall": 0.8333333333333334
+          },
+          "all": {
+            "tp": 7,
+            "fn": 5,
+            "precision": 1.0,
+            "recall": 0.5833333333333334
+          }
+        }
+      },
+      "missed_confirmed": [
+        {
+          "doc_id": "wipro_0f2d8d67d7bf5adc8facfddd5fbf76ee",
+          "family": "FAM-REL-IBIS",
+          "type": "AMENDS",
+          "target": "wipro_57df7f97cd1a5fa288165bae02aa7a1d"
+        },
+        {
+          "doc_id": "wipro_9859d58768a35113b876472eced1e621",
+          "family": "FAM-REL-IBIS",
+          "type": "AMENDS",
+          "target": "wipro_57df7f97cd1a5fa288165bae02aa7a1d"
+        },
+        {
+          "doc_id": "wipro_adc8b1ebfcae5d4ab7d31e329a040866",
+          "family": "FAM-REL-MOSS",
+          "type": "AMENDS",
+          "target": "wipro_3f329c6d1eab5611959ccf4103032da3"
+        },
+        {
+          "doc_id": "wipro_4ae473225fa1550b8a1ccd8cc3c36e98",
+          "family": "FAM-REL-MOSS",
+          "type": "AMENDS",
+          "target": "wipro_3f329c6d1eab5611959ccf4103032da3"
+        },
+        {
+          "doc_id": "wipro_01d7df9739cc5c6ba72b9fd72391a345",
+          "family": "FAM-REL-MOSS",
+          "type": "SUPERSEDES",
+          "target": "ref:rw-moss-legacy-2026"
+        }
+      ]
+    }
+  },
+  "wipro_v3_simulation": {
+    "note": "Resolver offline auf runs/full-e24-v2b/relations/merged + attributes/confirmed-v4, ohne DB",
+    "confirmed_version_edges_before": 0,
+    "confirmed_version_edges_after": 12,
+    "all_redwood": true,
+    "enterprise_rag_new": 0
+  }
+}
