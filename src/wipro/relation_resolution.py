@@ -12,9 +12,10 @@ from .extraction_import import _safe_json
 from .relation_schema import (ENTITY_KINDS, RELATION_TYPES, RULE_VERSION, RESPONSE_VERSION, candidate_id,
                               check_relation, response_schema_sha256, schema_sha256, valid_span)
 from .slm_extraction import word_windows
+from .contract_family import RULE as CONTRACT_FAMILY, derive as derive_contract_family
 from .version_edges import RULE as VERSION_EDGES, repair as repair_version_edge, scope_kind
 
-RESOLVER_RULES = (VERSION_EDGES,)
+RESOLVER_RULES = (VERSION_EDGES, CONTRACT_FAMILY)
 
 
 def canonical(text):
@@ -146,14 +147,25 @@ class Resolver:
         if row.get('windows_expected') != expected or row.get('windows_completed') != expected:
             raise ValueError(f'{doc_id}: incomplete window coverage blocks graph synchronization.')
         candidates, edges = [], {}
-        for original in row['candidates']:
-            candidate = deepcopy(original)
-            issues = check_relation(text, candidate)
+        items = [(deepcopy(original), False) for original in row['candidates']]
+        if CONTRACT_FAMILY in self.rules:
+            # E47: header-based family edges; the category and identifier are confirmed columns.
+            for derived in derive_contract_family(text, doc_id, document.get('document_type'),
+                                                  document.get('document_identifier'), self.identifiers):
+                derived['candidate_id'] = candidate_id(derived)
+                items.append((derived, True))
+        for candidate, from_rule in items:
+            if from_rule:
+                spans = [candidate['evidence']] + [candidate[side]['evidence'] for side in ('source', 'target')
+                                                   if not candidate[side]['current_document']]
+                issues = [] if all(valid_span(text, span) for span in spans) else ['Evidence does not match the source']
+            else:
+                issues = check_relation(text, candidate)
             source, source_issue = self.endpoint(candidate['source'], doc_id)
             target, target_issue = self.endpoint(candidate['target'], doc_id)
             issues += [issue for issue in (source_issue, target_issue) if issue]
             repair = None
-            if VERSION_EDGES in self.rules:
+            if VERSION_EDGES in self.rules and not from_rule:
                 issues, repair = repair_version_edge(text, doc_id, candidate, issues,
                                                      (target or {}).get('doc_id'), self.identifiers)
                 if repair:
@@ -162,7 +174,7 @@ class Resolver:
                               'name': self.documents[target_doc].get('title') or target_doc}
             if source and target and source['entity_id'] == target['entity_id']:
                 issues.append('Self-relation is not supported')
-            if candidate['type'] in ('HAS_PARTY', 'HAS_PRODUCT'):
+            if candidate['type'] in ('HAS_PARTY', 'HAS_PRODUCT') and not from_rule:
                 identifiers = re.findall(r'\b(?:contract|agreement)\s+(?:no\.?\s*:?\s*)?([\w/-]+)', candidate['evidence'].get('text', ''), re.I)
                 if len({canonical(value) for value in identifiers}) > 1:
                     issues.append('Several contracts in the evidence need explicit disambiguation')
@@ -173,8 +185,8 @@ class Resolver:
                     if chunk['char_start'] < evidence['end'] and evidence['start'] < chunk['char_end']})
             if not chunk_ids:
                 issues.append('Evidence has no stored chunk reference')
-            candidate['validation'] = {'rule': RULE_VERSION + ('+' + VERSION_EDGES if repair else ''),
-                                       'issues': issues, 'pending': issues}
+            rule = CONTRACT_FAMILY if from_rule else RULE_VERSION + ('+' + VERSION_EDGES if repair else '')
+            candidate['validation'] = {'rule': rule, 'issues': issues, 'pending': issues}
             if repair:
                 candidate['version_repair'] = repair
             candidate['status'] = ('rejected' if not valid_span(text, candidate['evidence'])
@@ -195,12 +207,13 @@ class Resolver:
                 edge['scope_kind'] = scope_kind(candidate['scope'])   # not part of the identity (E45)
             if candidate['evidence'] not in edge['evidence']:
                 edge['evidence'].append(candidate['evidence'])
-            heading = (repair or {}).get('heading_evidence')
-            if heading:
-                heading = {**heading, 'doc_id': doc_id, 'chunk_ids': sorted({chunk['chunk_id'] for chunk in chunks
-                           if chunk['char_start'] < heading['end'] and heading['start'] < chunk['char_end']})}
-                if heading not in edge['evidence']:
-                    edge['evidence'].append(heading)
+            for extra in ((repair or {}).get('heading_evidence'), candidate.get('contract_evidence')):
+                if extra:
+                    extra = {key: extra[key] for key in ('text', 'start', 'end')}
+                    extra = {**extra, 'doc_id': doc_id, 'chunk_ids': sorted({chunk['chunk_id'] for chunk in chunks
+                             if chunk['char_start'] < extra['end'] and extra['start'] < chunk['char_end']})}
+                    if extra not in edge['evidence']:
+                        edge['evidence'].append(extra)
             edge['candidate_ids'].append(candidate['candidate_id'])
         payload = {'schema_version': 'relation-jsonb-v1', 'complete': True,
                    'source_sha256': row['text_sha256'], 'provenance': provenance,
