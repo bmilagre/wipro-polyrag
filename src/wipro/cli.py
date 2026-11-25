@@ -28,11 +28,13 @@ def report_ingest_stats(progress, timings, *, label="Importzeiten"):
                      f"{timings['embedded_chunks_per_second']:.1f} neue Chunks/s.")
 
 
-VARIANTS = ("v1", "v2", "bm25")
+VARIANTS = ("v1", "v2", "bm25", "v3")
 
 
-def retrieve(variant, query, store, embedder, manifest):
+def retrieve(variant, query, store, embedder, manifest, *, as_of=None, v3=None):
     """Run one query; returns hits and variant-specific fields for the result record."""
+    if variant == "v3":
+        return v3.retrieve(query, as_of, embedder, manifest)
     started = time.perf_counter()
     if variant == "bm25":
         hits, config = store.search_bm25(query, manifest)
@@ -119,13 +121,20 @@ def main():
     bm25.add_argument("--ddl", type=Path, default=Path("database/bm25.sql"))
     bm25.add_argument("--repin", action="store_true",
                       help="After `ingest --extend`: pin the existing index to the extended corpus")
-    variant_help = "v1: exact vector (default); v2: vector + BM25 with RRF; bm25: lexical control only"
-    search = sub.add_parser("search", help="Return five chunks, no filters or reranker")
+    variant_help = ("v1: exact vector (default); v2: vector + BM25 with RRF; bm25: lexical control only; "
+                    "v3: confirmed attributes/validity + vector (docs/v3-retrieval.md)")
+    search = sub.add_parser("search", help="Return five chunks")
     search.add_argument("query")
     search.add_argument("--variant", choices=VARIANTS, default="v1", help=variant_help)
+    search.add_argument("--as-of", help="Reference date YYYY-MM-DD, same for all variants (V3 uses it)")
     evaluate = sub.add_parser("evaluate", help="Evaluate retrieval against document-level labels")
     evaluate.add_argument("questions", type=Path)
     evaluate.add_argument("--variant", choices=VARIANTS, default="v1", help=variant_help)
+    for command in (search, evaluate):
+        command.add_argument("--slm-model", default="gemma4:e4b", help="V3: local SLM for query interpretation")
+        command.add_argument("--slm-timeout", type=float, default=600)
+        command.add_argument("--no-interval-filter", action="store_true",
+                             help="V3 ablation A1: ignore confirmed valid_from/valid_to")
     args = parser.parse_args()
     if args.command == "ingest":
         try:
@@ -202,6 +211,7 @@ def main():
     cfg = Config.load(args.config)
     embedder = OllamaEmbedder(cfg)
     store = None
+    v3 = None
     progress = IngestProgress(enabled=not args.no_progress) if args.command == "ingest" else None
     try:
         if progress:
@@ -216,6 +226,14 @@ def main():
         if progress:
             progress.message("Import: PostgreSQL-Verbindung herstellen ...")
         store = Store(dsn)
+        if args.command in ("search", "evaluate") and args.variant == "v3":
+            from .llm_backend import make_client
+            from .query_interpretation import SlmInterpreter
+            from .v3_retrieval import V3Retriever
+            slm_client = make_client(cfg.ollama_url, timeout=args.slm_timeout)
+            interpreter = SlmInterpreter(slm_client, args.slm_model)
+            interpreter.check_model()
+            v3 = V3Retriever(store, interpreter, interval_filter=not args.no_interval_filter)
         if args.command == "init-db":
             store.initialize(args.schema, manifest)
             emit({"initialized": True, "dimension": manifest["dimension"], "config_id": digest(manifest)})
@@ -270,8 +288,9 @@ def main():
                 emit({"initialized": True, **store.initialize_bm25(args.ddl, manifest)})
         elif args.command == "search":
             started = time.perf_counter()
-            hits, extra = retrieve(args.variant, args.query, store, embedder, manifest)
-            emit({"query": args.query, "variant": args.variant, "hits": hits,
+            hits, extra = retrieve(args.variant, args.query, store, embedder, manifest,
+                                   as_of=args.as_of, v3=v3)
+            emit({"query": args.query, "variant": args.variant, "as_of": args.as_of, "hits": hits,
                   "elapsed_seconds": time.perf_counter() - started,
                   "config_id": digest(manifest), **extra})
         elif args.command == "evaluate":
@@ -290,7 +309,8 @@ def main():
             scores = []
             for row in rows:
                 started = time.perf_counter()
-                hits, extra = retrieve(args.variant, row["query"], store, embedder, manifest)
+                hits, extra = retrieve(args.variant, row["query"], store, embedder, manifest,
+                                       as_of=row.get("as_of"), v3=v3)
                 metrics = retrieval_metrics(hits, row["relevant_doc_ids"])
                 scores.append(metrics)
                 emit({"query_id": row["query_id"], "variant": args.variant, "metrics": metrics,
@@ -307,6 +327,8 @@ def main():
         if progress:
             progress.close()
         embedder.close()
+        if v3:
+            v3.interpreter.client.close()
         if store:
             store.close()
 

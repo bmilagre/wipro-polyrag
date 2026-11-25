@@ -435,6 +435,71 @@ class Store:
         self._verify_ready(manifest)
         return self._vector_ranking(vector, manifest, 5)
 
+    # --- V3 (docs/v3-retrieval.md) ---------------------------------------------------------------
+
+    def search_scoped(self, vector: list[float], manifest: dict, *, include: list[str] | None = None,
+                      exclude: list[str] = ()) -> list[dict]:
+        """Exact cosine ranking like V1, restricted to `include` (None = all) minus `exclude`; top-k 5."""
+        self._verify_ready(manifest)
+        validate_vector(vector, manifest["dimension"])
+        vec = json.dumps(vector, allow_nan=False)
+        with self.conn.transaction():
+            self.conn.execute("SET LOCAL enable_indexscan = off")
+            self.conn.execute("SET LOCAL enable_bitmapscan = off")
+            return self.conn.execute("""
+                SELECT chunk_id,doc_id,chunk_index,chunk_text,char_start,char_end,
+                       1 - (embedding <=> %s::vector) AS cosine_similarity
+                FROM chunks
+                WHERE (%s::text[] IS NULL OR doc_id = ANY(%s::text[])) AND NOT (doc_id = ANY(%s::text[]))
+                ORDER BY embedding <=> %s::vector, chunk_id LIMIT 5
+            """, (vec, include, include, list(exclude), vec)).fetchall()
+
+    def v3_catalog_rows(self) -> dict:
+        """Names the question may refer to: document identities and confirmed customers."""
+        documents = self.conn.execute(
+            "SELECT doc_id, title, document_identifier FROM documents").fetchall()
+        customers = self.conn.execute("""
+            SELECT DISTINCT c->>'normalized_value' AS name
+            FROM documents, jsonb_array_elements(extraction_candidates) AS c
+            WHERE c->>'field' = 'customer_name' AND c->>'status' = 'confirmed'
+              AND coalesce(c->>'normalized_value', '') <> ''
+        """).fetchall()
+        return {'documents': documents, 'customers': [row['name'] for row in customers]}
+
+    def v3_exclusions(self, *, validity: tuple | None, customers: list[str] | None,
+                      document_type: str | None) -> dict[str, list[str]]:
+        """Hard exclusions from confirmed values only (E16): doc_id -> reasons.
+
+        validity: half-open [start, end) the value must hold in; a confirmed document is excluded
+        when its [valid_from, valid_to) does not overlap. Unknown or conflicting validity never
+        excludes. customers: confirmed customer names asked for; documents whose confirmed
+        customer differs are excluded. document_type: confirmed type asked for.
+        """
+        reasons: dict[str, list[str]] = {}
+        if validity is not None:
+            start, end = validity
+            for row in self.conn.execute("""
+                SELECT doc_id FROM documents WHERE validity_status = 'confirmed'
+                  AND ((valid_from IS NOT NULL AND valid_from >= %s) OR (valid_to IS NOT NULL AND valid_to <= %s))
+            """, (end, start)):
+                reasons.setdefault(row['doc_id'], []).append('interval')
+        if customers:
+            for row in self.conn.execute("""
+                SELECT doc_id FROM documents d
+                WHERE EXISTS (SELECT 1 FROM jsonb_array_elements(d.extraction_candidates) c
+                              WHERE c->>'field' = 'customer_name' AND c->>'status' = 'confirmed')
+                  AND NOT EXISTS (SELECT 1 FROM jsonb_array_elements(d.extraction_candidates) c
+                                  WHERE c->>'field' = 'customer_name' AND c->>'status' = 'confirmed'
+                                    AND c->>'normalized_value' = ANY(%s))
+            """, (customers,)):
+                reasons.setdefault(row['doc_id'], []).append('customer')
+        if document_type is not None:
+            for row in self.conn.execute(
+                    "SELECT doc_id FROM documents WHERE document_type IS NOT NULL AND document_type <> %s",
+                    (document_type,)):
+                reasons.setdefault(row['doc_id'], []).append('document_type')
+        return reasons
+
     def _bm25_state(self) -> dict:
         index = self.conn.execute("""
             SELECT (SELECT extversion FROM pg_extension WHERE extname='pg_search') AS extension_version,
