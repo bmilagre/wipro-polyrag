@@ -3,7 +3,7 @@ import pytest
 from wipro.config import text_hash
 from wipro.relation_extraction import bind_relation
 from wipro.relation_resolution import Resolver
-from wipro.version_edges import heading_target
+from wipro.version_edges import heading_target, scope_kind
 
 BASE = 'Service Agreement\nDocument identifier: RW-VALE-BASE-2027\n\n1. Telemetry retention is 6 months.\n'
 MLA = 'MODEL LICENSE AGREEMENT\nContract no.: ORL-LIC-2025-04\n\n4.1 Revenue share 9%.\n'
@@ -128,3 +128,24 @@ def test_heading_target_needs_exactly_one_to_the_agreement_line():
         'RWC-MSA-2025-0688', 49, 66)
     assert heading_target('AMENDMENT\nto the MSA RW-1\nto the Order Form OF-2\n') is None
     assert heading_target('Notes about the Master Services Agreement RWC-MSA-2025-0688\n') is None
+
+
+@pytest.mark.parametrize('scope,kind', [
+    ('in its entirety', 'document'), ('entire document', 'document'), ('scope: entire document', 'document'),
+    ('the whole agreement', 'document'), ('Clause 4.1 (Revenue Share)', 'part'), ('Schedule A', 'part'),
+    ('§3 and §5', 'part'), ('the whole of Annex T', 'part'), ('', None), (None, None)])
+def test_scope_kind_is_decided_in_the_relation_check(scope, kind):
+    assert scope_kind(scope) == kind
+
+
+def test_version_edges_carry_scope_kind_outside_their_identity():
+    text = 'ORDER FORM No. 02\n\n1.2 This Order Form supersedes Order Form OF-RWC-MSA-2025-0731-01 in its entirety.\n'
+    item = raw('SUPERSEDES', '1.2 This Order Form supersedes Order Form OF-RWC-MSA-2025-0731-01 in its entirety.',
+               'Order Form OF-RWC-MSA-2025-0731-01', scope='in its entirety')
+    _, [edge] = resolve(text, [item])
+    assert edge['scope_kind'] == 'document'
+    partial = ('AMENDMENT No. 1\nto the Model License Agreement ORL-LIC-2025-04\n\n'
+               '1.2 This Amendment No. 1 supersedes Clause 4.1 (Revenue Share).\n')
+    _, [edge] = resolve(partial, [raw('SUPERSEDES', '1.2 This Amendment No. 1 supersedes Clause 4.1 (Revenue Share).',
+                                      'Model License Agreement ORL-LIC-2025-04', scope='Clause 4.1 (Revenue Share)')])
+    assert edge['scope_kind'] == 'part'

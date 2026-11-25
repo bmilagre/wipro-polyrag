@@ -93,14 +93,14 @@ class GraphStore:
                      f'MERGE (s)-[r:{edge["type"]} {{edge_id: $id}}]->(t) '
                      'SET r.managed_by = $manager, r.owner_doc_id = $owner, r.payload_json = $payload, '
                      'r.role = $role, r.scope = $scope, r.conditions = $conditions, '
-                     'r.valid_from = $valid_from, r.valid_to = $valid_to, r.run_id = $run_id, '
+                     'r.valid_from = $valid_from, r.valid_to = $valid_to, r.scope_kind = $scope_kind, r.run_id = $run_id, '
                      'r.evidence_chunk_ids = $chunks RETURN r.edge_id',
                      {'source': source['entity_id'], 'target': target['entity_id'], 'id': edge['edge_id'],
                       'manager': MANAGER, 'owner': edge['owner_doc_id'], 'payload': json_text(edge),
                       'role': edge['role'], 'scope': edge['scope'], 'conditions': edge['conditions'],
                       'valid_from': norm_date(edge['valid_from']) if edge['valid_from'] else None,
                       'valid_to': norm_date(edge['valid_to']) if edge['valid_to'] else None,
-                      'run_id': edge['provenance']['run_id'],
+                      'scope_kind': edge.get('scope_kind'), 'run_id': edge['provenance']['run_id'],
                       'chunks': sorted({chunk for evidence in edge['evidence'] for chunk in evidence['chunk_ids']})})
 
     def sync(self, run, *, dry_run=False, namespace=None, rules=()):

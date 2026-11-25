@@ -67,6 +67,14 @@ Code: `src/wipro/version_edges.py`. Sie ist opt-in im `Resolver` und wird mit `w
 
 Die Kandidaten erhalten `version_repair` mit der ursprünglichen Fassung und `validation.rule = relation-checks-v1+version-edges-v1`.
 
+**Geltungsbereich (E45):** Mit der Regel erhalten AMENDS/SUPERSEDES-Kanten zusätzlich `scope_kind`. Der Wert ist `document` bei „in its entirety“, „entire document“ oder „the whole agreement“, sonst `part`; ohne Scope bleibt er leer. Er wird in der Relationsprüfung bestimmt. `scope_kind` gehört nicht zur Kantenidentität, die `edge_id` bleibt also gleich.
+
+**Nutzung in V3:** Massgebend ist [V3-Retrieval](v3-retrieval.md) in der Fassung von PR #19 (`feat/v3-retrieval`, Absprache 25.11.2026). V3 erkennt „ganzes Dokument“ über die Wortliste `entire|whole|full|vollständig|gesamt…` im `scope`-Text und nimmt als Datum nur `valid_from` der Kante. Für die 12 Kanten in `wipro_v3` heisst das:
+
+- Die 2 ganzen Ablösungen haben den `scope` „in its entirety“. Die Wortliste trifft ihn nicht, beide gelten in V3 als Teiländerung (`scope_kind` ist dagegen `document`).
+- Keine der 12 Kanten hat ein eigenes `valid_from`, alle erhalten die Rolle `date_unconfirmed`. Die Quelldokumente haben ein bestätigtes `valid_from`, V3 verwendet es aber nicht.
+- Die Versionskanten bewirken in V3 deshalb derzeit keinen Ausschluss. Sie erschliessen in der Graphsuche aber Nachtrag und Grundvertrag. Soll V3 die ganzen Ablösungen nutzen, genügt es, `scope_kind` statt der Wortliste zu lesen und auf das bestätigte `valid_from` der Quelle zurückzufallen. Das wäre bei 12 von 296 Redwood-Fragen wirksam (Order Form 01 von Halvorsen ab 2026-03-01, von Tessellate ab 2026-07-01).
+
 ## Ergebnis
 
 Zahlen: [manifeste/version-edges-v1-redwood.json](manifeste/version-edges-v1-redwood.json).
@@ -103,6 +111,8 @@ PGOPTIONS='-c enable_seqscan=off -c enable_mergejoin=off -c enable_hashjoin=off'
 ```
 
 Erwartet: 12 neue Kanten (`edges_inserted`), übrige Kanten unverändert, `jsonb_updated` bei den Dokumenten mit geänderten Kandidaten.
+
+Nach E45 (`scope_kind`) wird derselbe Befehl nochmals ausgeführt. Erwartet: `edges_updated` 12 (neue Eigenschaft), sonst keine Änderung.
 
 ## Vorbehalte
 
