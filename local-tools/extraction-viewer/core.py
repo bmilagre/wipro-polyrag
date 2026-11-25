@@ -307,3 +307,118 @@ def pipeline_counts(row):
     status = {key: sum(1 for c in candidates if c.get("status") == key) for key in STATUS_DE}
     return {"findings": len(candidates), "invalid_evidence": invalid, "valid_evidence": len(candidates) - invalid,
             "field_rule": ruled, **status}
+
+
+# ----------------------------------------------------------------------------- graph view
+_DOC_ID = __import__("re").compile(r'"doc_id"\s*:\s*"([^"]+)"')
+
+
+def read_relations(path, doc_ids):
+    """relation-candidates-v1 rows for the given documents only (streams large merged runs)."""
+    wanted, out = set(doc_ids), {}
+    with Path(path).open(encoding="utf-8") as stream:
+        for line in stream:
+            match = _DOC_ID.search(line, 0, 400)
+            if not match or match.group(1) not in wanted:
+                continue
+            row = json.loads(line)
+            if isinstance(row, dict) and row.get("schema_version") == "relation-candidates-v1":
+                out[row["doc_id"]] = row
+    return out
+
+
+def load_resolver(src):
+    """The project's relation Resolver and date normalisation, or None.
+
+    `slm_extraction` imports httpx only for its HTTP client; the resolver needs just `word_windows`,
+    so a placeholder module is registered when httpx is not installed in the viewer environment.
+    """
+    import sys
+    import types
+    if str(src) not in sys.path:
+        sys.path.insert(0, str(src))
+    try:
+        import httpx  # noqa: F401
+    except ImportError:
+        sys.modules.setdefault("httpx", types.ModuleType("httpx"))
+    try:
+        from wipro.extraction_scoring import norm_date
+        from wipro.relation_resolution import Resolver
+    except Exception:  # noqa: BLE001 - the graph view is optional
+        return None
+    return Resolver, norm_date
+
+
+def graph_preview(resolver_parts, row, source, corpus, namespace="wipro_knowledge"):
+    """Resolve one document's relation candidates exactly as `wipro sync-graph` would.
+
+    Offline differences, shown in the app: other documents are known by doc_id and title from the
+    corpus only (the database also uses confirmed document identifiers), and evidence is mapped to a
+    single chunk spanning the text (in the database every span lies in stored chunks).
+    Returns (jsonb_payload, nodes, edges) where nodes/edges carry the AGE properties.
+    """
+    import hashlib as _hashlib
+    Resolver, norm_date = resolver_parts
+    documents = [{"doc_id": d, "title": r.get("title"), "attributes": None,
+                  "original_text_sha256": _hashlib.sha256(r["text"].encode()).hexdigest()}
+                 for d, r in corpus.items() if isinstance(r.get("text"), str)]
+    text = source["text"]
+    document = {"doc_id": row["doc_id"], "original_text": text, "title": source.get("title"),
+                "original_text_sha256": _hashlib.sha256(text.encode()).hexdigest()}
+    chunks = [{"chunk_id": "gesamter-text", "char_start": 0, "char_end": len(text)}]
+    payload, edges = Resolver(documents, namespace).resolve(row, document, chunks, {"run_id": "vorschau"})
+    nodes = {}
+    age_edges = []
+    for edge in edges:
+        for node in (edge["source_node"], edge["target_node"]):
+            nodes[node["entity_id"]] = {"label": node["kind"], "entity_id": node["entity_id"], "name": node["name"],
+                                        "doc_id": node.get("doc_id"), "namespace": node.get("namespace"),
+                                        "managed_by": "wipro-relations-v1"}
+        age_edges.append({"type": edge["type"], "edge_id": edge["edge_id"],
+                          "source": edge["source_node"]["entity_id"], "target": edge["target_node"]["entity_id"],
+                          "role": edge["role"], "scope": edge["scope"], "conditions": edge["conditions"],
+                          "valid_from": norm_date(edge["valid_from"]) if edge["valid_from"] else None,
+                          "valid_to": norm_date(edge["valid_to"]) if edge["valid_to"] else None,
+                          "owner_doc_id": edge["owner_doc_id"], "managed_by": "wipro-relations-v1",
+                          "evidence": [e.get("text") for e in edge["evidence"]]})
+    return payload, list(nodes.values()), age_edges
+
+
+def endpoint_text(endpoint):
+    """Display text of a relation endpoint; the current document has no text of its own."""
+    endpoint = endpoint or {}
+    text = (endpoint.get("text") or "").strip()
+    return text or ("(dieses Dokument)" if endpoint.get("current_document") else "(ohne Namen)")
+
+
+def _dot(value):
+    return '"' + str(value).replace("\\", "\\\\").replace('"', '\\"').replace("\n", "\\n") + '"'
+
+
+def graph_dot(payload, names=None):
+    """Graphviz DOT of all candidates: solid = edge in AGE, dashed = only JSONB candidate, dotted = rejected."""
+    lines = ["digraph G {", 'rankdir=LR; bgcolor="transparent";',
+             'node [shape=box, style="rounded,filled", fillcolor="#f9fafb", color="#6b7280", fontname="Helvetica", fontsize=11];',
+             'edge [fontname="Helvetica", fontsize=10];']
+    seen = set()
+    for index, candidate in enumerate(payload.get("candidates", [])):
+        ends = []
+        for side in ("source", "target"):
+            resolved = candidate.get("resolved_" + side)
+            raw = candidate.get(side) or {}
+            if resolved:
+                key, label, style = resolved["entity_id"], f"{resolved['kind']}\n{resolved['name']}", ""
+            else:
+                key, label = f"raw:{raw.get('kind')}:{raw.get('text')}", f"{raw.get('kind')}\n{endpoint_text(raw)}"
+                style = ', style="rounded,dashed", fillcolor="#ffffff"'
+            if key not in seen:
+                seen.add(key)
+                lines.append(f"{_dot(key)} [label={_dot(label)}{style}];")
+            ends.append(key)
+        status = candidate.get("status")
+        look = {"confirmed": 'color="#15803d", penwidth=2', "candidate": 'color="#6b7280", style=dashed',
+                "rejected": 'color="#b91c1c", style=dotted'}.get(status, "")
+        label = candidate["type"] + (f" ({candidate['role']})" if candidate.get("role") else "")
+        lines.append(f"{_dot(ends[0])} -> {_dot(ends[1])} [label={_dot(label)}, {look}];")
+    lines.append("}")
+    return "\n".join(lines)

@@ -7,8 +7,8 @@ import sys
 
 import streamlit as st
 
-from core import (attribute_title, discover, field_summary, gold_display, gold_evidence,
-                  highlighted, load_prompting, macro_f1, pipeline_counts, prompt_matches, raw_values,
+from core import (attribute_title, discover, endpoint_text, field_summary, gold_display, gold_evidence, graph_dot, graph_preview,
+                  highlighted, load_prompting, load_resolver, read_relations, macro_f1, pipeline_counts, prompt_matches, raw_values,
                   read_gold, read_raw, read_rows, reason_de, run_manifest, run_setup, seconds,
                   source_matches, speed_ratio, timing, STATUS_DE)
 
@@ -133,6 +133,17 @@ with st.sidebar:
         path = st.selectbox(f"{method_name} · Variante", list(labels), index=preferred(options), format_func=labels.get, key=f"run-{side}")
         picks.append({**next(item for item in options if item["path"] == path), "run_name": root.name})
     intersection = st.toggle("Nur gemeinsame Dokumente", value=True)
+    st.subheader("Relationen")
+    default_relations = PROJECT / "runs/full-e24-v2b/relations/merged/relations.jsonl"
+    relations_path = Path(st.text_input("Relations-Run (optional, JSONL)", str(default_relations) if default_relations.is_file() else "")).expanduser()
+    only_relations = st.toggle("Nur Dokumente mit Relationen", value=False,
+                               help="Zeigt in der Dokumentauswahl nur Dokumente, in denen das SLM Relationskandidaten gefunden hat.")
+
+
+@st.cache_data(show_spinner="Relationen werden gelesen …")
+def relations_cached(path, modified, doc_ids):
+    return read_relations(path, doc_ids)
+
 
 if any(item is None for item in picks):
     st.info("Bitte für beide Seiten einen gültigen Run-Ordner und eine Variante auswählen.")
@@ -156,12 +167,31 @@ if not ids:
     st.warning("Diese Varianten enthalten keine gemeinsamen Dokumente. Deaktiviere den Filter in der Seitenleiste.")
     st.stop()
 run_ids = list(ids)
+relation_rows, relation_error = {}, None
+if relations_path.is_file():
+    try:
+        relation_rows = relations_cached(str(relations_path), relations_path.stat().st_mtime_ns, tuple(run_ids))
+    except (OSError, ValueError) as exc:
+        relation_error = str(exc)
+relation_counts = {d: len(r.get("candidates") or []) for d, r in relation_rows.items()}
 search =st.text_input("Dokument suchen", placeholder="Titel oder Dokument-ID …")
 ids = [doc_id for doc_id in ids if search.casefold() in (doc_id + " " + corpus.get(doc_id, {}).get("title", "")).casefold()]
+if only_relations:
+    if not relation_rows:
+        st.warning("„Nur Dokumente mit Relationen“ braucht einen Relations-Run in der Seitenleiste; der Filter ist ausgesetzt.")
+    else:
+        ids = [doc_id for doc_id in ids if relation_counts.get(doc_id)]
 if not ids:
-    st.info("Keine Dokumente für diese Suche.")
+    st.info("Keine Dokumente für diese Auswahl.")
     st.stop()
-doc_id = st.selectbox("Dokument", ids, format_func=lambda value: f"{corpus.get(value, {}).get('title') or value}  ·  {value}")
+
+
+def document_label(value):
+    label = f"{corpus.get(value, {}).get('title') or value}  ·  {value}"
+    return label + (f"  ·  {relation_counts[value]} Relationen" if relation_counts.get(value) else "")
+
+
+doc_id = st.selectbox("Dokument", ids, format_func=document_label)
 source = corpus.get(doc_id)
 st.caption(f"{len(ids)} Dokumente in der Auswahl · {doc_id}")
 if not source:
@@ -204,8 +234,112 @@ for index, column in enumerate(st.columns(2, gap="large")):
             st.caption(f"{populated} von {len(all_fields)} Attributen mit Funden · {len(row.get('candidates', []))} einzelne Funde"
                        f" · Laufzeit für dieses Dokument: {fmt_seconds(seconds(row))}")
 
-original, overview, inspect, reference, method_tab, tradeoff, raw = st.tabs(
-    ["Originaltext", "Attributübersicht", "Textbelege", "Gold-Referenz", "Methodik", "Laufzeit & Qualität", "Originaldaten"])
+original, overview, inspect, reference, graph_tab, method_tab, tradeoff, raw = st.tabs(
+    ["Originaltext", "Attributübersicht", "Textbelege", "Gold-Referenz", "Graph (AGE)", "Methodik", "Laufzeit & Qualität", "Originaldaten"])
+
+
+RESOLVER = load_resolver(PROJECT / "src")
+RELATION_TYPES_DE = {"DESCRIBES": "beschreibt", "HAS_PARTY": "hat Vertragspartei", "REFERENCES": "verweist auf",
+                     "AMENDS": "ändert", "SUPERSEDES": "ersetzt", "MENTIONS": "erwähnt", "HAS_PRODUCT": "hat Produkt",
+                     "APPLIES_TO": "gilt für"}
+ISSUES_DE = {"Evidence does not match the source": "Beleg steht nicht so im Text",
+             "Evidence has no stored chunk reference": "Beleg ohne Textstelle",
+             "Affected scope is not explicit": "Betroffener Bereich nicht explizit",
+             "target mention is not supported by the relation evidence": "Ziel steht nicht im Beleg",
+             "source mention is not supported by the relation evidence": "Quelle steht nicht im Beleg",
+             "Missing explicit relationship cue before target": "Kein expliziter Beziehungshinweis vor dem Ziel",
+             "Applicability needs an explicit current-document or provision subject": "Geltung braucht explizites Subjekt",
+             "Contract identity lacks explicit contract context": "Vertrag nicht eindeutig benannt",
+             "Document endpoint is missing or ambiguous": "Verwiesenes Dokument fehlt oder ist mehrdeutig",
+             "Endpoint needs an explicit named identity": "Endpunkt ohne eindeutigen Namen",
+             "Contract endpoint needs an explicit stable identifier": "Vertrag ohne stabile Kennung",
+             "Co-occurrence does not establish a contractual product assignment": "Gemeinsames Vorkommen belegt keine Produktzuordnung",
+             "Negated, proposed or draft statement needs review": "Verneinte, vorgeschlagene oder Entwurfsaussage",
+             "Self-relation is not supported": "Relation auf sich selbst",
+             "Several contracts in the evidence need explicit disambiguation": "Mehrere Verträge im Beleg"}
+
+with graph_tab:
+    st.caption("Was aus diesem Dokument in die Graphdatenbank (Apache AGE, Graph `wipro_knowledge`) geht. Relationen extrahiert das SLM "
+               "(E20/E37), aufgelöst werden sie mit dem Resolver des Projekts (`relation_resolution.Resolver`) wie bei `wipro sync-graph`. "
+               "Nur bestätigte Relationen werden Kanten in AGE; alle Kandidaten bleiben mit Begründung im Dokument (JSONB `relation_candidates`).")
+    if not relations_path.is_file():
+        st.info("Kein Relations-Run gewählt. In der Seitenleiste unter „Relationen“ eine Datei im Format `relation-candidates-v1` angeben, "
+                "z. B. `runs/full-e24-v2b/relations/merged/relations.jsonl`.")
+    elif not source:
+        st.info("Quelltext nicht verfügbar; ohne Text können Relationen nicht aufgelöst werden.")
+    elif RESOLVER is None:
+        st.warning("Resolver aus `src/wipro` konnte nicht geladen werden.")
+    else:
+        if relation_error:
+            st.error(f"Relations-Run konnte nicht gelesen werden: {relation_error}")
+        relation_row = relation_rows.get(doc_id)
+        with_relations = sum(1 for count in relation_counts.values() if count)
+        st.caption(f"{with_relations} von {len(run_ids)} Dokumenten der Auswahl haben Relationskandidaten.")
+        if relation_row is None:
+            st.info("Dieses Dokument ist im Relations-Run nicht enthalten.")
+        elif not relation_row.get("candidates"):
+            st.info("Keine Relationen in diesem Dokument. Passende Dokumente zeigt der Schalter „Nur Dokumente mit Relationen“ in der Seitenleiste.")
+        else:
+            try:
+                payload, nodes, edges = graph_preview(RESOLVER, relation_row, source, corpus)
+            except (ValueError, KeyError, TypeError) as exc:  # e.g. text hash differs or malformed run
+                payload = None
+                st.error(f"Auflösung nicht möglich: {exc}")
+            if payload:
+                counts = {key: sum(1 for c in payload["candidates"] if c["status"] == key) for key in STATUS_DE}
+                cols = st.columns(4)
+                cols[0].metric("Relationskandidaten", len(payload["candidates"]))
+                cols[1].metric("Kanten in AGE", len(edges), help="Bestätigte Relationen; gleiche Relationen werden zu einer Kante zusammengefasst")
+                cols[2].metric("Offen (nur JSONB)", counts["candidate"])
+                cols[3].metric("Abgelehnt", counts["rejected"])
+                st.graphviz_chart(graph_dot(payload), width="stretch")
+                st.caption("Grün durchgezogen: Kante in AGE · grau gestrichelt: Kandidat, bleibt nur im Dokument · rot gepunktet: abgelehnt. "
+                           "Gestrichelte Knoten: Endpunkt nicht eindeutig aufgelöst, wird nicht angelegt.")
+
+                st.markdown("**Relationen und Prüfung**")
+                st.dataframe([{"Status": STATUS_DE.get(c["status"], c["status"]),
+                               "Quelle": f"{c['source']['kind']}: {endpoint_text(c['source'])}",
+                               "Relation": f"{c['type']} ({RELATION_TYPES_DE.get(c['type'], c['type'])})",
+                               "Ziel": f"{c['target']['kind']}: {endpoint_text(c['target'])}",
+                               "Rolle": c.get("role") or "—", "Gültig ab": c.get("valid_from") or "—", "Gültig bis": c.get("valid_to") or "—",
+                               "Beleg im Text": c["evidence"].get("text"),
+                               "Gründe": " · ".join(ISSUES_DE.get(i, i) for i in c["validation"]["issues"] if i != "Evidence has no stored chunk reference"
+                                                    or c["status"] != "rejected") or "—"}
+                              for c in payload["candidates"]], hide_index=True, width="stretch")
+
+                left_col, right_col = st.columns(2, gap="large")
+                with left_col:
+                    st.markdown("**Knoten in AGE**")
+                    if nodes:
+                        st.dataframe([{"Label": n["label"], "name": n["name"], "doc_id": n["doc_id"] or "—",
+                                       "Gültigkeit der ID": "global" if n["label"] == "Document" or ":" not in (n["namespace"] or "") else "nur dieses Dokument",
+                                       "entity_id": n["entity_id"][:20] + "…"} for n in nodes], hide_index=True, width="stretch")
+                    else:
+                        st.info("Keine Knoten: keine Relation bestätigt.")
+                with right_col:
+                    st.markdown("**Kanten in AGE**")
+                    if edges:
+                        names = {n["entity_id"]: n["name"] for n in nodes}
+                        st.dataframe([{"Typ": e["type"], "Von": names[e["source"]], "Nach": names[e["target"]], "role": e["role"] or "—",
+                                       "valid_from": e["valid_from"] or "—", "valid_to": e["valid_to"] or "—"} for e in edges],
+                                     hide_index=True, width="stretch")
+                    else:
+                        st.info("Keine Kanten: keine Relation bestätigt.")
+                with st.expander("Cypher, wie `wipro sync-graph` die Kanten anlegt"):
+                    names = {n["entity_id"]: n for n in nodes}
+                    statements = [f"MERGE (s:{names[e['source']]['label']} {{entity_id: '{e['source'][:16]}…', name: {json.dumps(names[e['source']]['name'], ensure_ascii=False)}}})\n"
+                                  f"MERGE (t:{names[e['target']]['label']} {{entity_id: '{e['target'][:16]}…', name: {json.dumps(names[e['target']]['name'], ensure_ascii=False)}}})\n"
+                                  f"MERGE (s)-[r:{e['type']} {{edge_id: '{e['edge_id'][:20]}…'}}]->(t)\n"
+                                  f"SET r.role = {json.dumps(e['role'])}, r.valid_from = {json.dumps(e['valid_from'])}, "
+                                  f"r.valid_to = {json.dumps(e['valid_to'])}, r.owner_doc_id = '{doc_id}'" for e in edges]
+                    st.code("\n\n".join(statements) or "-- keine bestätigten Relationen, keine Cypher-Anweisungen", language="sql")
+                    st.json({"nodes": nodes, "edges": edges}, expanded=False)
+                with st.expander("Dokument-JSONB `relation_candidates` (alle Kandidaten mit Prüfung)"):
+                    st.json(payload, expanded=False)
+                st.caption("Vorschau ohne Datenbank: Andere Dokumente erkennt der Resolver hier nur über doc_id und Titel aus dem Korpus "
+                           "(in der Datenbank zusätzlich über bestätigte Dokumentkennungen), Belege werden auf eine Textstelle über das ganze "
+                           "Dokument statt auf die gespeicherten Chunks abgebildet. Personen und Firmen ohne Rechtsform gelten nur innerhalb "
+                           "ihres Dokuments als dieselbe Entität.")
 side_names = [f"{item['method']} · {item['run_name']}" for item in picks]
 
 with original:
@@ -409,10 +543,6 @@ with tradeoff:
         cols[1].metric("Qualität (Makro-F1)", f"{names[1]} {float(f1s[1]):.3f} · {names[0]} {float(f1s[0]):.3f}", f"{diff:+.3f} rechts gegen links")
     else:
         cols[1].metric("Qualität (Makro-F1)", "—", help="Keine Gold-Referenzen oder kein Scorer verfügbar")
-    if len({row["Hardware"] for row in table}) > 1 or any("nicht protokolliert" in row["Hardware"] for row in table):
-        st.warning("Die Runs liefen auf unterschiedlicher oder nicht protokollierter Hardware. Der Geschwindigkeitsfaktor gilt nur für "
-                   "diese beiden Runs und ist kein fairer Verfahrensvergleich. Die Projektmessung (≈17× schneller für GLiNER, "
-                   "1.7 s gegen 29 s je Dokument) lief für beide Verfahren auf demselben Server mit 8 CPU.")
 
     if any(quality):
         st.markdown("**F1 je Kernfeld**")

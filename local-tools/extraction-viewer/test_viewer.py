@@ -194,6 +194,24 @@ class AppTests(unittest.TestCase):
         self.assertEqual(len(app.exception), 0)
         self.assertIn('<mark', ' '.join(m.value for m in app.markdown))
 
+    def test_graph_tab_without_relation_run_explains_what_to_choose(self):
+        app = self.app()
+        self.assertEqual(len(app.exception), 0)
+        relations = next(t for t in app.text_input if t.label == 'Relations-Run (optional, JSONL)')
+        relations.input(str(self.root / 'missing.jsonl')).run()
+        self.assertEqual(len(app.exception), 0)
+        self.assertTrue(any('Kein Relations-Run gewählt' in i.value for i in app.info))
+        (self.root / 'rel.jsonl').write_text(json.dumps({'schema_version': 'relation-candidates-v1', 'doc_id': 'doc-1', 'candidates': []}) + '\n')
+        relations.input(str(self.root / 'rel.jsonl')).run()
+        self.assertEqual(len(app.exception), 0)
+        self.assertTrue(any('Keine Relationen in diesem Dokument' in i.value for i in app.info))
+        (self.root / 'rel.jsonl').write_text(''.join(json.dumps({'schema_version': 'relation-candidates-v1', 'doc_id': d,
+            'candidates': [{'type': 'MENTIONS'}] if d == 'doc-2' else []}) + '\n' for d in ('doc-1', 'doc-2')))
+        next(t for t in app.text_input if t.label == 'Relations-Run (optional, JSONL)').input(str(self.root / 'rel.jsonl')).run()
+        next(t for t in app.toggle if t.label == 'Nur Dokumente mit Relationen').set_value(True).run()
+        self.assertEqual(len(app.exception), 0)
+        self.assertEqual(next(s for s in app.selectbox if s.label == 'Dokument').options, ['doc-2  ·  doc-2  ·  1 Relationen'])
+
     def test_same_variant_in_both_columns_and_hash_mismatch(self):
         app = self.app()
         app.text_input(key='root-Rechts').input(str(self.gliner)).run()
@@ -260,6 +278,52 @@ class MethodTests(unittest.TestCase):
             self.assertEqual(read_raw(run), {})
             (Path(folder) / 'candidates.raw.jsonl').write_text(json.dumps({'doc_id': 'a', 'windows': []}) + '\n')
             self.assertEqual(list(read_raw(run)), ['a'])
+
+
+class GraphTests(unittest.TestCase):
+    def test_read_relations_keeps_only_requested_documents(self):
+        from core import read_relations
+        with tempfile.TemporaryDirectory() as folder:
+            path = Path(folder) / 'relations.jsonl'
+            path.write_text(''.join(json.dumps({'schema_version': 'relation-candidates-v1', 'doc_id': d, 'candidates': []}) + '\n'
+                                    for d in ('a', 'b', 'c')))
+            self.assertEqual(sorted(read_relations(path, ['a', 'c', 'missing'])), ['a', 'c'])
+
+    def test_project_resolver_loads(self):
+        from core import load_resolver
+        parts = load_resolver(Path(__file__).resolve().parents[2] / 'src')
+        self.assertIsNotNone(parts)
+        self.assertEqual(parts[1]('2026-01-01'), '2026-01-01')
+
+    def test_preview_projects_confirmed_edges_and_dot_marks_status(self):
+        from core import endpoint_text, graph_dot, graph_preview
+        doc = {'entity_id': 'doc_1', 'kind': 'Document', 'name': 'Titel', 'doc_id': 'a'}
+        org = {'entity_id': 'entity_2', 'kind': 'Organization', 'name': 'Acme AG', 'namespace': 'g'}
+        confirmed = {'type': 'HAS_PARTY', 'role': 'customer', 'status': 'confirmed', 'resolved_source': doc, 'resolved_target': org,
+                     'source': {'kind': 'Document', 'text': '', 'current_document': True}, 'target': {'kind': 'Organization', 'text': 'Acme AG'}}
+        open_one = {'type': 'MENTIONS', 'role': '', 'status': 'candidate', 'resolved_source': doc, 'resolved_target': None,
+                    'source': {'kind': 'Document', 'text': '', 'current_document': True}, 'target': {'kind': 'Person', 'text': 'Kim "K" Lee'}}
+        class FakeResolver:
+            def __init__(self, documents, namespace):
+                self.documents = documents
+            def resolve(self, row, document, chunks, provenance):
+                assert chunks[0]['char_end'] == len(document['original_text'])
+                edge = {'edge_id': 'relation_1', 'type': 'HAS_PARTY', 'source_node': doc, 'target_node': org, 'owner_doc_id': 'a',
+                        'role': 'customer', 'scope': '', 'conditions': '', 'valid_from': '1 January 2026', 'valid_to': '',
+                        'evidence': [{'text': 'Customer: Acme AG'}]}
+                return {'candidates': [confirmed, open_one]}, [edge]
+        payload, nodes, edges = graph_preview((FakeResolver, lambda value: '2026-01-01'), {'doc_id': 'a'},
+                                              {'text': 'Customer: Acme AG', 'title': 'Titel'}, {'a': {'text': 'Customer: Acme AG'}})
+        self.assertEqual([n['label'] for n in nodes], ['Document', 'Organization'])
+        self.assertEqual(edges[0]['valid_from'], '2026-01-01')
+        self.assertIsNone(edges[0]['valid_to'])
+        dot = graph_dot(payload)
+        self.assertIn('HAS_PARTY (customer)', dot)
+        self.assertIn('penwidth=2', dot)          # confirmed edge
+        self.assertIn('style=dashed', dot)        # open candidate
+        self.assertIn('Kim \\"K\\" Lee', dot)     # quotes escaped
+        self.assertIn('Organization\\nAcme AG', dot)  # DOT line break
+        self.assertEqual(endpoint_text({'text': '', 'current_document': True}), '(dieses Dokument)')
 
 
 class TradeoffTests(unittest.TestCase):
