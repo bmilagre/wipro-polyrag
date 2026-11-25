@@ -12,7 +12,7 @@ from .extraction_import import _safe_json
 from .relation_schema import (ENTITY_KINDS, RELATION_TYPES, RULE_VERSION, RESPONSE_VERSION, candidate_id,
                               check_relation, response_schema_sha256, schema_sha256, valid_span)
 from .slm_extraction import word_windows
-from .version_edges import RULE as VERSION_EDGES, repair as repair_version_edge
+from .version_edges import RULE as VERSION_EDGES, repair as repair_version_edge, scope_kind
 
 RESOLVER_RULES = (VERSION_EDGES,)
 
@@ -191,6 +191,8 @@ class Resolver:
             edge = edges.setdefault(edge_id, {'edge_id': edge_id, **identity, 'source_node': source,
                 'target_node': target, 'evidence': [], 'candidate_ids': [], 'provenance': provenance,
                 'text_sha256': row['text_sha256']})
+            if VERSION_EDGES in self.rules and candidate['type'] in ('AMENDS', 'SUPERSEDES'):
+                edge['scope_kind'] = scope_kind(candidate['scope'])   # not part of the identity (E45)
             if candidate['evidence'] not in edge['evidence']:
                 edge['evidence'].append(candidate['evidence'])
             heading = (repair or {}).get('heading_evidence')
