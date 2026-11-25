@@ -1,0 +1,151 @@
+# V3: Entwicklungsdurchläufe auf Redwood-Entwicklung
+
+Stand: 25.11.2026. Laufordner: `results/v3-dev-20261125/`. Design: [v3-retrieval.md](v3-retrieval.md).
+Entwicklungsmessung, **kein Ergebnis für den Bericht**: Nur Entwicklungsfragen, Testsplit unberührt
+(E23, E35), Konfiguration nicht eingefroren.
+
+> **Bemerkung (25.11.2026):** Der Code-Stand bleibt `155f83f` (Schritt 2). Ein Versuch mit
+> Rangfolge „Graph zuerst“ (Variante A), geschärftem Interpretationsprompt, `kind_fallback` und
+> schnelleren Graphabfragen wurde gemessen, verschlechterte die Quellenwahl stark (Recall@5 0.024)
+> und ist **nicht übernommen**. Befunde unten unter „Versuch Variante A“; der Code-Stand liegt als
+> [variante-a-verworfen.patch](../results/v3-dev-20261125/variante-a-verworfen.patch)
+> (`git apply`) bei den Ergebnissen.
+
+## Aufbau
+
+| Punkt | Wert |
+|---|---|
+| Fragen | 51 Redwood-Entwicklungsfragen (Familien Nimbusforge `NFC` 36, Kaldera `KLD` 15), [fragen-entwicklung.jsonl](../results/v3-dev-20261125/fragen-entwicklung.jsonl); `as_of` aus der Fragedatei |
+| Datenbestand | `wipro_v3` vom Projektserver: 50'281 Dokumente, 162'910 Chunks; Graph 150'196 Kanten (`MENTIONS` 150'173, `SUPERSEDES` 12 aus E44, `DESCRIBES` 10, `APPLIES_TO` 1); 37 Dokumente mit bestätigter Gültigkeit |
+| Bewertung | `wipro evaluate` (Recall@5, MRR@5 über `relevant_doc_ids`) und Testkatalog (`wipro.testkatalog`): Muss-Recall und Anteil Fragen mit zeitlich oder fachlich ungültigem Dokument im Kontext |
+| Zugriff | nur lesend: Verbindung mit `PGOPTIONS="-c default_transaction_read_only=on"` |
+| Modelle | `gemma4:e4b` (Digest `dc35e8d9…`) für die Interpretation, `embeddinggemma` (Digest `85462619…`) |
+
+| Lauf | Code | Umgebung |
+|---|---|---|
+| **Vorher** | `155f83f` (Schritt 2: Graph begrenzt die Kandidaten) | Projektserver, 8 CPU-Kerne, keine GPU, Ollama 0.40.13 |
+| **Versuch A** (verworfen) | `155f83f` plus Patch `variante-a-verworfen.patch` | Laptop M1 Max, 32 GB, Ollama 0.40.17; `wipro_v3` per `pg_dump` vom Server übernommen |
+
+**Vergleichbarkeit:** Die Latenzen stammen aus verschiedenen Umgebungen und sind nicht direkt
+vergleichbar. V1 liefert in beiden Umgebungen identische Treffer. Die SLM-Interpretation kann
+zwischen den Ollama-Versionen abweichen; ein Teillauf des Codes `155f83f` lokal (33 Fragen) zeigte
+dasselbe Muster wie auf dem Server.
+
+## Ergebnisse
+
+| Lauf | Recall@5 | MRR@5 | Muss-Recall | Fragen mit ungültigem Dokument | Latenz Median |
+|---|---:|---:|---:|---:|---:|
+| V1 (beide Umgebungen) | 0.619 | 0.716 | 0.863 | 90 % | 0.7 s / 0.4 s |
+| V3 vorher (Server) | 0.445 | 0.490 | 0.529 | 75 % | 42.6 s |
+| V3 Versuch A (lokal, verworfen) | 0.024 | 0.059 | 0.059 | 14 % | 27.0 s |
+
+Median der V3-Zeitanteile:
+
+| Schritt | vorher (Server) | Versuch A (lokal) |
+|---|---:|---:|
+| Interpretation | 32.5 s | 11.1 s |
+| Entitätsauflösung | 0.0 s | 0.3 s |
+| Graphsuche | 10.3 s | 2.2 s |
+| Filter | 0.7 s | 4.3 s |
+| Vektorsuche | 0.1 s | 0.2 s |
+
+Vorher pro Testkatalog-Klasse (Anzahl, Recall@5, Muss-Recall, Fragen mit ungültigem Dokument):
+
+| Klasse | V1 | V3 vorher |
+|---|---|---|
+| F | 4 · 0.36 · 0.75 · 100 % | 4 · 0.47 · 0.25 · 75 % |
+| K | 3 · 1.00 · 1.00 · 0 % | 3 · 0.33 · 0.33 · 0 % |
+| W | 2 · 0.67 · 0.50 · 0 % | 2 · 0.00 · 0.00 · 100 % |
+| Z1 | 6 · 0.33 · 0.83 · 100 % | 6 · 0.40 · 0.50 · 67 % |
+| Z2 | 26 · 0.73 · 0.88 · 100 % | 26 · 0.48 · 0.54 · 77 % |
+| Z3 | 10 · 0.49 · 0.90 · 100 % | 10 · 0.49 · 0.80 · 90 % |
+
+## Vorher: Befunde
+
+- **Die Filter arbeiten wie vorgesehen.** Von 22 fehlenden Muss-Dokumenten (erste 45 Fragen) war
+  keines über den Zeitraum ausgeschlossen, eines über den Fachtyp.
+- **21 von 22 fehlenden Muss-Dokumenten waren nicht unter den Graph-Kandidaten.** V3 suchte
+  ausschliesslich innerhalb der Kandidaten; der Graph besteht fast nur aus `MENTIONS`, die
+  Kandidaten waren unvollständig oder stammten aus einer anderen Familie (z. B. Kaldera-Dokument
+  über das Produkt „H100 SXM“ bei einer Nimbusforge-Frage).
+- **Interpretation:** „Redwood“ in allen Fragen als *Person*, „Nimbusforge GPU reservation“ als
+  *Produkt*; die Organisationen wurden nie aufgelöst. In 20 Fragen keine Entität aufgelöst
+  (Rückfall auf Attributfilter), 9-mal `constraint_ignored`.
+- **Graphsuche langsam:** `MATCH (n) WHERE n.entity_id IN $ids MATCH (n)-[r]-(m)` ohne Label und
+  Richtung durchsucht alle Label-Tabellen (lokal gemessen 30 s für einen Knoten).
+
+## Versuch Variante A (verworfen)
+
+Geändert gegenüber `155f83f` (nicht übernommen):
+
+
+1. **Rangfolge „Graph zuerst“ (Variante A):** Zuerst die besten Chunks der zulässigen
+   Graph-Kandidaten, die übrigen Plätze bis 5 aus allen zulässigen Dokumenten. Belegte Ausschlüsse
+   gelten immer; Treffer tragen `source` (`graph`, `all_admissible`). Grund: E21, „nicht erreichte
+   Dokumente gelten nicht automatisch als ungültig“.
+2. **Interpretationsprompt `v3-interpretation-v2`:** nur der Name ohne folgendes Nomen,
+   Possessiv „Redwood's“ ist die Organisation „Redwood“, Firmen nie *Person*.
+3. **Rückfall bei der Art (`kind_fallback`):** Findet ein Name unter der vom Modell genannten Art
+   nichts, wird er mit denselben Regeln als Organisation geprüft („Kaldera“ als *Product* →
+   „Kaldera Cloud Oy“ über `name_prefix`).
+4. **Graphabfragen mit Label und Richtung:** `MATCH (n:Label {entity_id: $id})-[r]->(m)` bzw.
+   `<-[r]-` nutzt die GIN- und Start/End-Indizes (1–3 ms statt 30 s). Startpunkte über den
+   gespeicherten Namen (`{name: $name}`): Organisationen ohne Rechtsform existieren pro Dokument,
+   „Redwood“ hat 2'190 Knoten; 2 Abfragen statt 4'380 (0.6 s statt 20 s). Eine Abfrage mit
+   ID-Liste (`IN $ids`, mit Label) war mit 33 s langsamer.
+5. **Protokoll kompakter:** Entitäten mit Trefferzahl, Namen und höchstens 10 Beispielen;
+   Graphpfade nur für Dokumente im Kontext (vorher bis 1 MB pro Frage).
+
+### Befunde des Versuchs
+
+- **Interpretation und Auflösung wirken:** Organisationen in 51/51 Fragen aufgelöst (`exact`),
+  Nimbusforge/Kaldera in 51/51 über `kind_fallback+name_prefix`. Graphsuche 2.2 s statt 10.3 s.
+- **Die Qualität bricht ein (Recall@5 0.024):** Die konkreteste Nennung ist jetzt oft ein Ort oder
+  Produkt mit sehr wenigen `MENTIONS`-Dokumenten („Helsinki“ → 1 Dokument, „H100 SXM“ → 7). Die
+  weiteren Nennungen hätten die Schnittmenge geleert und wurden verworfen
+  (67-mal `constraint_ignored`).
+- **„Graph zuerst“ verstärkt das:** Die wenigen Kandidaten füllen mit mehreren Chunks alle fünf
+  Plätze (253 von 255 Treffern aus dem Graphen). In 48 von 51 Fragen war kein Muss-Dokument unter
+  den Graph-Kandidaten.
+- Der niedrige Anteil ungültiger Dokumente (14 %) ist deshalb **kein Erfolg**, sondern Folge davon,
+  dass kaum noch Redwood-Vertragsdokumente im Kontext stehen.
+- Filter langsamer (4.3 s): Die Zahl der Ausschlüsse ist unverändert; vermutlich Umgebung. Offen.
+
+## Folgerungen
+
+- Mit einem Graphen aus fast nur `MENTIONS` liefern Graph-Kandidaten keine verlässliche Auswahl.
+  Weder „nur Graph“ (vorher) noch „Graph zuerst“ (Versuch A) erreicht V1.
+- Belastbar sind die Ausschlüsse über bestätigte Attribute (und künftig Versionskanten).
+- Nächster Entscheid: (B) Graph nur für Versionskanten-Ausschlüsse, Rangfolge über alle zulässigen
+  Dokumente; oder Graph-Vorrang nur für Kandidaten über typisierte Kanten (`DESCRIBES`,
+  `HAS_PARTY`, `AMENDS`, `SUPERSEDES`, …), nicht über `MENTIONS`.
+- Interpretationsprompt, `kind_fallback`, die schnellen Graphabfragen und das kompakte Protokoll
+  sind unabhängig vom Rangfolge-Entscheid sinnvoll und können aus dem Patch wieder übernommen
+  werden. Im Stand `155f83f` sind die Graphabfragen langsam (10 s pro Frage auf dem Server; bei
+  Organisationen mit vielen Knoten wie „Redwood“ deutlich mehr) und das Protokoll kann pro Frage
+  bis 1 MB gross werden.
+
+## Hinweis: Restore von `wipro_v3` mit AGE
+
+Nach `pg_restore` verweist `ag_catalog.ag_graph.graphid` noch auf die Namespace-OID des Servers;
+jede Cypher-Abfrage scheitert mit „graph with oid … does not exist“. Korrektur in der
+wiederhergestellten Datenbank (eine Transaktion):
+
+```sql
+BEGIN;
+ALTER TABLE ag_catalog.ag_label DROP CONSTRAINT fk_graph_oid;
+UPDATE ag_catalog.ag_graph SET graphid = namespace::oid WHERE name = 'wipro_knowledge';
+UPDATE ag_catalog.ag_label SET graph = (SELECT graphid FROM ag_catalog.ag_graph WHERE name = 'wipro_knowledge')
+ WHERE graph = <alte graphid>;
+ALTER TABLE ag_catalog.ag_label ADD CONSTRAINT fk_graph_oid FOREIGN KEY (graph) REFERENCES ag_catalog.ag_graph(graphid);
+COMMIT;
+```
+
+## Reproduzieren
+
+```sh
+export DATABASE_URL=postgresql://wipro:<passwort>@127.0.0.1:55432/wipro_v3
+export PGOPTIONS="-c default_transaction_read_only=on"
+uv run wipro evaluate --variant v1 results/v3-dev-20261125/fragen-entwicklung.jsonl > v1.jsonl
+uv run wipro evaluate --variant v3 results/v3-dev-20261125/fragen-entwicklung.jsonl > v3.jsonl
+```
