@@ -115,6 +115,8 @@ def main():
     graph_sync.add_argument('--graph', default='wipro_knowledge')
     graph_sync.add_argument('--entity-namespace', help='Exact-name entity namespace; default is the graph name')
     graph_sync.add_argument('--dry-run', action='store_true')
+    graph_sync.add_argument('--rule', action='append', default=[], choices=['version-edges-v1'],
+                            help='opt-in resolver rule (E44): resolve executed AMENDS/SUPERSEDES targets')
     bm25 = sub.add_parser("init-bm25", help="V2: build the BM25 index after a finished import")
     bm25.add_argument("--ddl", type=Path, default=Path("database/bm25.sql"))
     bm25.add_argument("--repin", action="store_true",
@@ -182,7 +184,7 @@ def main():
         try:
             graph = GraphStore(store.conn, args.graph)
             emit(graph.initialize(args.migration) if args.command == 'init-graph' else
-                 graph.sync(run, dry_run=args.dry_run, namespace=args.entity_namespace))
+                 graph.sync(run, dry_run=args.dry_run, namespace=args.entity_namespace, rules=tuple(args.rule)))
         finally:
             store.close()
         return

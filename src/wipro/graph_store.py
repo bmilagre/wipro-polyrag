@@ -103,14 +103,15 @@ class GraphStore:
                       'run_id': edge['provenance']['run_id'],
                       'chunks': sorted({chunk for evidence in edge['evidence'] for chunk in evidence['chunk_ids']})})
 
-    def sync(self, run, *, dry_run=False, namespace=None):
+    def sync(self, run, *, dry_run=False, namespace=None, rules=()):
         if namespace is not None and (not isinstance(namespace, str) or not namespace.strip() or '\0' in namespace):
             raise ValueError('Entity namespace must be a nonempty string without NUL.')
         if run.provenance.get('manifest', {}).get('complete') is not True:
             raise ValueError('Incomplete relation run cannot synchronize graph data.')
         counts = {'documents': len(run.rows), 'edges_inserted': 0, 'edges_updated': 0,
                   'edges_unchanged': 0, 'edges_deleted': 0, 'edges_retained_due_to_pending': 0,
-                  'unresolved_candidates': 0, 'jsonb_updated': 0, 'dry_run': dry_run, 'graph': self.graph}
+                  'unresolved_candidates': 0, 'jsonb_updated': 0, 'dry_run': dry_run, 'graph': self.graph,
+                  'rules': list(rules)}
         try:
             with self.conn.transaction():
                 self._setup()
@@ -120,7 +121,7 @@ class GraphStore:
                 if not column:
                     raise ValueError('Relation JSONB column is missing; run wipro init-graph first.')
                 documents = self.conn.execute('SELECT doc_id,title,original_text_sha256,attributes FROM documents').fetchall()
-                resolver = Resolver(documents, namespace or self.graph)
+                resolver = Resolver(documents, namespace or self.graph, rules)
                 plans = []
                 for doc_id, row in sorted(run.rows.items()):
                     document = self.conn.execute('SELECT * FROM documents WHERE doc_id=%s FOR UPDATE', (doc_id,)).fetchone()

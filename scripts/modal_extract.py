@@ -23,6 +23,11 @@ Then, from the repository root:
     modal run scripts/modal_extract.py::status
     modal volume get wipro-e24 /runs/<run> ./modal-results
 
+Another run on another corpus (e.g. the 36 relation-gold documents, E44): upload its plan,
+labels and corpus to the volume and pass `--run <name> --corpus /vol/data/<file>`; `prepare`
+is not needed again. Environment variables do not reach the containers, so run and corpus are
+arguments.
+
 Each container serves the model once and works through its share of shards (attributes, then
 relations). Progress is committed to the volume every few minutes; a preempted container is
 retried and continues. Calling `main` again skips finished shards.
@@ -92,7 +97,11 @@ def _start_server() -> tuple[subprocess.Popen, dict]:
         command = ['vllm', 'serve', HF_MODEL, '--revision', HF_REVISION, '--served-model-name', MODEL,
                    '--max-model-len', str(MAX_MODEL_LEN), '--gpu-memory-utilization', '0.92', '--seed', '0',
                    '--host', '127.0.0.1', '--port', '8000']
-        server = subprocess.Popen(command, env={**os.environ, **HF_ENV, 'HF_HUB_OFFLINE': '1'})
+        # A rebuilt image may resolve a newer FlashInfer that compiles its sampler at start and needs
+        # nvcc, which the image lacks (seen on 2026-11-25). All requests use temperature 0 (greedy),
+        # so the sampler implementation does not change the output; use vLLM's PyTorch sampler.
+        server = subprocess.Popen(command, env={**os.environ, **HF_ENV, 'HF_HUB_OFFLINE': '1',
+                                                'VLLM_USE_FLASHINFER_SAMPLER': '0'})
         _wait('http://127.0.0.1:8000/v1/models', 900)
         return server, {'WIPRO_LLM_BACKEND': 'openai', 'WIPRO_LLM_URL': 'http://127.0.0.1:8000',
                         'WIPRO_HF_MODEL': HF_MODEL, 'WIPRO_MODEL_REVISION': HF_REVISION}
@@ -155,9 +164,12 @@ def _run(command: list[str], env: dict, attempts: int = 1) -> int:
 
 @app.function(image=image, gpu=GPU, volumes={'/vol': volume}, timeout=12 * 3600, max_containers=MAX_CONTAINERS,
               retries=modal.Retries(max_retries=3, initial_delay=30.0))
-def run_shards(shards: str, jobs: list[str], workers: int = WORKERS) -> dict:
+def run_shards(shards: str, jobs: list[str], workers: int = WORKERS, run: str = RUN, corpus: str = CORPUS) -> dict:
     """Serve the model once and run the given shards (e.g. '1-64') for each job."""
     volume.reload()
+    for path in (corpus, f'{run}/plan.json'):
+        if not Path(path).is_file():
+            raise RuntimeError(f'{path} missing in the volume; upload it first (modal volume put ...).')
     server, backend_env = _start_server()
     stop = threading.Event()
     threading.Thread(target=_committer, args=(stop,), daemon=True).start()
@@ -170,11 +182,11 @@ def run_shards(shards: str, jobs: list[str], workers: int = WORKERS) -> dict:
                'WIPRO_HOST': f"modal-{GPU.lower()}-{os.environ.get('MODAL_TASK_ID', 'x')[-8:]}"}
         codes = {}
         for job in jobs:
-            command = [PYTHON, '/repo/scripts/run_shards.py', 'run', RUN, '--shards', shards, '--job', job,
-                       '--corpus', CORPUS, '--workers', str(workers), '--takeover']
+            command = [PYTHON, '/repo/scripts/run_shards.py', 'run', run, '--shards', shards, '--job', job,
+                       '--corpus', corpus, '--workers', str(workers), '--takeover']
             # relations: retry documents whose answer was truncated or invalid
             codes[job] = _run(command, env, attempts=3 if job == 'relations' else 1)
-        return {'shards': shards, 'codes': codes, 'finished': all(c == 0 for c in codes.values()),
+        return {'run': run, 'shards': shards, 'codes': codes, 'finished': all(c == 0 for c in codes.values()),
                 'seconds': round(time.time() - started, 1), 'gpu': GPU, 'backend': BACKEND, 'workers': workers}
     finally:
         stop.set()
@@ -213,9 +225,9 @@ def validate(workers: int = WORKERS) -> str:
 
 
 @app.function(image=image, volumes={'/vol': volume}, timeout=600)
-def remote_status() -> str:
+def remote_status(run: str = RUN) -> str:
     volume.reload()
-    return subprocess.run([PYTHON, '/repo/scripts/run_shards.py', 'status', RUN], cwd='/repo',
+    return subprocess.run([PYTHON, '/repo/scripts/run_shards.py', 'status', run], cwd='/repo',
                           capture_output=True, text=True).stdout
 
 
@@ -226,7 +238,8 @@ def _split(indices: list[int], parts: int) -> list[str]:
 
 
 @app.local_entrypoint()
-def main(shards: str = '1-256', containers: int = 4, jobs: str = 'attributes,relations', workers: int = WORKERS):
+def main(shards: str = '1-256', containers: int = 4, jobs: str = 'attributes,relations', workers: int = WORKERS,
+         run: str = RUN_NAME, corpus: str = CORPUS):
     import sys
     sys.path.insert(0, str(REPO / 'scripts'))
     from run_shards import parse_ranges
@@ -234,8 +247,9 @@ def main(shards: str = '1-256', containers: int = 4, jobs: str = 'attributes,rel
     job_list = [j for j in jobs.split(',') if j]
     groups = _split(indices, min(containers, MAX_CONTAINERS))
     print(f'{len(indices)} shards, jobs {job_list}, {len(groups)} {GPU} container(s) ({BACKEND}), '
-          f'{workers} parallel requests each, run {RUN_NAME}.')
-    results = list(run_shards.starmap([(g, job_list, workers) for g in groups], order_outputs=False,
+          f'{workers} parallel requests each, run {run}, corpus {corpus}.')
+    results = list(run_shards.starmap([(g, job_list, workers, f'/vol/runs/{run}', corpus) for g in groups],
+                                      order_outputs=False,
                                       return_exceptions=True))
     failed = [r for r in results if not isinstance(r, dict) or not r.get('finished')]
     for r in failed:
@@ -244,5 +258,5 @@ def main(shards: str = '1-256', containers: int = 4, jobs: str = 'attributes,rel
 
 
 @app.local_entrypoint()
-def status():
-    print(remote_status.remote())
+def status(run: str = RUN_NAME):
+    print(remote_status.remote(f'/vol/runs/{run}'))
