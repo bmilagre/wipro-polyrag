@@ -281,3 +281,164 @@ def test_exclusions_use_confirmed_values_only_and_scoped_search_respects_them(db
     hits = store.search_scoped([1.0, 0.0], manifest, exclude=sorted(reasons))
     assert [h['doc_id'] for h in hits] == ['new', 'unknown']
     assert [h['doc_id'] for h in store.search_scoped([1.0, 0.0], manifest, include=['unknown'])] == ['unknown']
+
+
+# --- step 2: graph search (Ansatz B) -------------------------------------------------------------
+
+from datetime import date as _date  # noqa: E402
+
+from wipro.graph_search import document_node, edge_exclusions, is_whole_document, search  # noqa: E402
+from wipro.query_interpretation import Period  # noqa: E402
+
+
+def e(node, other, kind, type_, *, doc=None, out=True, edge_id=None):
+    return {'node': node, 'other': other, 'other_kind': kind, 'other_doc_id': doc, 'type': type_,
+            'edge_id': edge_id or f'{node}-{type_}-{other}', 'outgoing': out}
+
+
+class FakeGraph:
+    """org --HAS_PARTY-- contract --DESCRIBES-- base doc <-AMENDS-- amendment; mentions elsewhere."""
+    graph = 'fake' 
+    EDGES = {
+        'org': [e('org', 'contract', 'Contract', 'HAS_PARTY', out=False),
+                e('org', document_node('mention'), 'Document', 'MENTIONS', doc='mention', out=False)],
+        'contract': [e('contract', 'org', 'Organization', 'HAS_PARTY'),
+                     e('contract', document_node('base'), 'Document', 'DESCRIBES', doc='base', out=False),
+                     e('contract', 'org2', 'Organization', 'HAS_PARTY')],
+        document_node('base'): [e(document_node('base'), document_node('a1'), 'Document', 'AMENDS', doc='a1', out=False)],
+        document_node('a1'): [e(document_node('a1'), document_node('a2'), 'Document', 'AMENDS', doc='a2', out=False)],
+        document_node('a2'): [e(document_node('a2'), document_node('far'), 'Document', 'AMENDS', doc='far', out=False)],
+        'org2': [e('org2', 'other-contract', 'Contract', 'HAS_PARTY', out=False)],
+        document_node('mention'): [e(document_node('mention'), 'x', 'Document', 'REFERENCES', doc='x')],
+    }
+
+    def __init__(self, version_edges=()):
+        self.calls, self.version = [], list(version_edges)
+
+    def neighbors(self, ids):
+        self.calls.append(list(ids))
+        return [edge for node in ids for edge in self.EDGES.get(node, [])]
+
+    def version_edges(self, doc_ids):
+        return [edge for edge in self.version if edge['source_doc_id'] in doc_ids or edge['target_doc_id'] in doc_ids]
+
+    def nodes(self):
+        return [{'entity_id': 'org', 'name': 'Fjordhall Data Centers AS', 'kind': 'Organization'},
+                {'entity_id': 'contract', 'name': 'FJH-CSA-2026-0007', 'kind': 'Contract'}]
+
+
+def test_graph_search_keeps_three_hops_and_never_expands_mentions_or_reached_organizations():
+    result = search(FakeGraph(), ['org'])
+    docs = result['documents']
+    assert set(docs) == {'mention', 'base', 'a1'}          # a2 would need a fourth edge
+    assert 'x' not in docs                                   # documents found via MENTIONS are not expanded
+    assert result['rounds'] == 3 and result['limit_reached']
+    assert [s['type'] for s in docs['a1'][0]] == ['HAS_PARTY', 'DESCRIBES', 'AMENDS']
+    assert docs['a1'][0][0]['direction'] == 'in'             # the stored direction is kept
+    graph = FakeGraph()
+    search(graph, ['contract'])
+    assert all('org2' not in call for call in graph.calls)  # a shared organization pulls in nothing
+
+
+def test_start_documents_are_candidates_themselves():
+    assert search(FakeGraph(), [document_node('base')], ['base'])['documents']['base'] == [[]]
+
+
+def version(type_, source, target, valid_from, scope='capacity terms'):
+    return {'type': type_, 'edge_id': f'{type_}-{source}', 'source_doc_id': source, 'target_doc_id': target,
+            'valid_from': valid_from, 'scope': scope}
+
+
+MAY = Period(_date(2026, 5, 7), _date(2026, 5, 8), 'day')
+
+
+@pytest.mark.parametrize('scope,whole', [('the entire agreement', True), ('Gesamtvertrag', True),
+                                         ('den gesamten Vertrag', True), ('Schedule A capacity', False), ('', False)])
+def test_whole_document_uses_the_completeness_words_of_the_relation_check(scope, whole):
+    assert is_whole_document(scope) is whole
+
+
+def test_edge_exclusions_follow_e16_and_e22():
+    edges = [version('SUPERSEDES', 'new', 'old', '2026-04-01', 'the entire agreement'),
+             version('SUPERSEDES', 'partial', 'base', '2026-04-01', 'Schedule A capacity'),
+             version('SUPERSEDES', 'undated', 'kept', None, 'the entire agreement'),
+             version('AMENDS', 'future', 'base', '2026-07-01', 'committed power in Schedule B'),
+             version('AMENDS', 'future2', 'base', '2026-07-01', 'pricing')]
+    reasons, roles = edge_exclusions(edges, MAY, 'committed power')
+    assert reasons == {'old': ['superseded'], 'future': ['not_yet_effective']}
+    assert {r['source']: r['role'] for r in roles} == {
+        'new': 'superseded', 'partial': 'partial_change', 'undated': 'date_unconfirmed',
+        'future': 'not_yet_effective', 'future2': 'skipped_future'}
+
+
+def test_v3_with_graph_searches_only_admissible_candidates_and_logs_paths():
+    store = FakeStore({'mention': ['interval']})
+    graph = FakeGraph([version('SUPERSEDES', 'a1', 'base', '2026-04-01', 'the entire agreement')])
+    output = raw(entities=[{'text': 'Fjordhall', 'kind': 'Organization'}], sought_fact='racks',
+                 intent='valid_value', times=[{'text': '7 May 2026', 'role': 'validity'}])
+    hits, extra = V3Retriever(store, FakeInterpreter(output), graph=graph).retrieve(Q, None, FakeEmbedder(), {})
+    log = extra['v3']
+    assert log['entities'][0]['rule'] == 'name_prefix'
+    assert log['graph'][0]['document_count'] == 3 and set(log['graph'][0]['paths']) == {'mention', 'base', 'a1'}
+    assert log['exclusions']['by_reason'] == {'interval': 1, 'superseded': 1}
+    assert log['candidates'] == 1 and store.calls[-1] == ('search', ['base', 'mention'])
+
+
+def test_contradiction_questions_get_no_edge_exclusions_and_empty_candidates_fall_back():
+    graph = FakeGraph([version('SUPERSEDES', 'a1', 'base', '2026-04-01', 'the entire agreement')])
+    output = raw(entities=[{'text': 'Fjordhall', 'kind': 'Organization'}], intent='contradiction',
+                 times=[{'text': '7 May 2026', 'role': 'validity'}])
+    _, extra = V3Retriever(FakeStore(), FakeInterpreter(output), graph=graph).retrieve(Q, None, FakeEmbedder(), {})
+    assert 'version_edges' not in extra['v3'] and extra['v3']['candidates'] == 3
+    store = FakeStore({'mention': ['interval'], 'base': ['interval'], 'a1': ['interval']})
+    output = raw(entities=[{'text': 'Fjordhall', 'kind': 'Organization'}], times=[{'text': '7 May 2026', 'role': 'validity'}])
+    _, extra = V3Retriever(store, FakeInterpreter(output), graph=FakeGraph()).retrieve(Q, None, FakeEmbedder(), {})
+    assert extra['v3']['fallback'] == ['no_admissible_graph_candidates'] and extra['v3']['candidates'] == 'all'
+    assert store.calls[-1] == ('search', ['a1', 'base', 'mention'])     # proven exclusions stay in force
+
+
+def test_further_mentions_narrow_the_candidates_unless_nothing_would_remain():
+    output = raw(entities=[{'text': 'Fjordhall', 'kind': 'Organization'},
+                           {'text': 'FJH-CSA-2026-0007', 'kind': 'Contract'}])
+    question = "Which racks apply to Fjordhall under FJH-CSA-2026-0007?"
+    _, extra = V3Retriever(FakeStore(), FakeInterpreter(output), graph=FakeGraph()).retrieve(question, None, FakeEmbedder(), {})
+    groups = extra['v3']['graph']
+    assert [g['kind'] for g in groups] == ['Contract', 'Organization']        # most specific first
+    assert groups[0]['document_count'] == 4 and groups[1]['document_count'] == 3  # {d1, base, a1, a2} / {mention, base, a1}
+    assert extra['v3']['candidates'] == 2 and set(groups[0]['paths']) == {'base', 'a1'}
+    assert 'constraint_ignored' not in extra['v3']['fallback']
+
+
+# --- AGE integration -----------------------------------------------------------------------------
+
+def test_graph_reader_against_age(db):
+    from wipro.graph_store import GraphReader
+    store, _ = db
+    try:
+        store.conn.execute('CREATE EXTENSION IF NOT EXISTS age')
+    except Exception:
+        pytest.skip('AGE is not available in the test database.')
+    graph = 'v3_' + uuid.uuid4().hex[:10]
+    store.conn.execute("LOAD 'age'")
+    store.conn.execute("SELECT set_config('search_path', 'ag_catalog,' || current_setting('search_path'), false)")
+    store.conn.execute('SELECT ag_catalog.create_graph(%s)', (graph,))
+    try:
+        store.conn.execute(f"""SELECT * FROM ag_catalog.cypher('{graph}', $$
+            CREATE (o:Organization {{entity_id: 'org', name: 'Fjordhall Data Centers AS'}}),
+                   (c:Contract {{entity_id: 'c', name: 'FJH-CSA-2026-0007'}}),
+                   (b:Document {{entity_id: '{document_node("base")}', doc_id: 'base', name: 'Base'}}),
+                   (a:Document {{entity_id: '{document_node("a1")}', doc_id: 'a1', name: 'A1'}}),
+                   (c)-[:HAS_PARTY {{edge_id: 'e1'}}]->(o),
+                   (b)-[:DESCRIBES {{edge_id: 'e2'}}]->(c),
+                   (a)-[:SUPERSEDES {{edge_id: 'e3', scope: 'the entire agreement', valid_from: '2026-04-01'}}]->(b)
+            $$) AS (v ag_catalog.agtype)""")
+        reader = GraphReader(store.conn, graph)
+        assert {n['name'] for n in reader.nodes()} == {'Fjordhall Data Centers AS', 'FJH-CSA-2026-0007'}
+        result = search(reader, ['org'])
+        assert set(result['documents']) == {'base', 'a1'}
+        assert [s['direction'] for s in result['documents']['a1'][0]] == ['in', 'in', 'in']
+        [edge] = reader.version_edges(['base'])
+        assert (edge['type'], edge['source_doc_id'], edge['target_doc_id']) == ('SUPERSEDES', 'a1', 'base')
+        assert edge_exclusions([edge], MAY, None)[0] == {'base': ['superseded']}
+    finally:
+        store.conn.execute('SELECT ag_catalog.drop_graph(%s, true)', (graph,))

@@ -47,13 +47,13 @@ verglichen werden können.
 
 ## Abhängigkeit: Versionskanten
 
-Der Graph in `wipro_v3` enthält derzeit fast nur `MENTIONS` (150'173 von 150'184 Kanten),
-kein `AMENDS`/`SUPERSEDES`/`HAS_PARTY` (`docs/extraktion-zusammenfuehrung.md`). Die
-Endpunktauflösung dafür wird parallel von Cyrill verbessert. V3 wird gegen das bestehende
-Kantenschema (`graph_store.py`: `role`, `scope`, `conditions`, `valid_from`, `valid_to`)
-gebaut; die Kantenlogik wird bis dahin mit Unit-/Integrationstests auf synthetischen Kanten
-geprüft. Der Entwicklungsdurchlauf auf echten Daten folgt, sobald die Kanten synchronisiert
-sind. Ändert sich das Kantenschema, ist dieses Design anzupassen.
+Der Graph in `wipro_v3` enthielt nach dem E24-Import fast nur `MENTIONS` (150'173 von 150'184
+Kanten), kein `AMENDS`/`SUPERSEDES`/`HAS_PARTY` (`docs/extraktion-zusammenfuehrung.md`). Mit
+E44 (`sync-graph --rule version-edges-v1`, [Versionskanten](extraktion-versionskanten.md))
+werden ausgeführte AMENDS/SUPERSEDES-Ziele aufgelöst; in `wipro_v3` simuliert 12 neue
+SUPERSEDES-Kanten (alle Redwood). V3 nutzt das unveränderte Kantenschema (`graph_store.py`:
+`role`, `scope`, `conditions`, `valid_from`, `valid_to`); die Kantenlogik ist zusätzlich mit
+Tests auf synthetischen Kanten und gegen AGE geprüft.
 
 ## Rahmenbedingungen
 
@@ -367,18 +367,32 @@ stop
     prüft Schritt 4.
 - Ergebnis: Kandidatendokumente mit allen Pfaden, erreichte Suchgrenzen werden
   protokolliert. Nicht erreichte Dokumente gelten nicht als ungültig.
-- A2 (ohne Graph): Schritt 3 entfällt, Schritt 4 läuft auf dem ganzen Bestand.
+- Organisationen und Personen sind nur Startknoten; im Weg erreichte Organisationen/Personen
+  werden nicht weiterverfolgt (E21: eine gemeinsame Organisation zieht keine weiteren Verträge nach).
+- Mehrere aufgelöste Nennungen: Kandidaten der konkretesten Nennung, geschnitten mit den
+  Dokumenten jeder weiteren Nennung, solange die Schnittmenge nicht leer wird (sonst
+  `constraint_ignored` protokolliert).
+- A2 (ohne Graph): AGE wird nicht verwendet, weder Graphsuche noch kantenbasierte Ausschlüsse;
+  Schritt 4 läuft mit den Attributfiltern auf dem ganzen Bestand.
 
 ### 4. Attribut- und Zeitfilter (E16, E19, E22)
 
 - Harte Ausschlüsse nur aus bestätigten, für die Frage relevanten Angaben:
   - `validity_status = confirmed` und Gültigkeitszeitpunkt ausserhalb `[valid_from, valid_to)`.
-  - `SUPERSEDES` mit Geltungsbereich ganzes Dokument und `valid_from` der Kante ≤
-    Gültigkeitszeitpunkt → Ziel ausgeschlossen. Fehlt das Datum der Kante: nicht
+  - Kantenbasierte Ausschlüsse prüfen alle `AMENDS`/`SUPERSEDES`-Kanten, die ein
+    Kandidatendokument berühren (eine Abfrage nach der Graphsuche).
+  - `SUPERSEDES` mit Geltungsbereich ganzes Dokument und `valid_from` der Kante ≤ Beginn des
+    Gültigkeitszeitraums → Ziel ausgeschlossen (`superseded`). Fehlt das Datum der Kante: nicht
     ausschliessen, Rolle `date_unconfirmed`.
-  - Kanten mit Datum nach dem Gültigkeitszeitpunkt: Quelle der Änderung noch nicht wirksam;
-    ausgeschlossen, wenn die Frage den geänderten Sachverhalt betrifft, sonst behalten.
-  - Teiländerungen (`scope` ≠ ganzes Dokument) schliessen den Basisvertrag nie pauschal aus.
+  - „Ganzes Dokument“: Der Geltungsbereich (`scope`) einer Kante ist aus dem Beleg kopierter
+    Freitext, kein strukturiertes Feld. Er gilt als ganzes Dokument, wenn er eines der Wörter
+    enthält, mit denen auch die Relationsprüfung (`relation_schema.py`) eine vollständige
+    Ablösung erkennt: *entire, whole, full, vollständig, gesamt…*. Sonst gilt er als Teiländerung.
+  - Kanten mit `valid_from` nach dem Gültigkeitszeitraum: Quelle der Änderung noch nicht
+    wirksam; ausgeschlossen (`not_yet_effective`) nur, wenn der geprüfte gesuchte Sachverhalt
+    (normalisiert) wörtlich im Geltungsbereich der Kante vorkommt; sonst behalten, Rolle
+    `skipped_future`.
+  - Teiländerungen schliessen den Basisvertrag nie pauschal aus.
   - Beurteilungszeitpunkt (falls vorhanden): Dokumente, deren bestätigtes Datum danach liegt,
     gelten zum Beurteilungszeitpunkt als nicht bekannt.
 - `unknown`/`conflict` → kein Ausschluss.
@@ -414,7 +428,7 @@ if (Frageabsicht = Widerspruch (W)?) then (ja)
   #FFFFFF:zulässig;
   stop
 endif
-if (SUPERSEDES auf Kandidat,\nscope.kind = document,\nvalid_from ≤ Zeitpunkt?) then (ja)
+if (SUPERSEDES auf Kandidat,\nscope = ganzes Dokument,\nvalid_from ≤ Zeitpunkt?) then (ja)
   #EEEEEE:ausschliessen\n(superseded);
   stop
 elseif (SUPERSEDES ohne Datum?) then (ja)
@@ -482,8 +496,10 @@ stop
   Ausgeschlossen wird nur bei bestätigtem, abweichendem Wert; fehlende Werte schliessen
   nicht aus.
 - **„Frage betrifft den geänderten Sachverhalt“ / „ganzes Dokument“:** Ohne sichere
-  Zuordnung wird nicht ausgeschlossen (E16). Ganzes Dokument nur bei `scope.kind = document`
-  aus der Relationsprüfung, kein Freitextabgleich.
+  Zuordnung wird nicht ausgeschlossen (E16). Ganzes Dokument nur über die Vollständigkeitswörter
+  der Relationsprüfung (siehe Schritt 4; Korrektur vom 25.11.2026: `scope` ist Freitext, kein
+  Feld `scope.kind`). Der Sachverhalt gilt als betroffen, wenn der gesuchte Sachverhalt aus
+  der Frage wörtlich im Geltungsbereich vorkommt.
 - **Frageabsicht Widerspruch (Klasse W):** Keine kantenbasierten Ausschlüsse, da die
   fehlerhafte Quelle als Beleg benötigt wird (E16). Intervallfilter bleibt.
 
