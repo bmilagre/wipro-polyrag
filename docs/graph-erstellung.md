@@ -20,6 +20,8 @@ Die Extraktion verarbeitet den angegebenen Korpus; mit `--doc-id` auf einzelne D
 
 `init-graph` ergänzt bei bestehenden Datenbanken die JSONB-Spalte über `database/relations.sql` und erstellt den AGE-Graphen `wipro_knowledge`. Dafür sind Rechte für die AGE-Erweiterung erforderlich. `init-graph` und `sync-graph` benötigen kein Embedding-Modell und berechnen keine neuen Embeddings. Ein anderer Graphname wird bei beiden Befehlen mit `--graph` angegeben.
 
+Vertragsfamilien: `--rule contract-family-v1` leitet DESCRIBES, HAS_PARTY und REFERENCES aus dem Kopf von Verträgen, Nachträgen und Rechnungen ab ([Rechnungen und Vertragsfamilien](extraktion-rechnungen-vertragsfamilien.md), E47).
+
 Versionskanten: `--rule version-edges-v1` löst ausgeführte AMENDS/SUPERSEDES-Aussagen zu ihrem Zieldokument auf ([Versionskanten](extraktion-versionskanten.md), E44).
 
 ## Prüfung und Speicherung

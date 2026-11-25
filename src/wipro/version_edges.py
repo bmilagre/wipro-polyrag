@@ -20,6 +20,12 @@ candidates whose source is the current document:
    full`, `substitute a new ... for the whole of`, `in its entirety`) is a SUPERSEDES (gold
    semantics: replacement, complete or limited to a clause/annex).
 
+Scope kind (E45): every AMENDS/SUPERSEDES edge resolved with this rule carries `scope_kind`,
+decided here from the scope copied from the statement, so that V3 never interprets free text:
+`document` for a whole-document change (`in its entirety`, `entire document`, `the whole
+agreement`), `part` for any other explicit scope (clause, schedule, annex, paragraph), `None`
+without scope. `scope_kind` is no part of the edge identity.
+
 Only these issues can be lifted: unresolved document endpoint, target outside the evidence,
 implicit source, missing cue before the target, missing scope. Any other issue (negation,
 proposal or draft, condition, invalid date, wrong kinds, evidence not in the source) keeps the
@@ -55,11 +61,21 @@ _HEADING_TARGET = re.compile(
     r'^[ \t]*(?:to|zu[mr]?)\s+(?:the\s+|de[mn]\s+)?(?:[\w-]+\s+){0,5}?'
     r'(?:agreement|contract|msa|order\s+form|vertrag\w*|vereinbarung)\s+(?:(?:no\.?|nr\.?|number)\s*:?\s*)?'
     r'(?P<id>[A-Z0-9][A-Za-z0-9/._-]*\d[A-Za-z0-9/._-]*)[ \t]*$', re.I | re.M)
+_WHOLE_DOCUMENT = re.compile(
+    r'^\W*(?:(?:scope\s*:\s*)?(?:in\s+)?(?:its|their)\s+entirety'
+    r'|(?:scope\s*:\s*)?(?:the\s+)?(?:entire|whole)\s+(?:document|agreement|contract|order\s+form))\W*$', re.I)
 _TOKEN = re.compile(r'[A-Za-z0-9][A-Za-z0-9/._-]*\d[A-Za-z0-9/._-]*')
 
 
 def _canonical(value: str) -> str:
     return ' '.join(value.casefold().split()).strip(' .,;:')
+
+
+def scope_kind(scope: str | None) -> str | None:
+    """`document` for a whole-document scope, `part` for any other explicit scope, else None."""
+    if not scope or not scope.strip():
+        return None
+    return 'document' if _WHOLE_DOCUMENT.match(scope) else 'part'
 
 
 def heading_target(text: str) -> tuple[str, int, int] | None:
