@@ -138,6 +138,9 @@ def main():
         command.add_argument("--slm-timeout", type=float, default=600)
         command.add_argument("--no-interval-filter", action="store_true",
                              help="V3 ablation A1: ignore confirmed valid_from/valid_to")
+        command.add_argument("--no-graph", action="store_true",
+                             help="V3 ablation A2: no graph search and no edge-based exclusions")
+        command.add_argument("--graph", default="wipro_knowledge", help="V3: AGE graph name")
     args = parser.parse_args()
     if args.command == "ingest":
         try:
@@ -236,7 +239,9 @@ def main():
             slm_client = make_client(cfg.ollama_url, timeout=args.slm_timeout)
             interpreter = SlmInterpreter(slm_client, args.slm_model)
             interpreter.check_model()
-            v3 = V3Retriever(store, interpreter, interval_filter=not args.no_interval_filter)
+            from .graph_store import GraphReader
+            graph = None if args.no_graph else GraphReader(store.conn, args.graph)
+            v3 = V3Retriever(store, interpreter, interval_filter=not args.no_interval_filter, graph=graph)
         if args.command == "init-db":
             store.initialize(args.schema, manifest)
             emit({"initialized": True, "dimension": manifest["dimension"], "config_id": digest(manifest)})

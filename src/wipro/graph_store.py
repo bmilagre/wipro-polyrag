@@ -160,3 +160,58 @@ class GraphStore:
             return counts
         finally:
             self._cleanup()
+
+
+class GraphReader:
+    """Read-only AGE access for V3 (docs/v3-retrieval.md, Ansatz B). Takes no locks.
+
+    Every query is a parameterized Cypher template; ids are passed as an agtype list, never
+    concatenated. Large edge payloads stay in AGE; only the properties V3 checks are returned.
+    """
+    _EDGE = ('{type: label(r), edge_id: r.edge_id, outgoing: id(startNode(r)) = id(n), '
+             'node: n.entity_id, other: m.entity_id, other_kind: label(m), other_doc_id: m.doc_id, '
+             'scope: r.scope, role: r.role, conditions: r.conditions, '
+             'valid_from: r.valid_from, valid_to: r.valid_to}')
+
+    def __init__(self, conn, graph=DEFAULT_GRAPH):
+        self.store = GraphStore(conn, graph)
+        self.conn = conn
+        self.graph = graph
+
+    def _read(self, query, parameters):
+        with self.conn.transaction():
+            if not self.conn.execute("SELECT 1 FROM pg_extension WHERE extname='age'").fetchone():
+                raise ValueError('AGE is not installed; run wipro init-graph first.')
+            self.conn.execute("LOAD 'age'")
+            self.conn.execute("SELECT set_config('search_path', 'ag_catalog,' || current_setting('search_path'), true)")
+            if not self.store._exists():
+                raise ValueError(f'Graph {self.store.graph} does not exist; run wipro init-graph first.')
+            try:
+                return self.store._cypher(query, parameters)
+            finally:
+                self.store._cleanup()
+
+    def nodes(self) -> list[dict]:
+        """All non-document entity nodes with name and label (for entity resolution)."""
+        return self._read('MATCH (n) WHERE label(n) <> $document AND n.name IS NOT NULL '
+                          'RETURN {entity_id: n.entity_id, name: n.name, kind: label(n)}', {'document': 'Document'})
+
+    def neighbors(self, entity_ids: list[str]) -> list[dict]:
+        """Edges in both directions around the given nodes, with the direction kept."""
+        if not entity_ids:
+            return []
+        return self._read('MATCH (n) WHERE n.entity_id IN $ids MATCH (n)-[r]-(m) RETURN ' + self._EDGE,
+                          {'ids': sorted(set(entity_ids))})
+
+    def version_edges(self, doc_ids: list[str]) -> list[dict]:
+        """AMENDS/SUPERSEDES edges that touch one of the documents (source or target)."""
+        if not doc_ids:
+            return []
+        rows = []
+        for relation in ('AMENDS', 'SUPERSEDES'):
+            rows += self._read(
+                f'MATCH (s:Document)-[r:{relation}]->(t:Document) WHERE s.doc_id IN $docs OR t.doc_id IN $docs '
+                'RETURN {type: label(r), edge_id: r.edge_id, source_doc_id: s.doc_id, target_doc_id: t.doc_id, '
+                'scope: r.scope, conditions: r.conditions, valid_from: r.valid_from, valid_to: r.valid_to}',
+                {'docs': sorted(set(doc_ids))})
+        return rows
