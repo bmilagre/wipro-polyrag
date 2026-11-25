@@ -2,6 +2,15 @@
 
 Stand: 25.11.2026 · Basis: `origin/main` @ `3b605bf` · Status: Entwurf zur Freigabe
 
+Entwicklungsdurchläufe und Messungen: [v3-entwicklung.md](v3-entwicklung.md).
+
+> **Bemerkung (25.11.2026):** Erster Entwicklungsdurchlauf (51 Redwood-Entwicklungsfragen,
+> `wipro_v3`): V3 senkt den Anteil Fragen mit ungültigem Dokument im Kontext (75 % statt 90 % bei
+> V1), findet aber deutlich weniger Muss-Dokumente (Muss-Recall 0.53 statt 0.86). Ursache: Der
+> Graph besteht fast nur aus `MENTIONS`; die Graph-Kandidaten sind unvollständig. Ein Versuch mit
+> Rangfolge „Graph zuerst“ war schlechter und ist verworfen. Offener Entscheid: Graph nur für
+> Ausschlüsse über Versionskanten (B) oder Vorrang nur über typisierte Kanten (A').
+
 ## Zweck und Begründung
 
 V3 ist der untersuchte Ansatz der Arbeit (E07): Bestätigte Dokumentattribute (JSONB bzw.
