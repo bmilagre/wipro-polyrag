@@ -125,6 +125,39 @@ Geändert gegenüber `155f83f` (nicht übernommen):
   Organisationen mit vielen Knoten wie „Redwood“ deutlich mehr) und das Protokoll kann pro Frage
   bis 1 MB gross werden.
 
+## Durchlauf A' (26.11.2026)
+
+Code `9d23324` (A': Graph nur über typisierte Kanten, Graph zuerst und Auffüllen, Ausschlüsse
+Leistungsperiode/Partei/Entwurf, `scope_kind`, Laufzeitende), Projektserver mit E45–E47
+eingespielt, gleiche Modelle und Fragen. Laufordner `a-strich-vm/`.
+
+| Lauf | Recall@5 | MRR@5 | Muss-Recall | Fragen mit ungültigem Dokument | Zeitlich@5 (Mittel) | Latenz Median |
+|---|---:|---:|---:|---:|---:|---:|
+| V1 | 0.619 | 0.716 | 0.863 | 90 % | 2.08 | 0.7 s |
+| V3 vorher | 0.445 | 0.490 | 0.529 | 75 % | 1.47 | 42.6 s |
+| **V3 A'** | **0.659** | **0.789** | **0.892** | 80 % | 1.20 | 32.8 s |
+
+Pro Klasse (Anzahl, Muss-Recall, Fragen mit ungültigem Dokument):
+
+| Klasse | V1 | V3 A' |
+|---|---|---|
+| F | 4 · 0.75 · 100 % | 4 · 0.75 · 100 % |
+| K | 3 · 1.00 · 0 % | 3 · 1.00 · 0 % |
+| W | 2 · 0.50 · 0 % | 2 · 0.25 · 0 % |
+| Z1 | 6 · 0.83 · 100 % | 6 · 1.00 · 100 % |
+| Z2 | 26 · 0.88 · 100 % | 26 · 0.92 · 81 % |
+| Z3 | 10 · 0.90 · 100 % | 10 · 0.90 · 100 % |
+
+- **Erstmals über V1** bei Recall@5, MRR@5 und Muss-Recall; weniger veraltete Dokumente im Kontext
+  (1.20 statt 2.08 pro Frage), aber noch 80 % der Fragen mit mindestens einem ungültigen Dokument.
+- Kein Rückfall; in allen 51 Fragen Graph-Kandidaten, 183 von 255 Treffern aus dem Graphen, 72 aufgefüllt.
+- Ausschlüsse pro Frage (Median): Partei 206, Leistungsperiode 177 (35 Fragen), Kunde 82,
+  Zeitraum 10 (34 Fragen), Entwurf 4.
+- Zeitanteile (Median): Interpretation 30.9 s, Graphsuche 0.1 s, Filter 1.2 s, Vektorsuche 0.8 s.
+  Die Interpretation auf der CPU bestimmt die Latenz.
+- Offen: Klasse W fällt (ein Muss-Dokument weniger); Z1/Z3 und F behalten in jeder Frage ein
+  ungültiges Dokument. Ursachen noch nicht pro Frage untersucht.
+
 ## Hinweis: Restore von `wipro_v3` mit AGE
 
 Nach `pg_restore` verweist `ag_catalog.ag_graph.graphid` noch auf die Namespace-OID des Servers;
