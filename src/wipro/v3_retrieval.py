@@ -15,15 +15,18 @@ import time
 from .config import digest
 from .entity_resolution import Catalog, Entry, resolve_mentions, without_legal_form
 from .graph_search import FOLLOWED, document_node, edge_exclusions, search as graph_search
-from .query_interpretation import SlmInterpreter
+from .query_interpretation import SlmInterpreter, asks_past
 
-V3_VERSION = 'v3-retrieval-v4'
+V3_VERSION = 'v3-retrieval-v5'
 TOP_K = 5
 # The organization whose knowledge base the corpus is (as customer_confirmation, E43). It is a
 # party of every contract, so it neither starts a graph search nor tells documents apart.
 OWN_ORGANISATION = 'redwood inference'
 # Questions about the end or renewal of a term: a later change is already agreed (E46 finding).
 _TERM_END = re.compile(r'\b(?:end\w*|expir\w*|terminat\w*|renew\w*|term|laufzeit\w*|ablauf\w*|kündig\w*)\b', re.I)
+# Questions that compare a document with another one ("does the invoice match the contract?"): the
+# named document type is one side of the comparison and excludes nothing.
+_COMPARISON = re.compile(r'\b(?:match\w*|compar\w*|consistent|differ\w*|discrepan\w*|deviat\w*|abweich\w*|übereinstimm\w*|vergleich\w*|entsprich\w*)\b', re.I)
 
 
 def _same_organization(a: str, b: str) -> bool:
@@ -37,7 +40,13 @@ def is_own(name: str) -> bool:
 
 
 def asks_term_end(sought_fact: str | None, question: str) -> bool:
-    return bool(_TERM_END.search(sought_fact or question))
+    """A question about the current or coming end of a term; a past-tense question ("which end
+    applied on ...") asks what held then, and a later agreement did not hold yet."""
+    return bool(_TERM_END.search(sought_fact or question)) and not asks_past(question)
+
+
+def asks_comparison(question: str) -> bool:
+    return bool(_COMPARISON.search(question))
 
 
 def build_catalog(rows: dict, nodes: list[dict] = ()) -> Catalog:
@@ -117,11 +126,12 @@ class V3Retriever:
             period = interpretation.validity
             interval = period if self.interval_filter else None
             later = asks_term_end(interpretation.sought_fact, query)
-            log['term_end'] = later
+            comparison = asks_comparison(query)
+            log['term_end'], log['comparison'] = later, comparison
             exclusions = self.store.v3_exclusions(
                 validity=(interval.start, interval.end) if interval else None,
                 customers=customer['matches'] if customer and customer['matches'] else None,
-                document_type=interpretation.document_type, later_changes=later,
+                document_type=None if comparison else interpretation.document_type, later_changes=later,
                 drafts=interpretation.intent != 'contradiction')
             organizations = self._question_organizations(entities, customer)
             log['organizations'] = sorted(organizations)

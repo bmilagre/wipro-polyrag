@@ -314,6 +314,10 @@ end
 - Regelprüfung danach: Namen, Kennungen und Zeitangaben müssen im Fragetext vorkommen
   (normalisiert), sonst verworfen. Datumsangaben behalten ihre Genauigkeit (Monat bleibt
   Intervall). Fehlt ein Datum im Text, gilt `as_of` mit Herkunft `reference_date`.
+- Nennt die Frage nur einen Beurteilungszeitpunkt und fragt im Präsens („As of X, what is the
+  current …“), gilt dieser als Zeitraum (Herkunft `assessment`, 26.11.2026; im Durchlauf A'
+  fehlte so in 12 Fragen jeder Zeitfilter). Fragen in der Vergangenheit („was“, „applied“)
+  erhalten so keinen Zeitraum.
 - Ungültige oder leere Ausgabe → Rückfall, Grund `interpretation_invalid`. Technischer
   Fehler (Timeout, kein JSON) separat als `technical_failure`.
 
@@ -450,7 +454,12 @@ stop
   - **Laufzeitende (25.11.2026):** Fragt die Frage nach Ende, Ablauf, Kündigung, Verlängerung
     oder Laufzeit (`term_end`), schliesst der Intervallfilter nur Dokumente aus, deren
     Gültigkeit vor dem Zeitraum endet. Ein später wirksamer Nachtrag ist bereits vereinbart
-    und beantwortet genau diese Frage (Befund E46: 6 Muss-Dokumente im Test).
+    und beantwortet genau diese Frage (Befund E46: 6 Muss-Dokumente im Test). Nicht bei Fragen
+    in der Vergangenheit („which end applied on …“, 26.11.2026): Was später vereinbart wurde,
+    galt damals noch nicht.
+  - **Vergleichsfragen (26.11.2026):** Vergleicht die Frage ein Dokument mit einem anderen
+    („does it match the contract?“, `comparison`), schliesst der genannte Fachtyp nichts aus;
+    sonst entfällt die Gegenseite (Klasse W im Durchlauf A').
   - Teiländerungen schliessen den Basisvertrag nie pauschal aus.
   - Beurteilungszeitpunkt (falls vorhanden): Dokumente, deren bestätigtes Datum danach liegt,
     gelten zum Beurteilungszeitpunkt als nicht bekannt.

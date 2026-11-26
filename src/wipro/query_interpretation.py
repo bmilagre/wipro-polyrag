@@ -19,7 +19,7 @@ from .document_category import CATEGORIES, CATEGORY_TERMS
 from .relation_resolution import canonical
 from .relation_schema import ENTITY_KINDS
 
-INTERPRETATION_VERSION = 'v3-interpretation-v2'
+INTERPRETATION_VERSION = 'v3-interpretation-v3'
 INTENTS = ('fact', 'valid_value', 'contradiction', 'unclear')
 TIME_ROLES = ('validity', 'assessment', 'unclear')
 ENTITY_KIND_VALUES = tuple(kind for kind in ENTITY_KINDS if kind != 'Document')
@@ -125,7 +125,7 @@ class Interpretation:
     sought_fact: str | None = None
     intent: str = 'unclear'
     validity: Period | None = None
-    validity_origin: str | None = None          # 'question' | 'reference_date' | None
+    validity_origin: str | None = None          # 'question' | 'assessment' | 'reference_date' | None
     assessment: Period | None = None
     rejected: list[dict] = field(default_factory=list)
     ambiguities: list[str] = field(default_factory=list)
@@ -197,6 +197,9 @@ def check(raw: object, question: str, as_of: str | None) -> Interpretation:
         result.ambiguities.append('several validity dates')
     if len(assessment) == 1:
         result.assessment = assessment[0]
+        if result.validity is None and not validity and not unclear and not asks_past(question):
+            # "As of X, what is the current ...": the value asked for is the one in force at X.
+            result.validity, result.validity_origin = assessment[0], 'assessment'
     if result.validity is None and not validity and not unclear and as_of:
         if mentions_date(question):
             # The question names a date the model did not report; never fall back to the reference date.
@@ -218,6 +221,14 @@ def _finish(result: Interpretation, raw: dict) -> Interpretation:
 
 
 _DATE_HINT = re.compile(r'\b\d{4}-\d{2}\b|\b' + _MONTH + r'(?=[\s,]|$)|\b(?:19|20)\d{2}\b', re.I)
+
+
+# Past tense: the question asks what held at a time, not what is in force (or agreed) now.
+_PAST = re.compile(r'\b(?:was|were|applied|had|did|galt|war|waren)\b', re.I)
+
+
+def asks_past(question: str) -> bool:
+    return bool(_PAST.search(question))
 
 
 def mentions_date(question: str) -> bool:

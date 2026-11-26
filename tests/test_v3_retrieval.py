@@ -68,6 +68,16 @@ def test_reference_date_is_used_only_when_the_question_has_no_date():
     assert missed.validity is None and 'reference date not used' in ' '.join(missed.ambiguities)
 
 
+def test_single_assessment_date_is_the_validity_of_a_present_tense_question():
+    current = 'As of 19 January 2026, which reserved B200 capacity currently applies?'
+    result = check(raw(times=[{'text': '19 January 2026', 'role': 'assessment'}]), current, '2026-06-15')
+    assert result.validity_origin == 'assessment' and result.validity.start == date(2026, 1, 19)
+    assert result.assessment.start == date(2026, 1, 19)
+    past = 'As of 19 January 2026, which capacity was reserved?'
+    result = check(raw(times=[{'text': '19 January 2026', 'role': 'assessment'}]), past, '2026-06-15')
+    assert result.validity is None and 'reference date not used' in ' '.join(result.ambiguities)
+
+
 def test_single_unclear_date_counts_as_validity_and_assessment_stays_separate():
     question = 'As of 20 June 2025, which capacity is agreed for July 2025?'
     result = check(raw(times=[{'text': '20 June 2025', 'role': 'assessment'},
@@ -512,6 +522,16 @@ def test_contract_parties_exclude_documents_of_other_organizations_but_the_own_o
     assert 'constraint_ignored' not in log['fallback']
 
 
+def test_comparison_questions_keep_the_other_document_types():
+    output = raw(sought_fact='rate', document_type='invoice', times=[{'text': '7 May 2026', 'role': 'validity'}])
+    for question, expected in (('On 7 May 2026, which rate was invoiced, and does it match the contract?', None),
+                               ('On 7 May 2026, which rate was invoiced?', 'invoice')):
+        store = FakeStore()
+        _, extra = V3Retriever(store, FakeInterpreter(output)).retrieve(question, None, FakeEmbedder(), {})
+        assert store.calls[0][1]['document_type'] == expected
+        assert extra['v3']['comparison'] is (expected is None)
+
+
 def test_without_a_named_organization_parties_exclude_nothing():
     store = FakeStore()
     store.parties_by_doc = {'inv-kld': ['Kaldera Cloud Oy']}
@@ -523,7 +543,8 @@ def test_without_a_named_organization_parties_exclude_nothing():
 @pytest.mark.parametrize('fact,question,later', [
     ('end of the fixed lease term', 'What is the current end of the fixed lease term?', True),
     ('', 'When does the reservation expire?', True),
-    ('committed power', 'What committed power applies?', False)])
+    ('committed power', 'What committed power applies?', False),
+    ('end of the reservation term', 'Which end of the reservation term applied?', False)])
 def test_term_end_questions_keep_later_documents_and_contradictions_keep_drafts(fact, question, later):
     store = FakeStore()
     output = raw(sought_fact=fact, times=[{'text': '7 May 2026', 'role': 'validity'}])
