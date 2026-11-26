@@ -19,7 +19,7 @@ from .document_category import CATEGORIES, CATEGORY_TERMS
 from .relation_resolution import canonical
 from .relation_schema import ENTITY_KINDS
 
-INTERPRETATION_VERSION = 'v3-interpretation-v1'
+INTERPRETATION_VERSION = 'v3-interpretation-v2'
 INTENTS = ('fact', 'valid_value', 'contradiction', 'unclear')
 TIME_ROLES = ('validity', 'assessment', 'unclear')
 ENTITY_KIND_VALUES = tuple(kind for kind in ENTITY_KINDS if kind != 'Document')
@@ -27,6 +27,9 @@ ENTITY_KIND_VALUES = tuple(kind for kind in ENTITY_KINDS if kind != 'Document')
 SYSTEM_PROMPT = """You analyse a business question for a document search system. You do not answer it.
 Copy text spans exactly as they appear in the question; never invent, translate or normalize them.
 - entities: named organizations, contracts (identifiers), products, pools, locations, services, projects or persons.
+  Copy only the name itself, never a following common noun: in "Nimbusforge GPU reservation" the entity is "Nimbusforge".
+  A possessive company name ("Redwood's") is the organization "Redwood". Companies, providers, suppliers and customers
+  are Organization, never Person; use Person only for named individuals.
 - customer: the organization the question explicitly names as the customer, else "".
 - document_type: the business document type the question explicitly asks about, else "".
 - sought_fact: the fact asked for, in a few words copied from the question (e.g. "committed power").
@@ -161,7 +164,14 @@ def check(raw: object, question: str, as_of: str | None) -> Interpretation:
     doc_type = raw.get('document_type')
     if isinstance(doc_type, str) and doc_type:
         # The type must be named in the question with the same words the category rule uses.
-        if doc_type in CATEGORY_TERMS and re.search(r'\b(?:' + CATEGORY_TERMS[doc_type] + r')', question, re.I):
+        # A question naming a further type ("invoiced ... does it match the contract?") needs both
+        # kinds of document, so no type narrows the search.
+        words = {m.group(0).casefold() for terms in CATEGORY_TERMS.values()
+                 for m in re.finditer(r'\b(?:' + terms + r')', question, re.I)}
+        own = re.compile(r'(?:' + CATEGORY_TERMS[doc_type] + r')$', re.I) if doc_type in CATEGORY_TERMS else None
+        if own and words and any(own.match(w) for w in words) and not all(own.match(w) for w in words):
+            result.rejected.append({'field': 'document_type', 'value': doc_type, 'reason': 'several types named in question'})
+        elif own and any(own.match(w) for w in words):
             result.document_type = doc_type
         else:
             result.rejected.append({'field': 'document_type', 'value': doc_type, 'reason': 'type not named in question'})

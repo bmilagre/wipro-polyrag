@@ -71,7 +71,13 @@ def resolve_mentions(catalog: Catalog, entities: list[dict]) -> list[dict]:
     for entity in entities:
         kinds = (entity['kind'], 'Document') if entity['kind'] == 'Contract' else (entity['kind'],)
         found = catalog.resolve(entity['text'], kinds)
-        out.append({'text': entity['text'], 'kind': entity['kind'], 'rule': found['rule'],
+        if not found['matches'] and not found.get('ambiguous') and entity['kind'] != 'Organization':
+            # The kind is the model's guess ("Kaldera" as Product); the name rules stay the same.
+            retry = catalog.resolve(entity['text'], ('Organization',))
+            if retry['matches']:
+                found = {**retry, 'rule': f"kind_fallback+{retry['rule']}"}
+                kinds = ('Organization',)
+        out.append({'text': entity['text'], 'kind': kinds[0], 'model_kind': entity['kind'], 'rule': found['rule'],
                     'ambiguous': found.get('ambiguous', 0),
                     'matches': [{'key': e.key, 'name': e.name, 'kind': e.kind} for e in found['matches']]})
     return sorted(out, key=lambda m: SPECIFICITY.index(m['kind']) if m['kind'] in SPECIFICITY else len(SPECIFICITY))

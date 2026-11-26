@@ -367,8 +367,11 @@ stop
 - Prüfung pro Kante in Python:
   - Fachliche Richtung bleibt erhalten; eine rückwärts durchlaufene Ablösung erzeugt keine
     umgekehrte Behauptung.
-  - `MENTIONS` erschliesst Dokumente, wird aber nicht weiterverfolgt (keine Rolle, keine
-    Gültigkeit daraus).
+  - `MENTIONS` wird übersprungen: weder Kandidat noch weiterverfolgt (keine Rolle, keine Familie,
+    keine Gültigkeit daraus). Kandidaten entstehen nur über typisierte Kanten (`DESCRIBES`,
+    `HAS_PARTY`, `REFERENCES`, `AMENDS`, `SUPERSEDES`, …); Variante A', siehe
+    [v3-entwicklung.md](v3-entwicklung.md). Nennungen ohne typisierten Weg starten und schneiden
+    nichts (`no_typed_path`).
   - Eine gemeinsame Organisation allein zieht keine beliebigen weiteren Verträge nach (E21):
     Über eine Organisation erreichte Verträge bleiben nur, wenn sie zu den übrigen
     genannten Entitäten passen (Schnittmenge; *Vorschlag, siehe Builder-Entscheide*).
@@ -393,10 +396,9 @@ stop
   - `SUPERSEDES` mit Geltungsbereich ganzes Dokument und `valid_from` der Kante ≤ Beginn des
     Gültigkeitszeitraums → Ziel ausgeschlossen (`superseded`). Fehlt das Datum der Kante: nicht
     ausschliessen, Rolle `date_unconfirmed`.
-  - „Ganzes Dokument“: Der Geltungsbereich (`scope`) einer Kante ist aus dem Beleg kopierter
-    Freitext, kein strukturiertes Feld. Er gilt als ganzes Dokument, wenn er eines der Wörter
-    enthält, mit denen auch die Relationsprüfung (`relation_schema.py`) eine vollständige
-    Ablösung erkennt: *entire, whole, full, vollständig, gesamt…*. Sonst gilt er als Teiländerung.
+  - „Ganzes Dokument“: nur bei `scope_kind = document` an der Kante (E45, gesetzt von
+    `version-edges-v1`). V3 interpretiert den Freitext `scope` nicht; Kanten ohne `scope_kind`
+    gelten als Teiländerung.
   - Kanten mit `valid_from` nach dem Gültigkeitszeitraum: Quelle der Änderung noch nicht
     wirksam; ausgeschlossen (`not_yet_effective`) nur, wenn der geprüfte gesuchte Sachverhalt
     (normalisiert) wörtlich im Geltungsbereich der Kante vorkommt; sonst behalten, Rolle
@@ -404,9 +406,20 @@ stop
   - Teiländerungen schliessen den Basisvertrag nie pauschal aus.
   - Beurteilungszeitpunkt (falls vorhanden): Dokumente, deren bestätigtes Datum danach liegt,
     gelten zum Beurteilungszeitpunkt als nicht bekannt.
+  - Fehlt das Datum einer Kante, gilt das bestätigte `valid_from` des ändernden Dokuments
+    (Protokoll `date_origin: source_document`); ohne bestätigtes Datum bleibt `date_unconfirmed`.
+  - Leistungszeitraum (E46): Eine Rechnung, deren bestätigter `service_period` den Zeitraum
+    nicht überlappt, wird ausgeschlossen (`other_period`). Nennt die Frage einen
+    Abrechnungsmonat („invoiced for November 2025“), gilt dieser Monat, sonst der
+    Gültigkeitszeitraum. Rechnungen ohne bestätigten Zeitraum bleiben.
+  - Laufzeitende: Fragt die Frage nach dem Ende einer Laufzeit („end of the … term“), werden
+    Dokumente, die erst nach dem Zeitraum gültig werden, nicht ausgeschlossen; die verlängernde
+    Vereinbarung ist schon bekannt (Befund E46). Bereits abgelaufene bleiben ausgeschlossen.
+  - Entwürfe: Dokumente mit bestätigtem Fachtyp `draft_amendment` sind nicht bindend und werden
+    ausgeschlossen (`draft`), ausser bei Frageabsicht Widerspruch.
 - `unknown`/`conflict` → kein Ausschluss.
-- A1 (ohne Intervallfilter): Prüfung über `valid_from`/`valid_to` der Dokumente entfällt;
-  Kanten-basierte Ausschlüsse bleiben.
+- A1 (ohne Intervallfilter): Prüfung über `valid_from`/`valid_to` der Dokumente und über den
+  Leistungszeitraum entfällt; Kanten-basierte Ausschlüsse bleiben.
 - Jeder Ausschluss mit Grund, Regel und Beleg (Spalte oder Kanten-ID) im Protokoll.
 
 ```plantuml
@@ -471,15 +484,22 @@ stop
 - Antwortanweisung (E16): belegt antworten, Unsicherheit benennen oder begründet enthalten;
   nichts behaupten, was nicht im Kontext steht.
 - Fehlende oder erfundene Quellenkennungen werden markiert.
+- Umgesetzt in `src/wipro/answer_generation.py` (`answer-v1`), Option `--answer` bei `wipro search`
+  und `wipro evaluate` für alle Varianten: `gemma4:e4b`, Temperatur 0, Seed 0, `num_ctx` 8192,
+  höchstens 512 neue Tokens, Kontextbudget 4'000 Tokens inklusive Quellenkennungen.
+- Tokenzählung: Ollama bietet keine Tokenisierung ohne Modellaufruf. Gezählt wird mit dem
+  Gemma-Tokenizer aus `models/embeddinggemma/tokenizer.json`; die tatsächliche Zahl des
+  Antwortmodells (`prompt_eval_count`) steht pro Antwort im Protokoll. Vor der Hauptmessung
+  prüfen, ob der Gemma-4-Tokenizer abweicht.
 
 ## Integration
 
 - `wipro search --variant v3` und `wipro evaluate --variant v3`; `VARIANTS` um `v3`
   ergänzen; Ablationen über Optionen (z. B. `--no-interval-filter`, `--no-graph`), die in
   `retrieval_config_id` eingehen.
-- Antwortgenerierung als separate Option bzw. eigener Befehl (z. B. `--answer`), damit
-  Retrieval-Metriken weiter ohne LLM laufen.
-- `scripts/run_evaluation.py` akzeptiert `v3` und schreibt das V3-Protokoll in den
+- Antwortgenerierung als Option `--answer`, damit Retrieval-Metriken weiter ohne LLM laufen.
+- `scripts/run_evaluation.py` akzeptiert `v3`, die Ablationen `v3-a1`/`v3-a2`, `--db wipro_v3`,
+  `--answer` und `--testkatalog` und schreibt Protokoll und Testkatalog-Auswertung in den
   Laufordner.
 - Jede Parameteränderung erzeugt eine neue Konfigurationskennung (bestehende Konvention).
 
@@ -499,15 +519,16 @@ stop
   `valid_from` ist dafür kein Ersatz (bricht das Beispiel 20. Juni / Juli aus
   `docs/ingestion.md`). Ohne Datum in der Frage gilt `as_of` als Gültigkeitszeitpunkt.
   Folge für Z2/Z3-Fragen mit zwei Zeitpunkten im Bericht offenlegen.
+- **Fachtyp aus der Frage:** Nennt die Frage Wörter mehrerer Fachtypen („invoiced … does it
+  match the contract?“), filtert V3 nicht nach Fachtyp; die Frage braucht beide Dokumentarten.
 - **Fachliche Attributfilter:** Wie in `docs/evaluation.md` (A1/A2 behalten „fachliche
   Attribute“) filtert V3 auch über bestätigte `document_type` und bestätigten Kunden
   (`customer_name`, JSONB), wenn die Interpretation einen passenden Wert liefert.
   Ausgeschlossen wird nur bei bestätigtem, abweichendem Wert; fehlende Werte schliessen
   nicht aus.
 - **„Frage betrifft den geänderten Sachverhalt“ / „ganzes Dokument“:** Ohne sichere
-  Zuordnung wird nicht ausgeschlossen (E16). Ganzes Dokument nur über die Vollständigkeitswörter
-  der Relationsprüfung (siehe Schritt 4; Korrektur vom 25.11.2026: `scope` ist Freitext, kein
-  Feld `scope.kind`). Der Sachverhalt gilt als betroffen, wenn der gesuchte Sachverhalt aus
+  Zuordnung wird nicht ausgeschlossen (E16). Ganzes Dokument nur über `scope_kind = document`
+  (E45, siehe Schritt 4). Der Sachverhalt gilt als betroffen, wenn der gesuchte Sachverhalt aus
   der Frage wörtlich im Geltungsbereich vorkommt.
 - **Frageabsicht Widerspruch (Klasse W):** Keine kantenbasierten Ausschlüsse, da die
   fehlerhafte Quelle als Beleg benötigt wird (E16). Intervallfilter bleibt.

@@ -438,8 +438,8 @@ class Store:
     # --- V3 (docs/v3-retrieval.md) ---------------------------------------------------------------
 
     def search_scoped(self, vector: list[float], manifest: dict, *, include: list[str] | None = None,
-                      exclude: list[str] = ()) -> list[dict]:
-        """Exact cosine ranking like V1, restricted to `include` (None = all) minus `exclude`; top-k 5."""
+                      exclude: list[str] = (), limit: int = 5) -> list[dict]:
+        """Exact cosine ranking like V1, restricted to `include` (None = all) minus `exclude`."""
         self._verify_ready(manifest)
         validate_vector(vector, manifest["dimension"])
         vec = json.dumps(vector, allow_nan=False)
@@ -451,8 +451,18 @@ class Store:
                        1 - (embedding <=> %s::vector) AS cosine_similarity
                 FROM chunks
                 WHERE (%s::text[] IS NULL OR doc_id = ANY(%s::text[])) AND NOT (doc_id = ANY(%s::text[]))
-                ORDER BY embedding <=> %s::vector, chunk_id LIMIT 5
-            """, (vec, include, include, list(exclude), vec)).fetchall()
+                ORDER BY embedding <=> %s::vector, chunk_id LIMIT %s
+            """, (vec, include, include, list(exclude), vec, limit)).fetchall()
+
+    def v3_confirmed_starts(self, doc_ids: list[str]) -> dict[str, str]:
+        """Confirmed valid_from of the given documents (ISO date), for undated version edges."""
+        if not doc_ids:
+            return {}
+        rows = self.conn.execute("""
+            SELECT doc_id, valid_from FROM documents
+            WHERE doc_id = ANY(%s) AND validity_status = 'confirmed' AND valid_from IS NOT NULL
+        """, (list(doc_ids),)).fetchall()
+        return {row['doc_id']: row['valid_from'].isoformat() for row in rows}
 
     def v3_catalog_rows(self) -> dict:
         """Names the question may refer to: document identities and confirmed customers."""
@@ -467,22 +477,41 @@ class Store:
         return {'documents': documents, 'customers': [row['name'] for row in customers]}
 
     def v3_exclusions(self, *, validity: tuple | None, customers: list[str] | None,
-                      document_type: str | None) -> dict[str, list[str]]:
+                      document_type: str | None, period: tuple | None = None,
+                      keep_future: bool = False, drafts: bool = False) -> dict[str, list[str]]:
         """Hard exclusions from confirmed values only (E16): doc_id -> reasons.
 
         validity: half-open [start, end) the value must hold in; a confirmed document is excluded
         when its [valid_from, valid_to) does not overlap. Unknown or conflicting validity never
-        excludes. customers: confirmed customer names asked for; documents whose confirmed
-        customer differs are excluded. document_type: confirmed type asked for.
+        excludes. keep_future: documents that only become valid after the period stay (a term
+        extension agreed before the date, E46 finding "Laufzeitende"). customers: confirmed
+        customer names asked for; documents whose confirmed customer differs are excluded.
+        document_type: confirmed type asked for. period: half-open [start, end); an invoice whose
+        confirmed service period (E46) does not overlap is excluded (`other_period`). drafts:
+        exclude documents of confirmed type `draft_amendment` (`draft`, no binding content).
         """
         reasons: dict[str, list[str]] = {}
         if validity is not None:
             start, end = validity
             for row in self.conn.execute("""
                 SELECT doc_id FROM documents WHERE validity_status = 'confirmed'
-                  AND ((valid_from IS NOT NULL AND valid_from >= %s) OR (valid_to IS NOT NULL AND valid_to <= %s))
-            """, (end, start)):
+                  AND ((NOT %s AND valid_from IS NOT NULL AND valid_from >= %s)
+                       OR (valid_to IS NOT NULL AND valid_to <= %s))
+            """, (keep_future, end, start)):
                 reasons.setdefault(row['doc_id'], []).append('interval')
+        if period is not None:
+            start, end = period
+            for row in self.conn.execute("""
+                SELECT d.doc_id FROM documents d, jsonb_array_elements(d.extraction_candidates) c
+                WHERE d.document_type = 'invoice' AND c->>'field' = 'service_period'
+                  AND c->>'status' = 'confirmed'
+                  AND (split_part(c->>'normalized_value', '/', 2)::date <= %s
+                       OR split_part(c->>'normalized_value', '/', 1)::date >= %s)
+            """, (start, end)):
+                reasons.setdefault(row['doc_id'], []).append('other_period')
+        if drafts:
+            for row in self.conn.execute("SELECT doc_id FROM documents WHERE document_type = 'draft_amendment'"):
+                reasons.setdefault(row['doc_id'], []).append('draft')
         if customers:
             for row in self.conn.execute("""
                 SELECT doc_id FROM documents d

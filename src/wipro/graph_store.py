@@ -165,12 +165,12 @@ class GraphStore:
 class GraphReader:
     """Read-only AGE access for V3 (docs/v3-retrieval.md, Ansatz B). Takes no locks.
 
-    Every query is a parameterized Cypher template; ids are passed as an agtype list, never
-    concatenated. Large edge payloads stay in AGE; only the properties V3 checks are returned.
+    Every query is a parameterized Cypher template with a label from the allowlist and a property
+    map on the anchor node; AGE then uses the per-label GIN and start/end indexes (an unlabeled,
+    undirected pattern scans every label table: about 30 s instead of a few ms on wipro_v3).
     """
-    _EDGE = ('{type: label(r), edge_id: r.edge_id, outgoing: id(startNode(r)) = id(n), '
-             'node: n.entity_id, other: m.entity_id, other_kind: label(m), other_doc_id: m.doc_id, '
-             'scope: r.scope, role: r.role, conditions: r.conditions, '
+    _EDGE = ('{type: label(r), edge_id: r.edge_id, other: m.entity_id, other_kind: label(m), '
+             'other_doc_id: m.doc_id, scope: r.scope, role: r.role, conditions: r.conditions, '
              'valid_from: r.valid_from, valid_to: r.valid_to}')
 
     def __init__(self, conn, graph=DEFAULT_GRAPH):
@@ -178,7 +178,8 @@ class GraphReader:
         self.conn = conn
         self.graph = graph
 
-    def _read(self, query, parameters):
+    def _read(self, queries):
+        """Run [(query, parameters)] in one read transaction; returns one result list per query."""
         with self.conn.transaction():
             if not self.conn.execute("SELECT 1 FROM pg_extension WHERE extname='age'").fetchone():
                 raise ValueError('AGE is not installed; run wipro init-graph first.')
@@ -187,31 +188,63 @@ class GraphReader:
             if not self.store._exists():
                 raise ValueError(f'Graph {self.store.graph} does not exist; run wipro init-graph first.')
             try:
-                return self.store._cypher(query, parameters)
+                return [self.store._cypher(query, parameters) for query, parameters in queries]
             finally:
                 self.store._cleanup()
 
     def nodes(self) -> list[dict]:
         """All non-document entity nodes with name and label (for entity resolution)."""
-        return self._read('MATCH (n) WHERE label(n) <> $document AND n.name IS NOT NULL '
-                          'RETURN {entity_id: n.entity_id, name: n.name, kind: label(n)}', {'document': 'Document'})
+        return self._read([('MATCH (n) WHERE label(n) <> $document AND n.name IS NOT NULL '
+                            'RETURN {entity_id: n.entity_id, name: n.name, kind: label(n)}',
+                            {'document': 'Document'})])[0]
 
-    def neighbors(self, entity_ids: list[str]) -> list[dict]:
-        """Edges in both directions around the given nodes, with the direction kept."""
-        if not entity_ids:
+    def neighbors(self, nodes: list[tuple[str, str]]) -> list[dict]:
+        """Edges in both directions around (entity_id, kind) nodes, with the stored direction kept."""
+        queries, keys = [], []
+        for entity_id, kind in sorted(set(nodes)):
+            if kind not in ENTITY_KINDS:
+                raise ValueError(f'Unsupported node kind {kind!r}')
+            for outgoing, pattern in ((True, '-[r]->'), (False, '<-[r]-')):
+                queries.append((f'MATCH (n:{kind} {{entity_id: $id}}){pattern}(m) RETURN ' + self._EDGE,
+                                {'id': entity_id}))
+                keys.append((entity_id, outgoing))
+        if not queries:
             return []
-        return self._read('MATCH (n) WHERE n.entity_id IN $ids MATCH (n)-[r]-(m) RETURN ' + self._EDGE,
-                          {'ids': sorted(set(entity_ids))})
+        return [{**edge, 'node': entity_id, 'outgoing': outgoing}
+                for (entity_id, outgoing), rows in zip(keys, self._read(queries)) for edge in rows]
+
+    def neighbors_named(self, names: list[tuple[str, str]]) -> list[dict]:
+        """Edges around every node of a kind with exactly this stored name (start points).
+
+        Organizations without legal form exist once per document (namespace), e.g. 2'190 nodes
+        named "Redwood"; one query per (kind, name) instead of two per node (0.6 s instead of 20 s).
+        """
+        queries, keys = [], []
+        for kind, name in sorted(set(names)):
+            if kind not in ENTITY_KINDS:
+                raise ValueError(f'Unsupported node kind {kind!r}')
+            for outgoing, pattern in ((True, '-[r]->'), (False, '<-[r]-')):
+                queries.append((f'MATCH (n:{kind} {{name: $name}}){pattern}(m) RETURN '
+                                + self._EDGE[:-1] + ', node: n.entity_id}', {'name': name}))
+                keys.append(outgoing)
+        if not queries:
+            return []
+        return [{**edge, 'outgoing': outgoing} for outgoing, rows in zip(keys, self._read(queries)) for edge in rows]
 
     def version_edges(self, doc_ids: list[str]) -> list[dict]:
         """AMENDS/SUPERSEDES edges that touch one of the documents (source or target)."""
-        if not doc_ids:
-            return []
-        rows = []
-        for relation in ('AMENDS', 'SUPERSEDES'):
-            rows += self._read(
-                f'MATCH (s:Document)-[r:{relation}]->(t:Document) WHERE s.doc_id IN $docs OR t.doc_id IN $docs '
-                'RETURN {type: label(r), edge_id: r.edge_id, source_doc_id: s.doc_id, target_doc_id: t.doc_id, '
-                'scope: r.scope, conditions: r.conditions, valid_from: r.valid_from, valid_to: r.valid_to}',
-                {'docs': sorted(set(doc_ids))})
-        return rows
+        queries = []
+        for doc_id in sorted(set(doc_ids)):
+            for relation in ('AMENDS', 'SUPERSEDES'):
+                for pattern in (f'(d:Document {{doc_id: $id}})-[r:{relation}]->(o:Document)',
+                                f'(d:Document {{doc_id: $id}})<-[r:{relation}]-(o:Document)'):
+                    queries.append((f'MATCH {pattern} RETURN {{type: label(r), edge_id: r.edge_id, '
+                                    'start: startNode(r).doc_id, end: endNode(r).doc_id, scope: r.scope, scope_kind: r.scope_kind, '
+                                    'conditions: r.conditions, valid_from: r.valid_from, valid_to: r.valid_to}',
+                                    {'id': doc_id}))
+        edges = {}
+        for rows in (self._read(queries) if queries else []):
+            for row in rows:
+                start, end = row.pop('start'), row.pop('end')
+                edges[row['edge_id']] = {**row, 'source_doc_id': start, 'target_doc_id': end}
+        return list(edges.values())

@@ -10,6 +10,12 @@ Entwicklungsmessung, **kein Ergebnis für den Bericht**: Nur Entwicklungsfragen,
 > und ist **nicht übernommen**. Befunde unten unter „Versuch Variante A“; der Code-Stand liegt als
 > [variante-a-verworfen.patch](../results/v3-dev-20261125/variante-a-verworfen.patch)
 > (`git apply`) bei den Ergebnissen.
+>
+> **Nachtrag (25.11.2026, abends):** Mit Bruno abgesprochen: Variante **A'** (Graph-Vorrang nur über
+> typisierte Kanten, nie über `MENTIONS`) auf Basis des Patches, mit `scope_kind` (E45) statt
+> Wortliste und den Familienkanten aus E47 in `wipro_v3`. Ergebnis unter „Variante A'“: V3 erreicht
+> V1 bei der Quellenwahl (Recall@5 0.648 statt 0.619) und senkt den Anteil Fragen mit ungültigem
+> Dokument leicht (80 % statt 90 %).
 
 ## Aufbau
 
@@ -25,6 +31,7 @@ Entwicklungsmessung, **kein Ergebnis für den Bericht**: Nur Entwicklungsfragen,
 |---|---|---|
 | **Vorher** | `155f83f` (Schritt 2: Graph begrenzt die Kandidaten) | Projektserver, 8 CPU-Kerne, keine GPU, Ollama 0.40.13 |
 | **Versuch A** (verworfen) | `155f83f` plus Patch `variante-a-verworfen.patch` | Laptop M1 Max, 32 GB, Ollama 0.40.17; `wipro_v3` per `pg_dump` vom Server übernommen |
+| **Variante A'** | Patch plus A' (`v3-retrieval-v4`), Branch `feat/v3-typed-edges` | Projektserver wie „vorher“; Graph mit E44–E47: `MENTIONS` 150'173, `REFERENCES` 219, `HAS_PARTY` 72, `DESCRIBES` 46, `SUPERSEDES` 12 (2 `document`, 10 `part`), `APPLIES_TO` 1 |
 
 **Vergleichbarkeit:** Die Latenzen stammen aus verschiedenen Umgebungen und sind nicht direkt
 vergleichbar. V1 liefert in beiden Umgebungen identische Treffer. Die SLM-Interpretation kann
@@ -38,6 +45,7 @@ dasselbe Muster wie auf dem Server.
 | V1 (beide Umgebungen) | 0.619 | 0.716 | 0.863 | 90 % | 0.7 s / 0.4 s |
 | V3 vorher (Server) | 0.445 | 0.490 | 0.529 | 75 % | 42.6 s |
 | V3 Versuch A (lokal, verworfen) | 0.024 | 0.059 | 0.059 | 14 % | 27.0 s |
+| **V3 Variante A' (Server)** | **0.648** | **0.787** | 0.843 | 80 % | 31.8 s |
 
 Median der V3-Zeitanteile:
 
@@ -111,8 +119,125 @@ Geändert gegenüber `155f83f` (nicht übernommen):
   dass kaum noch Redwood-Vertragsdokumente im Kontext stehen.
 - Filter langsamer (4.3 s): Die Zahl der Ausschlüsse ist unverändert; vermutlich Umgebung. Offen.
 
+## Variante A' (typisierte Kanten)
+
+Geändert gegenüber Versuch A ([typisiert-server](../results/v3-dev-20261125/typisiert-server/)):
+
+1. **Nur typisierte Kanten machen ein Dokument zum Kandidaten.** `MENTIONS` wird in der Graphsuche
+   übersprungen (weder Kandidat noch erweitert). Von einer Organisation führt der Weg über
+   `HAS_PARTY` zum Vertrag, über `DESCRIBES` zu dessen Dokumenten und über `REFERENCES` zu
+   Rechnungen und Änderungen (höchstens drei Kanten).
+2. **Nennungen ohne typisierten Weg** (z. B. „Helsinki“, „H100 SXM“, die per-Dokument-Knoten
+   „Redwood“) starten und schneiden nichts; protokolliert als `no_typed_path`.
+3. **Ganzes Dokument nur über `scope_kind = document`** (E45). Die Wortliste auf dem Freitext
+   `scope` entfällt; Kanten ohne `scope_kind` gelten als Teiländerung und schliessen nichts aus.
+4. Übernommen aus dem Patch: Interpretationsprompt `v3-interpretation-v2`, `kind_fallback`,
+   Graphabfragen mit Label und Richtung, kompaktes Protokoll, Rangfolge „Graph zuerst“.
+
+| Klasse | n | Muss-Recall V1 → A' | Fragen mit ungültigem Dokument V1 → A' |
+|---|---:|---|---|
+| F | 4 | 0.75 → 0.75 | 100 % → 100 % |
+| K | 3 | 1.00 → 1.00 | 0 % → 0 % |
+| W | 2 | 0.50 → 0.00 | 0 % → 0 % |
+| Z1 | 6 | 0.83 → 0.83 | 100 % → 100 % |
+| Z2 | 26 | 0.88 → 0.88 | 100 % → 81 % |
+| Z3 | 10 | 0.90 → 0.90 | 100 % → 100 % |
+
+Befunde:
+
+- **Der Graph trägt jetzt:** In allen 51 Fragen erreicht die genannte Familie (Nimbusforge 36,
+  Kaldera 15) Kandidaten über typisierte Kanten; kein Rückfall. Alle 255 Treffer stammen aus den
+  Graph-Kandidaten (13–21 Dokumente pro Frage). Recall@5 ist in 7 Fragen besser, in 3 schlechter
+  als V1 (beide W-Fragen und `Z3-GPU-NFC-02`).
+- **Der Zeitfilter wirkt kaum:** Ausschlüsse über den Kunden (51 Fragen), das Intervall (35) und den
+  Fachtyp (2). Alle 61 geprüften Versionskanten haben **kein Datum** (`date_unconfirmed`), schliessen
+  also nichts aus; dazu kommen nur 37 Dokumente mit bestätigter Gültigkeit. Deshalb bleiben in 80 %
+  der Fragen ungültige Dokumente im Kontext. Hebel: Datum an den Versionskanten und mehr bestätigte
+  Gültigkeit, nicht die Graphsuche.
+- **W-Fragen (Widerspruch):** Muss-Recall 0 statt 0.5; der fehlerhafte Beleg liegt offenbar
+  ausserhalb der Familie oder hinter den fünf Familien-Treffern. Nur 2 Fragen; ansehen.
+- **Latenz:** Graphsuche 0.5 s statt 10.3 s (Median). Die Interpretation bleibt mit 30 s auf der
+  CPU der grösste Anteil.
+
+## Zeitregeln, Fachtyp und Antworten (26.11.2026)
+
+Code `v3-retrieval-v5`, Antwort `answer-v1`, Branch `feat/v3-typed-edges`, Projektserver
+(8 CPU-Kerne, keine GPU), gleicher Graph wie A'. Laufordner:
+[zeitregeln-antwort](../results/v3-dev-20261125/zeitregeln-antwort/). Neu gegenüber A'
+(Details in [v3-retrieval.md](v3-retrieval.md), Schritte 4 und 6):
+
+1. **Leistungszeitraum (E46):** Rechnungen eines anderen Monats werden ausgeschlossen
+   (`other_period`); ein in der Frage genannter Abrechnungsmonat geht vor.
+2. **Laufzeitende:** Bei Fragen nach dem Ende einer Laufzeit bleiben später gültige Dokumente.
+3. **Entwürfe** (`draft_amendment`) werden ausser bei Widerspruchsfragen ausgeschlossen.
+4. **Versionskanten ohne Datum** übernehmen das bestätigte `valid_from` des ändernden Dokuments.
+5. **Fachtyp:** Nennt die Frage mehrere Dokumentarten („invoiced … match the contract“), filtert V3
+   nicht nach Fachtyp. Das war die Ursache der beiden W-Fehler in A'.
+6. **Gemeinsame Antwortgenerierung** für alle Varianten (`--answer`).
+
+| Lauf | Recall@5 | MRR@5 | Muss-Recall | Fragen mit ungültigem Dokument | zeitlich ungültige Dok. pro Frage | Anteil veraltet | Retrieval Median |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| V1 | 0.619 | 0.716 | 0.863 | 90 % | 2.08 | 0.42 | 1.1 s |
+| V2 | 0.612 | 0.551 | 0.843 | 90 % | 2.25 | 0.45 | 0.8 s |
+| **V3** | **0.665** | **0.779** | **0.902** | 80 % | **1.20** | **0.24** | 46.6 s |
+| V3-A1 (ohne Zeitfilter) | 0.658 | 0.739 | 0.863 | 88 % | 1.69 | 0.34 | 32.6 s |
+| V3-A2 (ohne Graph) | 0.615 | 0.725 | 0.863 | 82 % | 1.39 | 0.28 | 32.5 s |
+
+V3 pro Klasse (n · Muss-Recall · Fragen mit ungültigem Dokument · zeitlich ungültige pro Frage),
+in Klammern V1:
+
+| Klasse | V3 | V1 |
+|---|---|---|
+| F | 4 · 0.75 · 100 % · 1.25 | (0.75 · 100 % · 2.25) |
+| K | 3 · 1.00 · 0 % · 0 | (1.00 · 0 % · 0) |
+| W | 2 · 0.50 · 0 % · 0 | (0.50 · 0 % · 0) |
+| Z1 | 6 · 1.00 · 100 % · 1.83 | (0.83 · 100 % · 2.50) |
+| Z2 | 26 · 0.92 · 81 % · 1.12 | (0.88 · 100 % · 2.35) |
+| Z3 | 10 · 0.90 · 100 % · 1.60 | (0.90 · 100 % · 2.10) |
+
+**Antworten** (gleiches Modell `gemma4:e4b`, gleicher Prompt, je 51 Fragen):
+
+| | V1 | V3 |
+|---|---:|---:|
+| erwartete Werte (`answer_literals`) in der Antwort | 47 / 53 | 47 / 53 |
+| ausgeschlossene, ungültige Werte (`excluded_literals`) in der Antwort | 23 / 95 | **14 / 95** |
+| Antworten ohne oder mit erfundener Quellenangabe | 0 | 0 |
+| Kontext (Median, Tokens gezählt / vom Modell gemeldet) | 1'794 / 2'016 | 1'510 / 1'742 |
+| Antwortzeit Median | 45 s | 57 s |
+
+Die Wortprüfung ist nur eine grobe Vorabschätzung, keine Bewertung nach E27 (0–2-Skala).
+
+Befunde:
+
+- **V3 ist auf der Entwicklung in allen Retrieval-Massen vor V1:** mehr Muss-Dokumente (0.90 statt
+  0.86) und knapp halb so viele zeitlich ungültige Dokumente im Kontext (1.2 statt 2.1 pro Frage).
+  In den Antworten nennt V3 deutlich seltener einen ungültigen Wert (14 statt 23 Nennungen).
+- **Ausschlussgründe:** Kunde (alle Fragen), Entwurf (alle), Leistungszeitraum (35 Fragen),
+  Gültigkeit (34). Die Versionskanten schliessen auf der Entwicklung nichts aus: 47 sind
+  Teiländerungen, 14 werden erst später wirksam. Kein Rückfall, kein Muss-Dokument verloren.
+- **Warum noch 80 % der Fragen ein ungültiges Dokument enthalten** (61 Fälle):
+  - 27 Wiki-, Chat- und Planungsseiten ohne bestätigten Fachtyp oder Gültigkeit („GPU Capacity –
+    Suppliers & Contracts“, „capacity-planning“). Sie geben alte Werte wieder; nach E16 schliesst
+    eine unbekannte Gültigkeit nicht aus.
+  - 30 Grundverträge, Nachträge und Renewal Orders, die als Dokument gültig sind, deren
+    *einzelner* Wert aber später geändert wurde (Teiländerung, E22). Sie bleiben bewusst im
+    Kontext, weil die übrigen Bedingungen weiter gelten; die Antwort muss den geänderten Wert
+    erkennen.
+  - 4 Rechnungen ohne bestätigten Leistungszeitraum.
+  Die ersten beiden Gruppen sind Grenzen des Ansatzes (E16, E22) und kein Fehler der Umsetzung;
+  im Bericht so ausweisen.
+- **A1** bestätigt den Beitrag des Zeitfilters: ohne ihn fallen Muss-Recall (0.86) und Anteil
+  veraltet (0.34) auf das Niveau von V1 bzw. dazwischen.
+- **A2** zeigt den Beitrag des Graphen: ohne ihn bleiben die Ausschlüsse, aber Recall@5 (0.615)
+  und Muss-Recall (0.86) fallen auf V1-Niveau; die Graph-Kandidaten bringen die Familiendokumente
+  nach vorne. Das Protokoll meldet in A2 `no_entity_resolved`, weil ohne Graph nur Dokumente und
+  Kunden im Katalog stehen; das ist erwartet und kein Rückfall.
+- **Latenz:** Die Interpretation (Median 44 s auf CPU, Modell und Antwort teilen sich den Server)
+  dominiert. Graph, Filter und Vektorsuche zusammen unter 2.5 s.
+
 ## Folgerungen
 
+- Überholt durch Variante A' (oben), soweit es die Kandidatenauswahl betrifft.
 - Mit einem Graphen aus fast nur `MENTIONS` liefern Graph-Kandidaten keine verlässliche Auswahl.
   Weder „nur Graph“ (vorher) noch „Graph zuerst“ (Versuch A) erreicht V1.
 - Belastbar sind die Ausschlüsse über bestätigte Attribute (und künftig Versionskanten).
@@ -148,4 +273,12 @@ export DATABASE_URL=postgresql://wipro:<passwort>@127.0.0.1:55432/wipro_v3
 export PGOPTIONS="-c default_transaction_read_only=on"
 uv run wipro evaluate --variant v1 results/v3-dev-20261125/fragen-entwicklung.jsonl > v1.jsonl
 uv run wipro evaluate --variant v3 results/v3-dev-20261125/fragen-entwicklung.jsonl > v3.jsonl
+```
+
+Stand 26.11.2026 (alle Varianten, mit Antworten, Testkatalog):
+
+```sh
+uv run python scripts/run_evaluation.py results/v3-dev-20261125/fragen-entwicklung.jsonl --db wipro_v3 \
+  --variants v1 v2 v3 v3-a1 v3-a2 --answer \
+  --testkatalog annotations/testkatalog ../wipro-rag-datasets/datasets/redwood-contracts-ext/build/testkatalog
 ```
