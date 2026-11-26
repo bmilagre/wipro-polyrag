@@ -1,20 +1,43 @@
 """V3 retrieval (docs/v3-retrieval.md).
 
 Question -> SLM interpretation with rule checks (E17) -> entity resolution -> graph search in AGE
-(Ansatz B, E21) -> exclusions from confirmed attributes, validity and version edges (E16, E19,
-E22) -> exact cosine search like V1 on the admissible candidates (top-k 5). Without a graph
-reader (ablation A2) AGE is not used at all. Every decision is recorded per question.
+over the contract family (Ansatz B, E21, E47) -> exclusions from confirmed attributes, validity,
+service period, parties and version edges (E16, E19, E22, E45, E46) -> exact cosine search like
+V1: admissible graph candidates first, the remaining places from all admissible documents (A').
+Without a graph reader (ablation A2) AGE is not used at all. Every decision is recorded per
+question.
 """
 from __future__ import annotations
 
+import re
 import time
 
 from .config import digest
-from .entity_resolution import Catalog, Entry, resolve_mentions
-from .graph_search import document_node, edge_exclusions, search as graph_search
+from .entity_resolution import Catalog, Entry, resolve_mentions, without_legal_form
+from .graph_search import FOLLOWED, document_node, edge_exclusions, search as graph_search
 from .query_interpretation import SlmInterpreter
 
-V3_VERSION = 'v3-retrieval-v2'
+V3_VERSION = 'v3-retrieval-v4'
+TOP_K = 5
+# The organization whose knowledge base the corpus is (as customer_confirmation, E43). It is a
+# party of every contract, so it neither starts a graph search nor tells documents apart.
+OWN_ORGANISATION = 'redwood inference'
+# Questions about the end or renewal of a term: a later change is already agreed (E46 finding).
+_TERM_END = re.compile(r'\b(?:end\w*|expir\w*|terminat\w*|renew\w*|term|laufzeit\w*|ablauf\w*|kündig\w*)\b', re.I)
+
+
+def _same_organization(a: str, b: str) -> bool:
+    """Equal without legal form, or one name is the word-exact beginning of the other."""
+    a, b = without_legal_form(a), without_legal_form(b)
+    return bool(a) and bool(b) and ((a + ' ').startswith(b + ' ') or (b + ' ').startswith(a + ' '))
+
+
+def is_own(name: str) -> bool:
+    return _same_organization(name, OWN_ORGANISATION)
+
+
+def asks_term_end(sought_fact: str | None, question: str) -> bool:
+    return bool(_TERM_END.search(sought_fact or question))
 
 
 def build_catalog(rows: dict, nodes: list[dict] = ()) -> Catalog:
@@ -33,12 +56,15 @@ class V3Retriever:
         self.store, self.interpreter, self.interval_filter = store, interpreter, interval_filter
         self.graph = graph          # GraphReader; None = ablation A2
         self._catalog = None
+        self._parties = None
 
     def config(self) -> dict:
         from .graph_search import MAX_HOPS
-        return {'version': V3_VERSION, 'interpretation': self.interpreter.config(), 'top_k': 5,
+        return {'version': V3_VERSION, 'interpretation': self.interpreter.config(), 'top_k': TOP_K,
+                'ranking': 'graph_first_then_all_admissible', 'own_organisation': OWN_ORGANISATION,
                 'interval_filter': self.interval_filter,
-                'graph': {'max_hops': MAX_HOPS, 'graph': self.graph.graph} if self.graph else False}
+                'graph': {'max_hops': MAX_HOPS, 'followed': list(FOLLOWED), 'graph': self.graph.graph}
+                if self.graph else False}
 
     def config_id(self) -> str:
         return digest(self.config())
@@ -48,6 +74,15 @@ class V3Retriever:
             nodes = self.graph.nodes() if self.graph else []
             self._catalog = build_catalog(self.store.v3_catalog_rows(), nodes)
         return self._catalog
+
+    def parties(self) -> dict[str, set[str]]:
+        """Confirmed parties per document (JSONB) plus contract parties from the graph (HAS_PARTY)."""
+        if self._parties is None:
+            parties = {doc: set(names) for doc, names in self.store.v3_parties().items()}
+            for row in (self.graph.parties() if self.graph else []):
+                parties.setdefault(row['doc_id'], set()).add(row['party'])
+            self._parties = parties
+        return self._parties
 
     def retrieve(self, query: str, as_of: str | None, embedder, manifest: dict) -> tuple[list[dict], dict]:
         timings, log = {}, {'switches': {'interval_filter': self.interval_filter, 'graph': bool(self.graph)},
@@ -70,7 +105,7 @@ class V3Retriever:
                 customer = {'text': interpretation.customer, **catalog.resolve(interpretation.customer, ('customer',))}
                 customer['matches'] = [e.name for e in customer['matches']]
             timings['resolution_seconds'] = time.perf_counter() - started
-            log['entities'], log['customer'] = entities, customer
+            log['entities'], log['customer'] = [_compact(e) for e in entities], customer
             if not any(e['matches'] for e in entities):
                 log['fallback'].append('no_entity_resolved')
             elif self.graph:
@@ -81,13 +116,25 @@ class V3Retriever:
             started = time.perf_counter()
             period = interpretation.validity
             interval = period if self.interval_filter else None
+            later = asks_term_end(interpretation.sought_fact, query)
+            log['term_end'] = later
             exclusions = self.store.v3_exclusions(
                 validity=(interval.start, interval.end) if interval else None,
                 customers=customer['matches'] if customer and customer['matches'] else None,
-                document_type=interpretation.document_type)
+                document_type=interpretation.document_type, later_changes=later,
+                drafts=interpretation.intent != 'contradiction')
+            organizations = self._question_organizations(entities, customer)
+            log['organizations'] = sorted(organizations)
+            if organizations:
+                for doc_id, names in self.parties().items():
+                    others = {n for n in names if not is_own(n)}
+                    if others and not any(_same_organization(n, o) for n in others for o in organizations):
+                        exclusions.setdefault(doc_id, []).append('party')
             if candidates and period and interpretation.intent != 'contradiction':
                 edges = self.graph.version_edges(sorted(candidates))
-                edge_reasons, log['version_edges'] = edge_exclusions(edges, period, interpretation.sought_fact)
+                dates = self.store.v3_valid_from([e['source_doc_id'] for e in edges])
+                edge_reasons, log['version_edges'] = edge_exclusions(
+                    edges, period, interpretation.sought_fact, source_valid_from=dates, later_changes=later)
                 for doc_id, reasons in edge_reasons.items():
                     exclusions.setdefault(doc_id, []).extend(reasons)
             timings['filter_seconds'] = time.perf_counter() - started
@@ -99,13 +146,26 @@ class V3Retriever:
         vector = embedder.embed(query, query=True).vector
         timings['embedding_seconds'] = time.perf_counter() - started
         started = time.perf_counter()
-        admissible = sorted(set(candidates) - set(exclusions)) if candidates else None
+        # Graph candidates take precedence; the remaining places come from every admissible document.
+        # Documents the graph did not reach are not invalid (E21); proven exclusions always apply (E16).
+        admissible = sorted(set(candidates) - set(exclusions)) if candidates else []
         if candidates is not None and not admissible:
-            # Graph gave no admissible candidate: vector search on everything minus proven exclusions.
             log['fallback'].append('no_admissible_graph_candidates' if candidates else 'graph_found_no_documents')
-            admissible = None
-        log['candidates'] = len(admissible) if admissible is not None else 'all'
-        hits = self.store.search_scoped(vector, manifest, include=admissible, exclude=sorted(exclusions))
+        log['candidates'] = len(admissible)
+        hits = []
+        if admissible:
+            hits = [{**hit, 'source': 'graph'} for hit in
+                    self.store.search_scoped(vector, manifest, include=admissible, exclude=sorted(exclusions))]
+        if len(hits) < TOP_K:
+            seen = {hit['chunk_id'] for hit in hits}
+            fill = self.store.search_scoped(vector, manifest, exclude=sorted(exclusions), limit=2 * TOP_K)
+            hits += [{**hit, 'source': 'all_admissible'} for hit in fill if hit['chunk_id'] not in seen][:TOP_K - len(hits)]
+        log['hits_by_source'] = _count([hit['source'] for hit in hits])
+        # Paths are logged for the documents that reached the context only (a name like "Redwood"
+        # reaches thousands of documents).
+        hit_docs = {hit['doc_id'] for hit in hits}
+        for group in log.get('graph', []):
+            group['paths'] = {d: p for d, p in group['paths'].items() if d in hit_docs}
         timings['vector_seconds'] = time.perf_counter() - started
         if not hits:
             # Proven exclusions stay in force even if nothing is left (E16).
@@ -113,20 +173,36 @@ class V3Retriever:
         return hits, {'retrieval_config_id': self.config_id(), 'v3': log, 'timings': timings}
 
 
+    @staticmethod
+    def _question_organizations(entities: list[dict], customer: dict | None) -> set[str]:
+        """Names of the organizations the question names, without the own organization."""
+        names = {m['name'] for e in entities for m in e['matches'] if m['kind'] == 'Organization'}
+        names |= set(customer['matches']) if customer and customer['matches'] else set()
+        return {n for n in names if not is_own(n)}
+
     def _graph_candidates(self, entities: list[dict], log: dict) -> set[str]:
-        """Documents of the most specific resolved mention, narrowed by every further mention."""
+        """Documents of the most specific mention that reaches documents, narrowed by every further
+        mention that reaches documents. The own organization starts no search."""
         groups = []
         for entity in entities:
             if not entity['matches']:
                 continue
+            if entity['kind'] == 'Organization' and all(is_own(m['name']) for m in entity['matches']):
+                groups.append({'text': entity['text'], 'kind': entity['kind'], 'skipped': 'own_organisation',
+                               'documents': {}})
+                continue
             docs = [m['key'] for m in entity['matches'] if m['kind'] == 'Document']
-            nodes = [m['key'] for m in entity['matches'] if m['kind'] != 'Document']
-            result = graph_search(self.graph, nodes + [document_node(d) for d in docs], docs)
+            # Graph nodes are reached by their stored name: all matches share it (exact rule) or
+            # there is exactly one name (legal_form, name_prefix).
+            named = sorted({(m['kind'], m['name']) for m in entity['matches']
+                            if m['kind'] not in ('Document', 'customer')})
+            result = graph_search(self.graph, [(document_node(d), 'Document') for d in docs], docs, named)
             groups.append({'text': entity['text'], 'kind': entity['kind'], 'rounds': result['rounds'],
                            'limit_reached': result['limit_reached'], 'nodes_visited': result['nodes_visited'],
                            'documents': result['documents']})
-        candidates = set(groups[0]['documents']) if groups else set()
-        for group in groups[1:]:
+        reaching = [g for g in groups if g['documents']]
+        candidates = set(reaching[0]['documents']) if reaching else set()
+        for group in reaching[1:]:
             narrowed = candidates & set(group['documents'])
             if narrowed:
                 candidates = narrowed
@@ -138,6 +214,24 @@ class V3Retriever:
                          'paths': {d: p for d, p in sorted(g['documents'].items()) if d in candidates}}
                         for g in groups]
         return candidates
+
+
+MAX_LOGGED_MATCHES = 10
+
+
+def _compact(entity: dict) -> dict:
+    """Log the match count and distinct names; a name like "Redwood" can match 2'000+ nodes."""
+    matches = entity['matches']
+    return {**entity, 'match_count': len(matches),
+            'match_names': sorted({m['name'] for m in matches})[:MAX_LOGGED_MATCHES],
+            'matches': matches[:MAX_LOGGED_MATCHES]}
+
+
+def _count(values: list[str]) -> dict[str, int]:
+    counts: dict[str, int] = {}
+    for value in values:
+        counts[value] = counts.get(value, 0) + 1
+    return dict(sorted(counts.items()))
 
 
 def _count_reasons(exclusions: dict[str, list[str]]) -> dict[str, int]:

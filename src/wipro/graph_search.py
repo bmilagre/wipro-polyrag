@@ -1,9 +1,11 @@
-"""V3 graph search (Ansatz B, E21) and edge-based exclusions (E16, E22).
+"""V3 graph search (Ansatz B, E21, A') and edge-based exclusions (E16, E22, E45).
 
-Up to three rounds; each round asks AGE for the edges around the current frontier, and Python
-decides which nodes continue. Documents reached via MENTIONS are candidates but are not expanded
-(a mention asserts no role or validity). Organizations and persons are start points only: a shared
-organization never pulls in further contracts. Paths are recorded per candidate document.
+Up to three rounds; each round asks AGE for the typed edges around the current frontier, and
+Python decides which nodes continue. Only edges that state a role in a contract family are
+followed (FOLLOWED: HAS_PARTY, DESCRIBES, REFERENCES from E47, AMENDS/SUPERSEDES from E44);
+MENTIONS asserts no role or validity and is not read at all. Organizations and persons are start
+points only: a shared organization (e.g. the own company as party) never pulls in further
+contracts. Paths are recorded per candidate document.
 """
 from __future__ import annotations
 
@@ -15,9 +17,11 @@ from .relation_resolution import canonical
 
 MAX_HOPS = 3
 MAX_PATHS_PER_DOCUMENT = 3
+FOLLOWED = ('AMENDS', 'DESCRIBES', 'HAS_PARTY', 'REFERENCES', 'SUPERSEDES')
 NOT_EXPANDED_KINDS = frozenset({'Organization', 'Person'})
-# Same words with which relation_schema.check_relation accepts a complete replacement.
-_WHOLE = re.compile(r'\b(?:entire|whole|full|vollständig|gesamt\w*)\b', re.I)
+# Fallback for edges without `scope_kind` (synchronized before E45): same words with which
+# relation_schema.check_relation accepts a complete replacement.
+_WHOLE = re.compile(r'\b(?:entire|entirety|whole|full|vollständig|gesamt\w*)\b', re.I)
 
 
 def document_node(doc_id: str) -> str:
@@ -25,17 +29,25 @@ def document_node(doc_id: str) -> str:
     return 'doc_' + digest(doc_id)
 
 
-def search(reader, start_ids: list[str], start_docs: list[str] = ()) -> dict:
-    """Breadth-first expansion from the start nodes; returns documents with paths and limits."""
+def search(reader, start: list[tuple[str, str]], start_docs: list[str] = (),
+           named: list[tuple[str, str]] = ()) -> dict:
+    """Breadth-first expansion over FOLLOWED edges from (entity_id, kind) start nodes and from every
+    node with a given (kind, name); returns documents with paths and limits."""
     documents: dict[str, list[list[dict]]] = {doc_id: [[]] for doc_id in start_docs}
-    paths: dict[str, list[dict]] = {node: [] for node in start_ids}
-    visited = set(start_ids)
-    frontier = sorted(set(start_ids))
+    paths: dict[str, list[dict]] = {node: [] for node, _ in start}
+    visited = {node for node, _ in start}
+    frontier = sorted(set(start))
     rounds, limit_reached = 0, False
-    while frontier and rounds < MAX_HOPS:
+    while (frontier or (named and rounds == 0)) and rounds < MAX_HOPS:
         rounds += 1
         following = []
-        for edge in reader.neighbors(frontier):
+        edges = reader.neighbors(frontier, FOLLOWED) if frontier else []
+        if rounds == 1 and named:
+            edges += reader.neighbors_named(list(named), FOLLOWED)
+        for edge in edges:
+            if rounds == 1 and edge['node'] not in paths:
+                paths[edge['node']] = []
+                visited.add(edge['node'])
             step = {'type': edge['type'], 'edge_id': edge['edge_id'],
                     'direction': 'out' if edge['outgoing'] else 'in', 'to': edge['other_kind']}
             path = paths.get(edge['node'], []) + [step]
@@ -44,12 +56,11 @@ def search(reader, start_ids: list[str], start_docs: list[str] = ()) -> dict:
                 if len(found) < MAX_PATHS_PER_DOCUMENT:
                     found.append(path)
             other = edge['other']
-            if (other in visited or edge['type'] == 'MENTIONS'
-                    or edge['other_kind'] in NOT_EXPANDED_KINDS):
+            if other in visited or edge['other_kind'] in NOT_EXPANDED_KINDS:
                 continue
             visited.add(other)
             paths[other] = path
-            following.append(other)
+            following.append((other, edge['other_kind']))
         frontier = sorted(following)
     if frontier:
         limit_reached = True        # nodes left unexpanded at the hop limit
@@ -57,34 +68,47 @@ def search(reader, start_ids: list[str], start_docs: list[str] = ()) -> dict:
             'nodes_visited': len(visited)}
 
 
-def is_whole_document(scope: str | None) -> bool:
+def is_whole_document(edge: dict) -> bool:
+    """`scope_kind` from the relation check (E45); free-text scope only for older edges."""
+    if 'scope_kind' in edge and edge['scope_kind'] is not None:
+        return edge['scope_kind'] == 'document'
+    scope = edge.get('scope')
     return bool(scope) and bool(_WHOLE.search(scope))
 
 
 def _day(value) -> date | None:
+    if isinstance(value, date):
+        return value
     try:
         return date.fromisoformat(value) if isinstance(value, str) and value else None
     except ValueError:
         return None
 
 
-def edge_exclusions(edges: list[dict], validity, sought_fact: str | None) -> tuple[dict, list[dict]]:
+def edge_exclusions(edges: list[dict], validity, sought_fact: str | None, *,
+                    source_valid_from: dict | None = None, later_changes: bool = False) -> tuple[dict, list[dict]]:
     """Exclusions from confirmed version edges for the validity period [start, end).
 
-    Returns (doc_id -> reasons, edge roles for the record). Partial changes never exclude the
-    base document; an edge without date never confirms anything in time.
+    The date of an edge is its own `valid_from`, else the confirmed `valid_from` of the changing
+    (source) document. Returns (doc_id -> reasons, edge roles for the record). Partial changes
+    never exclude the base document; an edge without any date never confirms anything in time.
+    `later_changes` (questions about the end of a term): a change that takes effect later is
+    already agreed and is never excluded as not yet effective.
     """
     reasons: dict[str, list[str]] = {}
     roles = []
     fact = canonical(sought_fact) if sought_fact else None
+    source_valid_from = source_valid_from or {}
     for edge in sorted(edges, key=lambda e: e['edge_id']):
-        valid_from = _day(edge.get('valid_from'))
-        whole = is_whole_document(edge.get('scope'))
+        valid_from, date_source = _day(edge.get('valid_from')), 'edge'
+        if valid_from is None:
+            valid_from, date_source = _day(source_valid_from.get(edge['source_doc_id'])), 'source_document'
+        whole = is_whole_document(edge)
         role = 'not_applicable'
         if valid_from is None:
-            role = 'date_unconfirmed'
+            role, date_source = 'date_unconfirmed', None
         elif valid_from >= validity.end:
-            if fact and fact in canonical(edge.get('scope') or ''):
+            if fact and fact in canonical(edge.get('scope') or '') and not later_changes:
                 reasons.setdefault(edge['source_doc_id'], []).append('not_yet_effective')
                 role = 'not_yet_effective'
             else:
@@ -95,6 +119,6 @@ def edge_exclusions(edges: list[dict], validity, sought_fact: str | None) -> tup
         elif not whole:
             role = 'partial_change'
         roles.append({'edge_id': edge['edge_id'], 'type': edge['type'], 'source': edge['source_doc_id'],
-                      'target': edge['target_doc_id'], 'valid_from': edge.get('valid_from'),
-                      'whole_document': whole, 'role': role})
+                      'target': edge['target_doc_id'], 'valid_from': str(valid_from) if valid_from else None,
+                      'date_source': date_source, 'whole_document': whole, 'role': role})
     return reasons, roles

@@ -19,7 +19,7 @@ from .document_category import CATEGORIES, CATEGORY_TERMS
 from .relation_resolution import canonical
 from .relation_schema import ENTITY_KINDS
 
-INTERPRETATION_VERSION = 'v3-interpretation-v1'
+INTERPRETATION_VERSION = 'v3-interpretation-v2'
 INTENTS = ('fact', 'valid_value', 'contradiction', 'unclear')
 TIME_ROLES = ('validity', 'assessment', 'unclear')
 ENTITY_KIND_VALUES = tuple(kind for kind in ENTITY_KINDS if kind != 'Document')
@@ -27,6 +27,9 @@ ENTITY_KIND_VALUES = tuple(kind for kind in ENTITY_KINDS if kind != 'Document')
 SYSTEM_PROMPT = """You analyse a business question for a document search system. You do not answer it.
 Copy text spans exactly as they appear in the question; never invent, translate or normalize them.
 - entities: named organizations, contracts (identifiers), products, pools, locations, services, projects or persons.
+  Copy only the name itself, never a following common noun: in "Nimbusforge GPU reservation" the entity is "Nimbusforge".
+  A possessive company name ("Redwood's") is the organization "Redwood". Companies, providers, suppliers and customers
+  are Organization, never Person; use Person only for named individuals.
 - customer: the organization the question explicitly names as the customer, else "".
 - document_type: the business document type the question explicitly asks about, else "".
 - sought_fact: the fact asked for, in a few words copied from the question (e.g. "committed power").

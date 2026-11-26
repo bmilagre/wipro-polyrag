@@ -1,6 +1,6 @@
 # Design: V3-Retrieval (Kern)
 
-Stand: 25.11.2026 · Basis: `origin/main` @ `3b605bf` · Status: Entwurf zur Freigabe
+Stand: 25.11.2026 · Basis: `origin/main` @ `ced9043` (mit E43–E47) · Status: Entwurf zur Freigabe
 
 Entwicklungsdurchläufe und Messungen: [v3-entwicklung.md](v3-entwicklung.md).
 
@@ -8,8 +8,15 @@ Entwicklungsdurchläufe und Messungen: [v3-entwicklung.md](v3-entwicklung.md).
 > `wipro_v3`): V3 senkt den Anteil Fragen mit ungültigem Dokument im Kontext (75 % statt 90 % bei
 > V1), findet aber deutlich weniger Muss-Dokumente (Muss-Recall 0.53 statt 0.86). Ursache: Der
 > Graph besteht fast nur aus `MENTIONS`; die Graph-Kandidaten sind unvollständig. Ein Versuch mit
-> Rangfolge „Graph zuerst“ war schlechter und ist verworfen. Offener Entscheid: Graph nur für
-> Ausschlüsse über Versionskanten (B) oder Vorrang nur über typisierte Kanten (A').
+> Rangfolge „Graph zuerst“ war schlechter und ist verworfen.
+>
+> **Entscheid (25.11.2026, nach E45–E47):** Variante A'. Die Graphsuche folgt nur typisierten
+> Kanten der Vertragsfamilie (`HAS_PARTY`, `DESCRIBES`, `REFERENCES`, `AMENDS`, `SUPERSEDES`);
+> `MENTIONS` wird nicht gelesen. Zulässige Graph-Kandidaten stehen zuerst, die übrigen Plätze
+> füllen alle zulässigen Dokumente. Neu als Ausschluss: Leistungszeitraum (E46), andere
+> Vertragspartei, Entwurf; Versionskanten über `scope_kind` (E45) und das Datum des ändernden
+> Dokuments. Fragen zum Laufzeitende behalten später wirksame Nachträge. Messung:
+> [v3-entwicklung.md](v3-entwicklung.md).
 
 ## Zweck und Begründung
 
@@ -60,9 +67,15 @@ Der Graph in `wipro_v3` enthielt nach dem E24-Import fast nur `MENTIONS` (150'17
 Kanten), kein `AMENDS`/`SUPERSEDES`/`HAS_PARTY` (`docs/extraktion-zusammenfuehrung.md`). Mit
 E44 (`sync-graph --rule version-edges-v1`, [Versionskanten](extraktion-versionskanten.md))
 werden ausgeführte AMENDS/SUPERSEDES-Ziele aufgelöst; in `wipro_v3` simuliert 12 neue
-SUPERSEDES-Kanten (alle Redwood). V3 nutzt das unveränderte Kantenschema (`graph_store.py`:
-`role`, `scope`, `conditions`, `valid_from`, `valid_to`); die Kantenlogik ist zusätzlich mit
-Tests auf synthetischen Kanten und gegen AGE geprüft.
+SUPERSEDES-Kanten (alle Redwood). V3 nutzt das Kantenschema (`graph_store.py`: `role`, `scope`,
+`conditions`, `valid_from`, `valid_to`, seit E45 `scope_kind`); die Kantenlogik ist zusätzlich
+mit Tests auf synthetischen Kanten und gegen AGE geprüft.
+
+Mit E47 (`sync-graph --rule contract-family-v1`, [Rechnungen und
+Vertragsfamilien](extraktion-rechnungen-vertragsfamilien.md)) verbindet der Graph die
+Vertragsfamilien: 46 `DESCRIBES`, 72 `HAS_PARTY`, 219 `REFERENCES` in `wipro_v3`. E46 bestätigt
+Leistungszeitraum (`service_period`) und Aussteller (`supplier_name`) aller 189
+Redwood-Rechnungen (JSONB).
 
 ## Rahmenbedingungen
 
@@ -131,8 +144,8 @@ start
 if (Interpretation gültig?) then (ja)
   :2 Entitätsauflösung;
   if (Startknoten gefunden\nund Graph aktiv (nicht A2)?) then (ja)
-    :3 Graphsuche B\n(≤ 3 Runden in AGE);
-    :Kandidaten = erreichte Dokumente;
+    :3 Graphsuche B\n(≤ 3 Runden in AGE,\nnur Kanten der Vertragsfamilie);
+    :Graph-Kandidaten = erreichte Dokumente;
   else (nein)
     :Kandidaten = ganzer Bestand;
     note right: Grund no_entity_resolved\noder Ablation A2
@@ -142,8 +155,8 @@ else (nein)
   note right: Grund interpretation_invalid
 endif
 :4 Attribut- und Zeitfilter\n(nur bestätigte Angaben;\nA1: ohne Intervallfilter);
-if (Zulässige Kandidaten\nverlässlich?) then (ja)
-  :5 Vektorsuche auf\nzulässigen Dokumenten;
+if (Zulässige Graph-Kandidaten?) then (ja)
+  :5 Vektorsuche: zuerst zulässige\nGraph-Kandidaten, Rest aus allen\nzulässigen Dokumenten (A');
 else (nein)
   :Rückfall: Vektorsuche auf\nBestand minus belegte Ausschlüsse;
 endif
@@ -156,7 +169,7 @@ stop
 @enduml
 ```
 
-**Komponenten** (neu: `v3_retrieval`, Lesemethode in `GraphStore`, `search_in_docs` im Store,
+**Komponenten** (neu: `v3_retrieval`, `GraphReader`, `search_scoped` im Store,
 gemeinsame Antwortgenerierung):
 
 ```plantuml
@@ -193,8 +206,8 @@ package "wipro (Python)" {
   }
   [Antwortgenerierung\n(gemeinsam V1/V2/V3, neu)] as AG
   [OllamaEmbedder] as EMB
-  [Store\n+ search_in_docs (neu)] as ST
-  [GraphStore\n+ neighbors (neu)] as GST
+  [Store\n+ search_scoped, v3_exclusions (neu)] as ST
+  [GraphReader\n+ neighbors, parties (neu)] as GST
   [relation_resolution.canonical] as CAN
 }
 
@@ -266,7 +279,7 @@ group resolution_seconds
 end
 group graph_seconds
   loop bis zu 3 Runden
-    V3 -> AGE : Nachbarn der Frontier (Cypher)
+    V3 -> AGE : typisierte Kanten der Frontier (Cypher)
     AGE --> V3 : Kanten + Eigenschaften
     V3 -> V3 : Kanten prüfen, Pfade protokollieren
   end
@@ -320,7 +333,18 @@ end
   von E18 („belegte Namensvarianten“); Treffer mit Regel `name_prefix` protokollieren und im
   Bericht offenlegen.
 - Mehrere Treffer (z. B. eine Organisation ohne Rechtsform in vielen Dokumenten) bleiben
-  alle Startknoten (E17 Punkt 3).
+  alle Startknoten (E17 Punkt 3). Die Regeln `legal_form` und `name_prefix` zählen dabei
+  verschiedene **Namen**, nicht Knoten (dieselbe Organisation ohne Rechtsform existiert pro
+  Dokument).
+- Kurzname mit vollem Namen (25.11.2026): Trifft ein Name ohne Rechtsform exakt
+  (z. B. „Nimbusforge“, Knoten pro Dokument) und ergibt `legal_form` bzw. `name_prefix` genau
+  einen längeren Namen („Nimbusforge Compute, Inc.“), wird dieser zusätzlich Startknoten
+  (Regel `exact+name_prefix`). Nur der volle Name trägt die Vertragsparteien (`HAS_PARTY`).
+- Art-Rückfall (`kind_fallback`): Findet ein Name unter der vom Modell genannten Art nichts,
+  wird er mit denselben Regeln als Organisation geprüft („Kaldera“ als *Product*).
+- Eigene Organisation (Redwood Inference, wie E43): Sie ist Partei fast jedes Vertrags und
+  startet keine Graphsuche (`skipped: own_organisation`); sie zählt auch nicht als
+  Vertragspartei der Frage.
 - Startreihenfolge nach Konkretheit (E21): Vertragskennung → Dokumentkennung →
   Produkt/Pool/Standort/Service → Organisation. Es wird mit der konkretesten vorhandenen
   Stufe gestartet; weniger konkrete Nennungen schränken als Bedingung ein (siehe 3).
@@ -361,14 +385,21 @@ stop
 
 ### 3. Graphsuche (Ansatz B, E21)
 
-- Bis zu drei Runden; pro Runde eine parametrisierte Cypher-Abfrage über `GraphStore`
-  (neue Lesemethode, z. B. `neighbors(entity_ids)`), die Kanten in beiden Richtungen mit
-  Typ, Richtung und Eigenschaften liefert.
+- Bis zu drei Runden; pro Runde parametrisierte Cypher-Abfragen über `GraphReader`
+  (`neighbors`, `neighbors_named`) mit Knoten-Label, Kantentyp und Richtung, damit AGE die
+  Indizes nutzt (1–3 ms statt 30 s ohne Label). Startknoten von Organisationen werden über
+  den gespeicherten Namen gelesen („Redwood“: 2'190 Knoten, eine Abfrage pro Typ und
+  Richtung).
+- **Nur typisierte Kanten der Vertragsfamilie (A', 25.11.2026):** `HAS_PARTY`, `DESCRIBES`,
+  `REFERENCES` (E47), `AMENDS`, `SUPERSEDES` (E44). Von einer Organisation aus erreicht die
+  Suche in drei Schritten Vertrag, Vertragsdokument und Rechnungen/Nachträge
+  (Organisation ← HAS_PARTY ← Vertrag ← DESCRIBES ← Dokument ← REFERENCES ← Rechnung).
 - Prüfung pro Kante in Python:
   - Fachliche Richtung bleibt erhalten; eine rückwärts durchlaufene Ablösung erzeugt keine
     umgekehrte Behauptung.
-  - `MENTIONS` erschliesst Dokumente, wird aber nicht weiterverfolgt (keine Rolle, keine
-    Gültigkeit daraus).
+  - `MENTIONS` wird nicht gelesen: Eine Erwähnung belegt weder Rolle noch Familie, und im
+    ersten Entwicklungslauf führten `MENTIONS`-Kandidaten zu unvollständigen oder fremden
+    Familien.
   - Eine gemeinsame Organisation allein zieht keine beliebigen weiteren Verträge nach (E21):
     Über eine Organisation erreichte Verträge bleiben nur, wenn sie zu den übrigen
     genannten Entitäten passen (Schnittmenge; *Vorschlag, siehe Builder-Entscheide*).
@@ -378,9 +409,10 @@ stop
   protokolliert. Nicht erreichte Dokumente gelten nicht als ungültig.
 - Organisationen und Personen sind nur Startknoten; im Weg erreichte Organisationen/Personen
   werden nicht weiterverfolgt (E21: eine gemeinsame Organisation zieht keine weiteren Verträge nach).
-- Mehrere aufgelöste Nennungen: Kandidaten der konkretesten Nennung, geschnitten mit den
-  Dokumenten jeder weiteren Nennung, solange die Schnittmenge nicht leer wird (sonst
-  `constraint_ignored` protokolliert).
+- Mehrere aufgelöste Nennungen: Kandidaten der konkretesten Nennung, **die Dokumente
+  erreicht**, geschnitten mit den Dokumenten jeder weiteren Nennung, die Dokumente erreicht,
+  solange die Schnittmenge nicht leer wird (sonst `constraint_ignored` protokolliert). Eine
+  Nennung ohne typisierte Kanten (z. B. ein Ort) leert die Kandidaten nicht.
 - A2 (ohne Graph): AGE wird nicht verwendet, weder Graphsuche noch kantenbasierte Ausschlüsse;
   Schritt 4 läuft mit den Attributfiltern auf dem ganzen Bestand.
 
@@ -390,17 +422,35 @@ stop
   - `validity_status = confirmed` und Gültigkeitszeitpunkt ausserhalb `[valid_from, valid_to)`.
   - Kantenbasierte Ausschlüsse prüfen alle `AMENDS`/`SUPERSEDES`-Kanten, die ein
     Kandidatendokument berühren (eine Abfrage nach der Graphsuche).
-  - `SUPERSEDES` mit Geltungsbereich ganzes Dokument und `valid_from` der Kante ≤ Beginn des
-    Gültigkeitszeitraums → Ziel ausgeschlossen (`superseded`). Fehlt das Datum der Kante: nicht
+  - Datum einer Versionskante: `valid_from` der Kante, sonst das bestätigte `valid_from` des
+    ändernden Dokuments (Quelle; Protokoll `date_source`). Keine der 12 Kanten in `wipro_v3`
+    hat ein eigenes Datum (E45).
+  - `SUPERSEDES` mit Geltungsbereich ganzes Dokument und Datum ≤ Beginn des
+    Gültigkeitszeitraums → Ziel ausgeschlossen (`superseded`). Ohne jedes Datum: nicht
     ausschliessen, Rolle `date_unconfirmed`.
-  - „Ganzes Dokument“: Der Geltungsbereich (`scope`) einer Kante ist aus dem Beleg kopierter
-    Freitext, kein strukturiertes Feld. Er gilt als ganzes Dokument, wenn er eines der Wörter
-    enthält, mit denen auch die Relationsprüfung (`relation_schema.py`) eine vollständige
-    Ablösung erkennt: *entire, whole, full, vollständig, gesamt…*. Sonst gilt er als Teiländerung.
-  - Kanten mit `valid_from` nach dem Gültigkeitszeitraum: Quelle der Änderung noch nicht
+  - „Ganzes Dokument“: `scope_kind = document` aus der Relationsprüfung (E45, „in its
+    entirety“, „entire document“, „the whole agreement“). Nur für Kanten ohne `scope_kind`
+    (vor E45 synchronisiert) gilt die Wortliste *entire, entirety, whole, full, vollständig,
+    gesamt…* im `scope`-Freitext. Sonst Teiländerung.
+  - Kanten mit Datum nach dem Gültigkeitszeitraum: Quelle der Änderung noch nicht
     wirksam; ausgeschlossen (`not_yet_effective`) nur, wenn der geprüfte gesuchte Sachverhalt
-    (normalisiert) wörtlich im Geltungsbereich der Kante vorkommt; sonst behalten, Rolle
-    `skipped_future`.
+    (normalisiert) wörtlich im Geltungsbereich der Kante vorkommt und die Frage nicht das
+    Laufzeitende betrifft; sonst behalten, Rolle `skipped_future`.
+  - **Leistungszeitraum (E46):** Eine Rechnung mit genau einem bestätigten `service_period`,
+    der den Gültigkeitszeitraum nicht überlappt, ist ausgeschlossen (`service_period`).
+    Rechnungen ohne Zeitraum bleiben. Gehört zum Intervallfilter (entfällt in A1).
+  - **Vertragspartei:** Nennt die Frage aufgelöste Organisationen (ohne die eigene), wird ein
+    Dokument ausgeschlossen, dessen bestätigte Parteien (Kunde E41/E43, Aussteller E46,
+    `HAS_PARTY` über `DESCRIBES` E47) ausser der eigenen Organisation keine davon enthalten
+    (`party`). Vergleich ohne Rechtsform bzw. wortgenauer Namensanfang. Dokumente ohne
+    bestätigte Partei bleiben. In A2 nur die JSONB-Parteien.
+  - **Entwurf:** Bestätigter Fachtyp `draft_amendment` (E42) vereinbart nichts und ist
+    ausgeschlossen (`draft`), ausser bei Widerspruchsfragen oder wenn die Frage ausdrücklich
+    nach einem Entwurf fragt.
+  - **Laufzeitende (25.11.2026):** Fragt die Frage nach Ende, Ablauf, Kündigung, Verlängerung
+    oder Laufzeit (`term_end`), schliesst der Intervallfilter nur Dokumente aus, deren
+    Gültigkeit vor dem Zeitraum endet. Ein später wirksamer Nachtrag ist bereits vereinbart
+    und beantwortet genau diese Frage (Befund E46: 6 Muss-Dokumente im Test).
   - Teiländerungen schliessen den Basisvertrag nie pauschal aus.
   - Beurteilungszeitpunkt (falls vorhanden): Dokumente, deren bestätigtes Datum danach liegt,
     gelten zum Beurteilungszeitpunkt als nicht bekannt.
@@ -424,12 +474,24 @@ title V3: Prüfung eines Kandidatendokuments
 
 start
 :Kandidat + Gültigkeitszeitpunkt;
-if (validity_status = confirmed\nund Zeitpunkt ausserhalb\n[valid_from, valid_to)\nund nicht A1?) then (ja)
+if (validity_status = confirmed\nund Zeitpunkt ausserhalb\n[valid_from, valid_to)\nund nicht A1?\n(Laufzeitende: nur abgelaufene)) then (ja)
   #EEEEEE:ausschliessen\n(interval);
+  stop
+endif
+if (Rechnung: Leistungszeitraum\nüberlappt Zeitpunkt nicht\nund nicht A1?) then (ja)
+  #EEEEEE:ausschliessen\n(service_period);
   stop
 endif
 if (Bestätigter Fachtyp / Kunde\nweicht von Frage ab?) then (ja)
   #EEEEEE:ausschliessen\n(attribute);
+  stop
+endif
+if (Bestätigte Parteien ohne die\neigene Organisation, keine\nOrganisation der Frage?) then (ja)
+  #EEEEEE:ausschliessen\n(party);
+  stop
+endif
+if (Entwurf (draft_amendment)\nund keine Widerspruchsfrage?) then (ja)
+  #EEEEEE:ausschliessen\n(draft);
   stop
 endif
 if (Frageabsicht = Widerspruch (W)?) then (ja)
@@ -437,13 +499,13 @@ if (Frageabsicht = Widerspruch (W)?) then (ja)
   #FFFFFF:zulässig;
   stop
 endif
-if (SUPERSEDES auf Kandidat,\nscope = ganzes Dokument,\nvalid_from ≤ Zeitpunkt?) then (ja)
+if (SUPERSEDES auf Kandidat,\nscope_kind = document,\nDatum (Kante, sonst Quelle)\n≤ Zeitpunkt?) then (ja)
   #EEEEEE:ausschliessen\n(superseded);
   stop
 elseif (SUPERSEDES ohne Datum?) then (ja)
   :behalten, Rolle date_unconfirmed;
 endif
-if (Kandidat ist Änderung mit\nvalid_from > Zeitpunkt und Frage\nbetrifft sicher den Sachverhalt?) then (ja)
+if (Kandidat ist Änderung mit\nDatum > Zeitpunkt, Frage betrifft\nsicher den Sachverhalt und\nnicht das Laufzeitende?) then (ja)
   #EEEEEE:ausschliessen\n(not_yet_effective);
   stop
 endif
@@ -455,11 +517,16 @@ stop
 
 ### 5. Vektorsuche
 
-- Neue Store-Methode `search_in_docs(vector, manifest, doc_ids)`: dieselbe exakte
-  Cosine-Abfrage wie `_vector_ranking`, eingeschränkt auf `doc_id = ANY(...)`, top-k 5.
-- Rückfall (E16): Bleibt nach 3/4 kein oder kein verlässlicher Kandidatenkreis, Vektorsuche
-  auf dem gesamten Bestand **minus** der belegten Ausschlüsse. Auch ein leeres Ergebnis hebt
-  Ausschlüsse nicht auf. Auslöser protokolliert.
+- Store-Methode `search_scoped(vector, manifest, include, exclude, limit)`: dieselbe exakte
+  Cosine-Abfrage wie `_vector_ranking`, eingeschränkt auf `doc_id = ANY(include)` und ohne
+  `exclude`.
+- **Rangfolge A' (25.11.2026):** Zuerst die besten Chunks der zulässigen Graph-Kandidaten;
+  fehlen Plätze bis 5, folgen die besten Chunks aller zulässigen Dokumente. Jeder Treffer trägt
+  `source` (`graph`, `all_admissible`). Nicht erreichte Dokumente gelten nicht als ungültig
+  (E21); belegte Ausschlüsse gelten immer (E16).
+- Rückfall (E16): Ohne zulässige Graph-Kandidaten Vektorsuche auf dem gesamten Bestand
+  **minus** der belegten Ausschlüsse. Auch ein leeres Ergebnis hebt Ausschlüsse nicht auf.
+  Auslöser protokolliert.
 
 ### 6. Gemeinsame Antwortgenerierung (alle Varianten)
 
@@ -505,10 +572,9 @@ stop
   Ausgeschlossen wird nur bei bestätigtem, abweichendem Wert; fehlende Werte schliessen
   nicht aus.
 - **„Frage betrifft den geänderten Sachverhalt“ / „ganzes Dokument“:** Ohne sichere
-  Zuordnung wird nicht ausgeschlossen (E16). Ganzes Dokument nur über die Vollständigkeitswörter
-  der Relationsprüfung (siehe Schritt 4; Korrektur vom 25.11.2026: `scope` ist Freitext, kein
-  Feld `scope.kind`). Der Sachverhalt gilt als betroffen, wenn der gesuchte Sachverhalt aus
-  der Frage wörtlich im Geltungsbereich vorkommt.
+  Zuordnung wird nicht ausgeschlossen (E16). Ganzes Dokument über `scope_kind` (E45), für ältere
+  Kanten über die Vollständigkeitswörter (siehe Schritt 4). Der Sachverhalt gilt als betroffen,
+  wenn der gesuchte Sachverhalt aus der Frage wörtlich im Geltungsbereich vorkommt.
 - **Frageabsicht Widerspruch (Klasse W):** Keine kantenbasierten Ausschlüsse, da die
   fehlerhafte Quelle als Beleg benötigt wird (E16). Intervallfilter bleibt.
 

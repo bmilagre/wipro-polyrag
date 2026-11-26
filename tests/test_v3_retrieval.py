@@ -133,7 +133,7 @@ CATALOG = Catalog([
     ('Nimbus', 'Organization', None, []),                  # word-exact prefixes only
     ('Cobalt', 'Organization', None, []),                  # two organizations: no assignment
     ('Acme', 'Organization', 'exact', ['org-a', 'org-b']),  # exact duplicates stay ambiguous
-    ('Nimbusforge', 'Product', None, []),                   # fallbacks only for organizations
+    ('Nimbusforge GPU', 'Product', None, []),               # no organization fallback without a name match
 ])
 def test_resolution_is_exact_with_two_bounded_organization_fallbacks(text, kind, rule, keys):
     [match] = resolve_mentions(CATALOG, [{'text': text, 'kind': kind}])
@@ -173,11 +173,23 @@ class FakeStore:
 
     def v3_exclusions(self, **kwargs):
         self.calls.append(('exclusions', kwargs))
-        return self.exclusions
+        return {doc: list(reasons) for doc, reasons in self.exclusions.items()}
 
-    def search_scoped(self, vector, manifest, *, include=None, exclude=()):
-        self.calls.append(('search', list(exclude)))
-        return [{'chunk_id': 'c1', 'doc_id': 'd1'}]
+    parties_by_doc: dict = {}
+    valid_from_by_doc: dict = {}
+
+    def v3_parties(self):
+        return self.parties_by_doc
+
+    def v3_valid_from(self, doc_ids):
+        return {d: v for d, v in self.valid_from_by_doc.items() if d in doc_ids}
+
+    POOL = ['d1', 'base', 'a1', 'mention', 'other1', 'other2', 'other3', 'other4']
+
+    def search_scoped(self, vector, manifest, *, include=None, exclude=(), limit=5):
+        self.calls.append(('search', include, list(exclude)))
+        docs = [d for d in (include if include is not None else self.POOL) if d not in exclude]
+        return [{'chunk_id': 'c-' + d, 'doc_id': d} for d in docs][:limit]
 
 
 class FakeEmbedder:
@@ -191,11 +203,11 @@ def test_v3_filters_with_checked_conditions_and_records_every_step():
                  customer='Redwood', intent='valid_value', times=[{'text': '7 May 2026', 'role': 'validity'}])
     question = "On 7 May 2026, which racks applied to Redwood under FJH-CSA-2026-0007?"
     hits, extra = V3Retriever(store, FakeInterpreter(output)).retrieve(question, '2026-06-15', FakeEmbedder(), {})
-    assert hits == [{'chunk_id': 'c1', 'doc_id': 'd1'}]
+    assert hits[0] == {'chunk_id': 'c-d1', 'doc_id': 'd1', 'source': 'all_admissible'} and len(hits) == 5
     kwargs = store.calls[0][1]
     assert kwargs['validity'] == (date(2026, 5, 7), date(2026, 5, 8))
     assert kwargs['customers'] == ['Redwood Inference, Inc.']          # name_prefix on confirmed customers
-    assert store.calls[1] == ('search', ['d-old', 'd-other'])
+    assert store.calls[1] == ('search', None, ['d-old', 'd-other'])
     log = extra['v3']
     assert log['entities'][0]['matches'][0]['key'] == 'd1' and log['customer']['rule'] == 'name_prefix'
     assert log['exclusions']['by_reason'] == {'customer': 1, 'interval': 1}
@@ -217,7 +229,7 @@ def test_invalid_interpretation_falls_back_to_plain_vector_search_without_filter
     store = FakeStore({'d-old': ['interval']})
     hits, extra = V3Retriever(store, FakeInterpreter(output)).retrieve(Q, '2026-06-15', FakeEmbedder(), {})
     assert hits and extra['v3']['fallback'] == [reason]
-    assert [call[0] for call in store.calls] == ['search'] and store.calls[0][1] == []
+    assert [call[0] for call in store.calls] == ['search'] and store.calls[0][2] == []
 
 
 def test_catalog_contains_document_identities_and_confirmed_customers():
@@ -249,11 +261,13 @@ def db():
         store.close()
 
 
-def _doc(store, doc_id, *, valid=None, customer=None, doc_type=None, vector=(1.0, 0.0)):
+def _doc(store, doc_id, *, valid=None, customer=None, doc_type=None, vector=(1.0, 0.0), service_period=None,
+         supplier=None):
     from wipro.config import text_hash
     text = f'text of {doc_id}'
-    candidates = ([{'field': 'customer_name', 'status': 'confirmed', 'normalized_value': customer}]
-                  if customer else [])
+    candidates = [{'field': field, 'status': 'confirmed', 'normalized_value': value}
+                  for field, value in (('customer_name', customer), ('service_period', service_period),
+                                       ('supplier_name', supplier)) if value]
     status = 'confirmed' if valid else 'unknown'
     store.conn.execute(
         'INSERT INTO documents (doc_id, logical_doc_id, original_text, original_text_sha256, document_type, '
@@ -281,6 +295,25 @@ def test_exclusions_use_confirmed_values_only_and_scoped_search_respects_them(db
     hits = store.search_scoped([1.0, 0.0], manifest, exclude=sorted(reasons))
     assert [h['doc_id'] for h in hits] == ['new', 'unknown']
     assert [h['doc_id'] for h in store.search_scoped([1.0, 0.0], manifest, include=['unknown'])] == ['unknown']
+
+
+def test_service_period_drafts_and_term_end_exclusions(db):
+    store, _ = db
+    _doc(store, 'inv-apr', doc_type='invoice', service_period='2026-04-01/2026-05-01', supplier='Fjordhall Data Centers AS')
+    _doc(store, 'inv-may', doc_type='invoice', service_period='2026-05-01/2026-06-01', customer='Corvina Bank')
+    _doc(store, 'inv-none', doc_type='invoice')
+    _doc(store, 'draft', doc_type='draft_amendment')
+    _doc(store, 'n2', valid=(date(2027, 1, 1), None), doc_type='amendment')
+    _doc(store, 'expired', valid=(date(2024, 1, 1), date(2025, 1, 1)))
+    may = (date(2026, 5, 7), date(2026, 5, 8))
+    reasons = store.v3_exclusions(validity=may, customers=None, document_type=None)
+    assert reasons == {'inv-apr': ['service_period'], 'draft': ['draft'], 'n2': ['interval'], 'expired': ['interval']}
+    reasons = store.v3_exclusions(validity=may, customers=None, document_type=None, later_changes=True, drafts=False)
+    assert reasons == {'inv-apr': ['service_period'], 'expired': ['interval']}
+    assert store.v3_exclusions(validity=None, customers=None, document_type='draft_amendment') == {
+        doc: ['document_type'] for doc in ('inv-apr', 'inv-may', 'inv-none', 'n2')}
+    assert store.v3_parties() == {'inv-apr': ['Fjordhall Data Centers AS'], 'inv-may': ['Corvina Bank']}
+    assert store.v3_valid_from(['n2', 'draft']) == {'n2': date(2027, 1, 1)}
 
 
 # --- step 2: graph search (Ansatz B) -------------------------------------------------------------
@@ -315,33 +348,59 @@ class FakeGraph:
     def __init__(self, version_edges=()):
         self.calls, self.version = [], list(version_edges)
 
-    def neighbors(self, ids):
-        self.calls.append(list(ids))
-        return [edge for node in ids for edge in self.EDGES.get(node, [])]
+    def neighbors(self, nodes, types):
+        ids = [node for node, _ in nodes]
+        self.calls.append(ids)
+        return [edge for node in ids for edge in self.EDGES.get(node, []) if edge['type'] in types]
+
+    def neighbors_named(self, names, types):
+        ids = [n['entity_id'] for kind, name in names for n in self.nodes() if (n['kind'], n['name']) == (kind, name)]
+        self.calls.append(['named'] + ids)
+        return [edge for node in ids for edge in self.EDGES.get(node, []) if edge['type'] in types]
+
+    def parties(self):
+        return [{'doc_id': 'base', 'party': 'Fjordhall Data Centers AS', 'role': 'supplier'},
+                {'doc_id': 'base', 'party': 'Redwood Inference, Inc.', 'role': 'customer'},
+                {'doc_id': 'kld', 'party': 'Kaldera Cloud Oy', 'role': 'supplier'},
+                {'doc_id': 'kld', 'party': 'Redwood Inference, Inc.', 'role': 'customer'}]
 
     def version_edges(self, doc_ids):
         return [edge for edge in self.version if edge['source_doc_id'] in doc_ids or edge['target_doc_id'] in doc_ids]
 
     def nodes(self):
         return [{'entity_id': 'org', 'name': 'Fjordhall Data Centers AS', 'kind': 'Organization'},
+                {'entity_id': 'own', 'name': 'Redwood Inference, Inc.', 'kind': 'Organization'},
                 {'entity_id': 'contract', 'name': 'FJH-CSA-2026-0007', 'kind': 'Contract'}]
 
 
-def test_graph_search_keeps_three_hops_and_never_expands_mentions_or_reached_organizations():
-    result = search(FakeGraph(), ['org'])
+def test_graph_search_keeps_three_hops_follows_typed_edges_only_and_never_expands_organizations():
+    result = search(FakeGraph(), [('org', 'Organization')])
     docs = result['documents']
-    assert set(docs) == {'mention', 'base', 'a1'}          # a2 would need a fourth edge
-    assert 'x' not in docs                                   # documents found via MENTIONS are not expanded
+    assert set(docs) == {'base', 'a1'}                       # a2 would need a fourth edge
+    assert 'mention' not in docs and 'x' not in docs         # MENTIONS is not read (A')
     assert result['rounds'] == 3 and result['limit_reached']
     assert [s['type'] for s in docs['a1'][0]] == ['HAS_PARTY', 'DESCRIBES', 'AMENDS']
     assert docs['a1'][0][0]['direction'] == 'in'             # the stored direction is kept
     graph = FakeGraph()
-    search(graph, ['contract'])
+    search(graph, [('contract', 'Contract')])
     assert all('org2' not in call for call in graph.calls)  # a shared organization pulls in nothing
 
 
+def test_named_start_reaches_the_same_documents_in_one_lookup():
+    graph = FakeGraph()
+    result = search(graph, [], named=[('Organization', 'Fjordhall Data Centers AS')])
+    assert set(result['documents']) == {'base', 'a1'} and graph.calls[0] == ['named', 'org']
+
+
+def test_unresolved_kind_falls_back_to_organization_with_the_same_rules():
+    [match] = resolve_mentions(CATALOG, [{'text': 'Nimbusforge', 'kind': 'Product'}])
+    assert (match['rule'], match['kind'], match['model_kind']) == ('kind_fallback+name_prefix', 'Organization', 'Product')
+    [match] = resolve_mentions(CATALOG, [{'text': 'Nimbus', 'kind': 'Product'}])
+    assert match['matches'] == [] and match['kind'] == 'Product'
+
+
 def test_start_documents_are_candidates_themselves():
-    assert search(FakeGraph(), [document_node('base')], ['base'])['documents']['base'] == [[]]
+    assert search(FakeGraph(), [(document_node('base'), 'Document')], ['base'])['documents']['base'] == [[]]
 
 
 def version(type_, source, target, valid_from, scope='capacity terms'):
@@ -353,9 +412,32 @@ MAY = Period(_date(2026, 5, 7), _date(2026, 5, 8), 'day')
 
 
 @pytest.mark.parametrize('scope,whole', [('the entire agreement', True), ('Gesamtvertrag', True),
-                                         ('den gesamten Vertrag', True), ('Schedule A capacity', False), ('', False)])
-def test_whole_document_uses_the_completeness_words_of_the_relation_check(scope, whole):
-    assert is_whole_document(scope) is whole
+                                         ('den gesamten Vertrag', True), ('in its entirety', True),
+                                         ('Schedule A capacity', False), ('', False)])
+def test_edges_without_scope_kind_fall_back_to_the_completeness_words(scope, whole):
+    assert is_whole_document({'scope': scope}) is whole
+
+
+@pytest.mark.parametrize('scope_kind,scope,whole', [('document', 'in its entirety', True),
+                                                    ('part', 'the entire Schedule A', False),
+                                                    (None, 'the entire agreement', True)])
+def test_scope_kind_of_e45_decides_over_the_free_text(scope_kind, scope, whole):
+    assert is_whole_document({'scope': scope, 'scope_kind': scope_kind}) is whole
+
+
+def test_edge_without_own_date_takes_the_confirmed_date_of_the_changing_document():
+    edges = [version('SUPERSEDES', 'of2', 'of1', None, 'in its entirety') | {'scope_kind': 'document'}]
+    reasons, roles = edge_exclusions(edges, MAY, None, source_valid_from={'of2': _date(2026, 3, 1)})
+    assert reasons == {'of1': ['superseded']}
+    assert (roles[0]['valid_from'], roles[0]['date_source']) == ('2026-03-01', 'source_document')
+    assert edge_exclusions(edges, MAY, None)[1][0]['role'] == 'date_unconfirmed'
+
+
+def test_term_end_questions_keep_changes_that_take_effect_later():
+    edges = [version('AMENDS', 'n2', 'lease', '2027-01-01', 'fixed lease term')]
+    assert edge_exclusions(edges, MAY, 'lease term')[0] == {'n2': ['not_yet_effective']}
+    reasons, roles = edge_exclusions(edges, MAY, 'lease term', later_changes=True)
+    assert reasons == {} and roles[0]['role'] == 'skipped_future'
 
 
 def test_edge_exclusions_follow_e16_and_e22():
@@ -371,7 +453,7 @@ def test_edge_exclusions_follow_e16_and_e22():
         'future': 'not_yet_effective', 'future2': 'skipped_future'}
 
 
-def test_v3_with_graph_searches_only_admissible_candidates_and_logs_paths():
+def test_v3_ranks_admissible_graph_candidates_first_and_fills_from_all_admissible_documents():
     store = FakeStore({'mention': ['interval']})
     graph = FakeGraph([version('SUPERSEDES', 'a1', 'base', '2026-04-01', 'the entire agreement')])
     output = raw(entities=[{'text': 'Fjordhall', 'kind': 'Organization'}], sought_fact='racks',
@@ -379,9 +461,14 @@ def test_v3_with_graph_searches_only_admissible_candidates_and_logs_paths():
     hits, extra = V3Retriever(store, FakeInterpreter(output), graph=graph).retrieve(Q, None, FakeEmbedder(), {})
     log = extra['v3']
     assert log['entities'][0]['rule'] == 'name_prefix'
-    assert log['graph'][0]['document_count'] == 3 and set(log['graph'][0]['paths']) == {'mention', 'base', 'a1'}
-    assert log['exclusions']['by_reason'] == {'interval': 1, 'superseded': 1}
-    assert log['candidates'] == 1 and store.calls[-1] == ('search', ['base', 'mention'])
+    assert log['graph'][0]['document_count'] == 2 and set(log['graph'][0]['paths']) == {'a1'}   # paths of hits only
+    assert log['exclusions']['by_reason'] == {'interval': 1, 'party': 1, 'superseded': 1}
+    assert log['candidates'] == 1                                         # base superseded, mention out of interval
+    assert store.calls[-2:] == [('search', ['a1'], ['base', 'kld', 'mention']), ('search', None, ['base', 'kld', 'mention'])]
+    assert [(h['doc_id'], h['source']) for h in hits] == [
+        ('a1', 'graph'), ('d1', 'all_admissible'), ('other1', 'all_admissible'),
+        ('other2', 'all_admissible'), ('other3', 'all_admissible')]
+    assert log['hits_by_source'] == {'all_admissible': 4, 'graph': 1}
 
 
 def test_contradiction_questions_get_no_edge_exclusions_and_empty_candidates_fall_back():
@@ -389,12 +476,12 @@ def test_contradiction_questions_get_no_edge_exclusions_and_empty_candidates_fal
     output = raw(entities=[{'text': 'Fjordhall', 'kind': 'Organization'}], intent='contradiction',
                  times=[{'text': '7 May 2026', 'role': 'validity'}])
     _, extra = V3Retriever(FakeStore(), FakeInterpreter(output), graph=graph).retrieve(Q, None, FakeEmbedder(), {})
-    assert 'version_edges' not in extra['v3'] and extra['v3']['candidates'] == 3
+    assert 'version_edges' not in extra['v3'] and extra['v3']['candidates'] == 2
     store = FakeStore({'mention': ['interval'], 'base': ['interval'], 'a1': ['interval']})
     output = raw(entities=[{'text': 'Fjordhall', 'kind': 'Organization'}], times=[{'text': '7 May 2026', 'role': 'validity'}])
     _, extra = V3Retriever(store, FakeInterpreter(output), graph=FakeGraph()).retrieve(Q, None, FakeEmbedder(), {})
-    assert extra['v3']['fallback'] == ['no_admissible_graph_candidates'] and extra['v3']['candidates'] == 'all'
-    assert store.calls[-1] == ('search', ['a1', 'base', 'mention'])     # proven exclusions stay in force
+    assert extra['v3']['fallback'] == ['no_admissible_graph_candidates'] and extra['v3']['candidates'] == 0
+    assert store.calls[-1] == ('search', None, ['a1', 'base', 'kld', 'mention'])   # proven exclusions stay in force
 
 
 def test_further_mentions_narrow_the_candidates_unless_nothing_would_remain():
@@ -404,9 +491,63 @@ def test_further_mentions_narrow_the_candidates_unless_nothing_would_remain():
     _, extra = V3Retriever(FakeStore(), FakeInterpreter(output), graph=FakeGraph()).retrieve(question, None, FakeEmbedder(), {})
     groups = extra['v3']['graph']
     assert [g['kind'] for g in groups] == ['Contract', 'Organization']        # most specific first
-    assert groups[0]['document_count'] == 4 and groups[1]['document_count'] == 3  # {d1, base, a1, a2} / {mention, base, a1}
-    assert extra['v3']['candidates'] == 2 and set(groups[0]['paths']) == {'base', 'a1'}
+    assert groups[0]['document_count'] == 4 and groups[1]['document_count'] == 2  # {d1, base, a1, a2} / {base, a1}
+    assert extra['v3']['candidates'] == 2 and set(groups[0]['paths']) <= {'base', 'a1'}
     assert 'constraint_ignored' not in extra['v3']['fallback']
+
+
+def test_contract_parties_exclude_documents_of_other_organizations_but_the_own_one_never_counts():
+    store = FakeStore()
+    store.parties_by_doc = {'inv-kld': ['Kaldera Cloud Oy', 'Redwood Inference, Inc.'],
+                            'inv-own': ['Redwood Inference, Inc.'], 'inv-fjh': ['Fjordhall Data Centers AS']}
+    output = raw(entities=[{'text': 'Fjordhall', 'kind': 'Organization'}, {'text': 'Redwood', 'kind': 'Organization'}])
+    question = "Which racks does Fjordhall provide to Redwood?"
+    retriever = V3Retriever(store, FakeInterpreter(output), graph=FakeGraph())
+    _, extra = retriever.retrieve(question, None, FakeEmbedder(), {})
+    log = extra['v3']
+    assert log['organizations'] == ['Fjordhall Data Centers AS']
+    assert log['exclusions']['documents'] == {'inv-kld': ['party'], 'kld': ['party']}
+    [own] = [g for g in log['graph'] if g['text'] == 'Redwood']
+    assert own['skipped'] == 'own_organisation' and own['document_count'] == 0
+    assert 'constraint_ignored' not in log['fallback']
+
+
+def test_without_a_named_organization_parties_exclude_nothing():
+    store = FakeStore()
+    store.parties_by_doc = {'inv-kld': ['Kaldera Cloud Oy']}
+    output = raw(sought_fact='racks', times=[{'text': '7 May 2026', 'role': 'validity'}])
+    _, extra = V3Retriever(store, FakeInterpreter(output)).retrieve(Q, None, FakeEmbedder(), {})
+    assert extra['v3']['organizations'] == [] and extra['v3']['exclusions']['count'] == 0
+
+
+@pytest.mark.parametrize('fact,question,later', [
+    ('end of the fixed lease term', 'What is the current end of the fixed lease term?', True),
+    ('', 'When does the reservation expire?', True),
+    ('committed power', 'What committed power applies?', False)])
+def test_term_end_questions_keep_later_documents_and_contradictions_keep_drafts(fact, question, later):
+    store = FakeStore()
+    output = raw(sought_fact=fact, times=[{'text': '7 May 2026', 'role': 'validity'}])
+    question = 'On 7 May 2026: ' + question
+    V3Retriever(store, FakeInterpreter(output)).retrieve(question, None, FakeEmbedder(), {})
+    kwargs = store.calls[0][1]
+    assert kwargs['later_changes'] is later and kwargs['drafts'] is True
+    store = FakeStore()
+    output = raw(sought_fact=fact, intent='contradiction', times=[{'text': '7 May 2026', 'role': 'validity'}])
+    V3Retriever(store, FakeInterpreter(output)).retrieve(question, None, FakeEmbedder(), {})
+    assert store.calls[0][1]['drafts'] is False
+
+
+def test_short_organization_name_also_starts_from_its_one_full_name():
+    catalog = Catalog([Entry('n1', 'Nimbusforge', 'Organization'), Entry('n2', 'Nimbusforge', 'Organization'),
+                       Entry('org-nfc', 'Nimbusforge Compute, Inc.', 'Organization'),
+                       Entry('r1', 'Redwood', 'Organization'), Entry('r-inc', 'Redwood Inference, Inc.', 'Organization'),
+                       Entry('r-gmbh', 'Redwood Inference GmbH', 'Organization')])
+    [match] = resolve_mentions(catalog, [{'text': 'Nimbusforge', 'kind': 'Organization'}])
+    assert match['rule'] == 'exact+name_prefix' and [m['key'] for m in match['matches']] == ['n1', 'n2', 'org-nfc']
+    [match] = resolve_mentions(catalog, [{'text': 'Redwood', 'kind': 'Organization'}])
+    assert match['rule'] == 'exact' and [m['key'] for m in match['matches']] == ['r1']   # two full names: none added
+    [match] = resolve_mentions(catalog, [{'text': 'Nimbusforge Compute', 'kind': 'Organization'}])
+    assert match['rule'] == 'legal_form' and [m['key'] for m in match['matches']] == ['org-nfc']
 
 
 # --- AGE integration -----------------------------------------------------------------------------
@@ -434,8 +575,10 @@ def test_graph_reader_against_age(db):
             $$) AS (v ag_catalog.agtype)""")
         reader = GraphReader(store.conn, graph)
         assert {n['name'] for n in reader.nodes()} == {'Fjordhall Data Centers AS', 'FJH-CSA-2026-0007'}
-        result = search(reader, ['org'])
+        result = search(reader, [('org', 'Organization')])
         assert set(result['documents']) == {'base', 'a1'}
+        named = search(reader, [], named=[('Organization', 'Fjordhall Data Centers AS')])
+        assert named['documents'] == result['documents']
         assert [s['direction'] for s in result['documents']['a1'][0]] == ['in', 'in', 'in']
         [edge] = reader.version_edges(['base'])
         assert (edge['type'], edge['source_doc_id'], edge['target_doc_id']) == ('SUPERSEDES', 'a1', 'base')
