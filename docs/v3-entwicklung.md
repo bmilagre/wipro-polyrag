@@ -158,6 +158,44 @@ Pro Klasse (Anzahl, Muss-Recall, Fragen mit ungültigem Dokument):
 - Offen: Klasse W fällt (ein Muss-Dokument weniger); Z1/Z3 und F behalten in jeder Frage ein
   ungültiges Dokument. Ursachen noch nicht pro Frage untersucht.
 
+### Ursachen in A' (Analyse 26.11.2026, mit Zweitmeinung GPT)
+
+41 Fragen mit ungültigem Dokument; kein ungültiges Dokument stand auf einer Ausschlussliste, es
+fehlten Belege. Ursachen (Fragen; davon einzige Ursache):
+
+| | Ursache | Fragen |
+|---|---|---:|
+| A | „As of X, what is the current …“: X nur als Beurteilungszeitpunkt erkannt, kein Zeitraum, damit kein Zeitfilter | 12 (12) |
+| B | Auffüllen bringt Wiki-Seiten und Chats ohne bestätigte Attribute | 24 (11) |
+| C | Nachtrag NFC-A1 ohne bestätigtes Ende bleibt nach Ende des Basisvertrags zulässig (Ende steht in §1.3) | 8 (0) |
+| D | Teilersatz (Kaldera Annex 1) lässt den Basisvertrag stehen; Änderungen ohne Kante (KLD-TRM-2026-01, NFC-Anpassung USD 2.31) | 8 (4) |
+| E | Laufzeitende-Ausnahme auch bei Fragen in der Vergangenheit | 1 (1) |
+| W | Fachtyp `invoice` schliesst den Vertrag aus, obwohl die Frage vergleicht | 2 |
+
+Zweitmeinung: einverstanden mit A–E und W; gegen eine Whitelist nach Dokumentform (B) und gegen
+pauschale Vererbung des Vertragsendes (C); Wortüberlappung zwischen Scope und Fakt belegt keinen
+Ausschluss (D, E16). Umgesetzt: A, W, E (`de1c16d`).
+
+## Durchlauf A' + Korrekturen A, W, E (26.11.2026)
+
+Code `de1c16d`, sonst wie A'. Laufordner `fix123-vm/`.
+
+| Lauf | Recall@5 | MRR@5 | Muss-Recall | Fragen mit ungültigem Dokument | Zeitlich@5 (Mittel) | Latenz Median |
+|---|---:|---:|---:|---:|---:|---:|
+| V1 | 0.619 | 0.716 | 0.863 | 90 % | 2.08 | 0.7 s |
+| V3 A' | 0.659 | 0.789 | 0.892 | 80 % | 1.20 | 32.8 s |
+| **V3 A' + A, W, E** | **0.661** | **0.832** | **0.922** | **73 %** | **1.10** | 33.5 s |
+
+Pro Klasse (Muss-Recall, Fragen mit ungültigem Dokument): F 1.00 · 100 %, K 1.00 · 0 %,
+W 0.50 · 0 %, Z1 1.00 · 100 %, Z2 0.92 · 77 %, Z3 0.90 · 70 %.
+
+- Zeitraum aus dem Beurteilungszeitpunkt in 12 Fragen. Basisverträge und Verlängerungen werden
+  dort jetzt über das Intervall ausgeschlossen; F-GPU-KLD-01 findet das Muss-Dokument.
+- W zurück auf dem Stand von V1 (0.50); Z2-GPU-NFC-10 ohne ungültiges Dokument.
+- **Verbleibend vor allem B:** 37 von 56 ungültigen Treffern stammen aus dem Auffüllen (Wiki
+  „GPU Capacity – Suppliers & Contracts“, Kaldera-Wiki, Chats); in 18 Fragen sind es die einzigen.
+  In F-GPU-KLD-01 rücken nach dem Zeitfilter zwei davon nach. Danach C/D (Extraktion).
+
 ## Hinweis: Restore von `wipro_v3` mit AGE
 
 Nach `pg_restore` verweist `ag_catalog.ag_graph.graphid` noch auf die Namespace-OID des Servers;
