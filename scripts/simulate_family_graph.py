@@ -3,7 +3,7 @@
     DATABASE_URL=... PGOPTIONS="-c default_transaction_read_only=on"     uv run python scripts/simulate_family_graph.py development         --testkatalog <wipro-rag-datasets>/datasets/redwood-contracts-ext/build/testkatalog
 
 Resolves the Redwood relation rows of runs/full-e24-v2b/relations/merged with the stored
-documents and chunks, once with version-edges-v1 and once with version-edges-v1 and
+documents and chunks, once with version-edges-v2 and once with version-edges-v2 and
 contract-family-v1, without writing. Reachability follows search B of docs/v3-retrieval.md: start at
 the organizations of the question, at most three rounds, MENTIONS and organizations/persons are
 not expanded. Reports edges, connected documents, HAS_PARTY edges and reached 'muss' documents.
@@ -72,8 +72,8 @@ def reach(edges, names):
     return found, len(start)
 
 
-before = build(('version-edges-v1',))
-after = build(('version-edges-v1', 'contract-family-v1'))
+before = build(('version-edges-v2',))
+after = build(('version-edges-v2', 'contract-family-v1'))
 count = lambda edges: dict(collections.Counter(e['type'] for e in edges))
 print('Kanten vorher:', count(before))
 print('Kanten nachher:', count(after))

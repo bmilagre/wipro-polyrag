@@ -196,6 +196,42 @@ W 0.50 · 0 %, Z1 1.00 · 100 %, Z2 0.92 · 77 %, Z3 0.90 · 70 %.
   „GPU Capacity – Suppliers & Contracts“, Kaldera-Wiki, Chats); in 18 Fragen sind es die einzigen.
   In F-GPU-KLD-01 rücken nach dem Zeitfilter zwei davon nach. Danach C/D (Extraktion).
 
+## Durchlauf C/D als Simulation (26.11.2026, E48)
+
+Korrekturen für C und D, mit Cyrill abgesprochen: `version-edges-v2` (Modalwort nur vor dem
+Änderungsverb, Ziel aus `Contract: X`, Datum aus `effective <Datum>`, `changed_terms` an jeder
+Versionskante) und in V3 der Ausschluss `superseded_term` (`v3-retrieval-v6`); Einzelheiten in
+[Versionskanten](extraktion-versionskanten.md) und [V3-Retrieval](v3-retrieval.md).
+
+**Simulation, nicht synchronisiert:** `wipro_v3` ist unverändert. Ein Hilfslauf löst die Redwood-
+Relationen mit v2 im Speicher auf und legt die 13 Versionskanten (12 bestehende mit
+`changed_terms`, neu die Kaldera-Mitteilung KLD-TRM-2026-01 → KLD-RSV-2025-03 ab 2026-01-28)
+über die Antwort von `GraphReader.version_edges`; Graphsuche und alles andere lesen AGE wie
+bisher. Die Mitteilung ist über `REFERENCES` schon erreichbar, die Erreichbarkeit ändert sich
+also nicht. Laufordner `cd-sim-vm/`, Skript `scripts/simulate_version_edges_v3.py`.
+
+| Lauf | Recall@5 | MRR@5 | Muss-Recall | Fragen mit ungültigem Dokument | Zeitlich@5 (Mittel) | Latenz Median |
+|---|---:|---:|---:|---:|---:|---:|
+| V3 A' + A, W, E | 0.661 | 0.832 | 0.922 | 73 % (37) | 1.10 | 33.5 s |
+| **V3 + C/D (Simulation)** | **0.661** | **0.908** | **0.922** | **67 % (34)** | **0.86** | 33.9 s |
+
+Pro Klasse (Muss-Recall, Fragen mit ungültigem Dokument): F 1.00 · 100 %, K 1.00 · 0 %,
+W 0.50 · 0 %, Z1 1.00 · 100 %, Z2 0.92 · 62 %, Z3 0.90 · 80 %.
+
+- Ungültige Dokumente im Kontext 56 → 44. Aus dem Graphen 19 → 4, aus dem Auffüllen 37 → 40.
+  Kein Muss-Dokument ausgeschlossen.
+- **D:** Kaldera-Basisvertrag bei Kapazität und Rate ab 2025-09-01 (Z2-GPU-KLD-02/04/07/08) und
+  beim Laufzeitende nach der Mitteilung (Z1-GPU-KLD-01, Z2-GPU-KLD-06, F-GPU-KLD-01) ausgeschlossen.
+- **C:** Nimbusforge A1 bei den B200-Fragen ab Februar 2026 ausgeschlossen, weil die Renewal R1
+  die B200-Werte neu festlegt (Z1-GPU-NFC-03, Z2-GPU-NFC-17, Z3-GPU-NFC-06). Die Fragen bleiben
+  trotzdem ungültig: Auf den frei gewordenen Platz rückt das Wiki oder ein Chat nach (B).
+- Z3-GPU-NFC-05 neu ungültig: Der veraltete Basisvertrag fällt zu Recht weg, nachgerückt ist der
+  Chat `capacity-planning` (B).
+- **Verbleibend fast nur B:** 40 der 44 ungültigen Treffer stammen aus dem Auffüllen; in 30 Fragen
+  sind es die einzigen.
+- Vor einer Übernahme in `wipro_v3`: Backup, dann `sync-graph --rule version-edges-v2 --rule
+  contract-family-v1` (siehe Versionskanten); danach echter Lauf statt Simulation.
+
 ## Hinweis: Restore von `wipro_v3` mit AGE
 
 Nach `pg_restore` verweist `ag_catalog.ag_graph.graphid` noch auf die Namespace-OID des Servers;

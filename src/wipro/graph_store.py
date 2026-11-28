@@ -93,14 +93,14 @@ class GraphStore:
                      f'MERGE (s)-[r:{edge["type"]} {{edge_id: $id}}]->(t) '
                      'SET r.managed_by = $manager, r.owner_doc_id = $owner, r.payload_json = $payload, '
                      'r.role = $role, r.scope = $scope, r.conditions = $conditions, '
-                     'r.valid_from = $valid_from, r.valid_to = $valid_to, r.scope_kind = $scope_kind, r.run_id = $run_id, '
+                     'r.valid_from = $valid_from, r.valid_to = $valid_to, r.scope_kind = $scope_kind, r.changed_terms = $changed_terms, r.run_id = $run_id, '
                      'r.evidence_chunk_ids = $chunks RETURN r.edge_id',
                      {'source': source['entity_id'], 'target': target['entity_id'], 'id': edge['edge_id'],
                       'manager': MANAGER, 'owner': edge['owner_doc_id'], 'payload': json_text(edge),
                       'role': edge['role'], 'scope': edge['scope'], 'conditions': edge['conditions'],
                       'valid_from': norm_date(edge['valid_from']) if edge['valid_from'] else None,
                       'valid_to': norm_date(edge['valid_to']) if edge['valid_to'] else None,
-                      'scope_kind': edge.get('scope_kind'), 'run_id': edge['provenance']['run_id'],
+                      'scope_kind': edge.get('scope_kind'), 'changed_terms': edge.get('changed_terms'), 'run_id': edge['provenance']['run_id'],
                       'chunks': sorted({chunk for evidence in edge['evidence'] for chunk in evidence['chunk_ids']})})
 
     def sync(self, run, *, dry_run=False, namespace=None, rules=()):
@@ -253,7 +253,7 @@ class GraphReader:
                                 f'(d:Document {{doc_id: $id}})<-[r:{relation}]-(o:Document)'):
                     queries.append((f'MATCH {pattern} RETURN {{type: label(r), edge_id: r.edge_id, '
                                     'start: startNode(r).doc_id, end: endNode(r).doc_id, scope: r.scope, '
-                                    'scope_kind: r.scope_kind, conditions: r.conditions, '
+                                    'scope_kind: r.scope_kind, changed_terms: r.changed_terms, conditions: r.conditions, '
                                     'valid_from: r.valid_from, valid_to: r.valid_to}',
                                     {'id': doc_id}))
         edges = {}

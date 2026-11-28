@@ -460,7 +460,18 @@ stop
   - **Vergleichsfragen (26.11.2026):** Vergleicht die Frage ein Dokument mit einem anderen
     („does it match the contract?“, `comparison`), schliesst der genannte Fachtyp nichts aus;
     sonst entfällt die Gegenseite (Klasse W im Durchlauf A').
-  - Teiländerungen schliessen den Basisvertrag nie pauschal aus.
+  - Teiländerungen schliessen den Basisvertrag nie pauschal aus. **Ausnahme für einen neu
+    festgelegten Begriff (E48, 26.11.2026):** Jede Versionskante trägt `changed_terms`, die
+    Begriffe, die das ändernde Dokument mit neuem Wert nennt (Tabellenzeilen bzw. Zeilen
+    `- <Begriff>: from X to Y` direkt nach „the following terms apply“ / „as follows“). Kommt
+    ein solcher Begriff mit mindestens zwei Wörtern wortgenau im gesuchten Sachverhalt vor und
+    gilt die Änderung ab Beginn des Gültigkeitszeitraums, ist der Basisvertrag für diese Frage
+    ausgeschlossen (`superseded_term`). Nennen mehrere Änderungen desselben Basisvertrags den
+    Begriff, gilt nur die späteste wirksame; die früheren sind für diese Frage ebenfalls
+    ausgeschlossen (Rolle `superseded_term`, Typ `RESTATED` im Protokoll). Gleiches Datum
+    entscheidet nichts. Beispiel: Nimbusforge A1 (2025-07-01) und Renewal R1 (2026-02-01) nennen
+    beide „Reserved B200 capacity“; ab Februar 2026 gilt für diese Frage nur R1. Ein Nachtrag, den
+    die Verlängerung nicht neu regelt (Brindlewood A1, Datenresidenz), bleibt zulässig.
   - Beurteilungszeitpunkt (falls vorhanden): Dokumente, deren bestätigtes Datum danach liegt,
     gelten zum Beurteilungszeitpunkt als nicht bekannt.
 - `unknown`/`conflict` → kein Ausschluss.
@@ -514,12 +525,16 @@ if (SUPERSEDES auf Kandidat,\nscope_kind = document,\nDatum (Kante, sonst Quelle
 elseif (SUPERSEDES ohne Datum?) then (ja)
   :behalten, Rolle date_unconfirmed;
 endif
+if (Teiländerung mit Datum ≤ Zeitpunkt\nnennt den gesuchten Begriff neu\n(changed_terms)?) then (ja)
+  #EEEEEE:Basisvertrag und frühere Änderungen\nmit demselben Begriff ausschliessen\n(superseded_term);
+  stop
+endif
 if (Kandidat ist Änderung mit\nDatum > Zeitpunkt, Frage betrifft\nsicher den Sachverhalt und\nnicht das Laufzeitende?) then (ja)
   #EEEEEE:ausschliessen\n(not_yet_effective);
   stop
 endif
 :zulässig;
-note right: Teiländerungen schliessen\nden Basisvertrag nie pauschal aus (E22);\nunknown/conflict schliessen nie aus (E16)
+note right: Teiländerungen schliessen\nden Basisvertrag nie pauschal aus (E22),\nnur für neu festgelegte Begriffe (E48);\nunknown/conflict schliessen nie aus (E16)
 stop
 @enduml
 ```
@@ -547,7 +562,6 @@ stop
 - Antwortanweisung (E16): belegt antworten, Unsicherheit benennen oder begründet enthalten;
   nichts behaupten, was nicht im Kontext steht.
 - Fehlende oder erfundene Quellenkennungen werden markiert.
-
 ## Integration
 
 - `wipro search --variant v3` und `wipro evaluate --variant v3`; `VARIANTS` um `v3`

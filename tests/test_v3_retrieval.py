@@ -463,6 +463,37 @@ def test_edge_exclusions_follow_e16_and_e22():
         'future': 'not_yet_effective', 'future2': 'skipped_future'}
 
 
+def test_partial_change_excludes_the_base_only_for_a_restated_term_after_it_took_effect():
+    # E48: the amendment restates `H100 SXM rate per GPU-hour` with a new value from 2026-04-01.
+    edge = version('SUPERSEDES', 'a1', 'base', '2026-04-01', 'Annex 1') | {
+        'scope_kind': 'part', 'changed_terms': ['Reserved H100 SXM capacity', 'H100 SXM rate per GPU-hour']}
+    reasons, roles = edge_exclusions([edge], MAY, 'current H100 SXM rate per GPU-hour')
+    assert reasons == {'base': ['superseded_term']} and roles[0]['role'] == 'superseded_term'
+    for fact in ('B200 rate per GPU-hour', 'rate', None):
+        assert edge_exclusions([edge], MAY, fact)[0] == {}
+    before = Period(_date(2026, 3, 20), _date(2026, 4, 10), 'day')     # the period starts before the change
+    assert edge_exclusions([edge], before, 'H100 SXM rate per GPU-hour')[0] == {}
+    one_word = edge | {'changed_terms': ['Rate']}
+    assert edge_exclusions([one_word], MAY, 'rate')[0] == {}
+
+
+def test_a_later_change_that_restates_the_term_supersedes_the_earlier_change_for_that_term_only():
+    # NFC pattern: A1 (2025-07-01) and the renewal R1 (2026-02-01) both restate the B200 terms of
+    # Schedule A; a data-residency amendment that R1 does not restate stays admissible.
+    edges = [version('SUPERSEDES', 'a1', 'base', None, 'Schedule A') | {
+                 'scope_kind': 'part', 'changed_terms': ['Reserved B200 capacity', 'Data residency region']},
+             version('SUPERSEDES', 'r1', 'base', None, 'Schedule A') | {
+                 'scope_kind': 'part', 'changed_terms': ['Reserved H100 SXM capacity', 'Reserved B200 capacity']}]
+    dates = {'a1': _date(2025, 7, 1), 'r1': _date(2026, 2, 1)}
+    reasons, roles = edge_exclusions(edges, MAY, 'reserved B200 capacity', source_valid_from=dates)
+    assert reasons == {'base': ['superseded_term', 'superseded_term'], 'a1': ['superseded_term']}
+    assert ('r1', 'a1', 'superseded_term') in {(r['source'], r['target'], r['role']) for r in roles}
+    reasons, _ = edge_exclusions(edges, MAY, 'data residency region', source_valid_from=dates)
+    assert reasons == {'base': ['superseded_term']}
+    same_day = {'a1': _date(2026, 2, 1), 'r1': _date(2026, 2, 1)}
+    assert 'a1' not in edge_exclusions(edges, MAY, 'reserved B200 capacity', source_valid_from=same_day)[0]
+
+
 def test_v3_ranks_admissible_graph_candidates_first_and_fills_from_all_admissible_documents():
     store = FakeStore({'mention': ['interval']})
     graph = FakeGraph([version('SUPERSEDES', 'a1', 'base', '2026-04-01', 'the entire agreement')])
@@ -606,3 +637,4 @@ def test_graph_reader_against_age(db):
         assert edge_exclusions([edge], MAY, None)[0] == {'base': ['superseded']}
     finally:
         store.conn.execute('SELECT ag_catalog.drop_graph(%s, true)', (graph,))
+

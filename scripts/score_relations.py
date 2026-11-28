@@ -79,7 +79,7 @@ def main():
                         help='extraction-candidates-v2 JSONL with confirmed document_identifier (aliases)')
     parser.add_argument('--gold', type=Path, required=True)
     parser.add_argument('--split', action='append', help='only these splits (repeatable); default all')
-    parser.add_argument('--rule', action='append', default=[], help='resolver rule, e.g. version-edges-v1')
+    parser.add_argument('--rule', action='append', default=[], help='resolver rule, e.g. version-edges-v2')
     parser.add_argument('--out', type=Path)
     args = parser.parse_args()
 

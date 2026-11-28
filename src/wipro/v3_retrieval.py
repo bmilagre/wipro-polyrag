@@ -17,7 +17,7 @@ from .entity_resolution import Catalog, Entry, resolve_mentions, without_legal_f
 from .graph_search import FOLLOWED, document_node, edge_exclusions, search as graph_search
 from .query_interpretation import SlmInterpreter, asks_past
 
-V3_VERSION = 'v3-retrieval-v5'
+V3_VERSION = 'v3-retrieval-v6'
 TOP_K = 5
 # The organization whose knowledge base the corpus is (as customer_confirmation, E43). It is a
 # party of every contract, so it neither starts a graph search nor tells documents apart.

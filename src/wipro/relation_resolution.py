@@ -13,7 +13,7 @@ from .relation_schema import (ENTITY_KINDS, RELATION_TYPES, RULE_VERSION, RESPON
                               check_relation, response_schema_sha256, schema_sha256, valid_span)
 from .slm_extraction import word_windows
 from .contract_family import RULE as CONTRACT_FAMILY, derive as derive_contract_family
-from .version_edges import RULE as VERSION_EDGES, repair as repair_version_edge, scope_kind
+from .version_edges import RULE as VERSION_EDGES, changed_terms, repair as repair_version_edge, scope_kind
 
 RESOLVER_RULES = (VERSION_EDGES, CONTRACT_FAMILY)
 
@@ -98,7 +98,7 @@ class Resolver:
         self.rules = tuple(rules)
         self.documents = {doc['doc_id']: doc for doc in documents}
         self.aliases = defaultdict(set)
-        self.identifiers = defaultdict(set)   # confirmed document identifiers only (version-edges-v1)
+        self.identifiers = defaultdict(set)   # confirmed document identifiers only (version-edges-v2)
         for doc in documents:
             for name in (doc['doc_id'], doc.get('title')):
                 if name:
@@ -147,6 +147,7 @@ class Resolver:
         if row.get('windows_expected') != expected or row.get('windows_completed') != expected:
             raise ValueError(f'{doc_id}: incomplete window coverage blocks graph synchronization.')
         candidates, edges = [], {}
+        terms = changed_terms(text) if VERSION_EDGES in self.rules else []
         items = [(deepcopy(original), False) for original in row['candidates']]
         if CONTRACT_FAMILY in self.rules:
             # E47: header-based family edges; the category and identifier are confirmed columns.
@@ -205,6 +206,7 @@ class Resolver:
                 'text_sha256': row['text_sha256']})
             if VERSION_EDGES in self.rules and candidate['type'] in ('AMENDS', 'SUPERSEDES'):
                 edge['scope_kind'] = scope_kind(candidate['scope'])   # not part of the identity (E45)
+                edge['changed_terms'] = terms                          # not part of the identity (E48)
             if candidate['evidence'] not in edge['evidence']:
                 edge['evidence'].append(candidate['evidence'])
             for extra in ((repair or {}).get('heading_evidence'), candidate.get('contract_evidence')):

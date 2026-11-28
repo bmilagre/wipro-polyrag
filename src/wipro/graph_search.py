@@ -1,4 +1,4 @@
-"""V3 graph search (Ansatz B, E21, A') and edge-based exclusions (E16, E22, E45).
+"""V3 graph search (Ansatz B, E21, A') and edge-based exclusions (E16, E22, E45, E48).
 
 Up to three rounds; each round asks AGE for the typed edges around the current frontier, and
 Python decides which nodes continue. Only edges that state a role in a contract family are
@@ -85,18 +85,33 @@ def _day(value) -> date | None:
         return None
 
 
+def _changes_fact(edge: dict, fact: str | None) -> bool:
+    """The changing document restates the sought fact with a new value (`changed_terms`, E48):
+    one of its terms of at least two words occurs word-exactly in the sought fact."""
+    if not fact:
+        return False
+    for term in edge.get('changed_terms') or []:
+        term = canonical(term)
+        if len(term.split()) >= 2 and re.search(r'(?<!\w)' + re.escape(term) + r'(?!\w)', fact):
+            return True
+    return False
+
+
 def edge_exclusions(edges: list[dict], validity, sought_fact: str | None, *,
                     source_valid_from: dict | None = None, later_changes: bool = False) -> tuple[dict, list[dict]]:
     """Exclusions from confirmed version edges for the validity period [start, end).
 
     The date of an edge is its own `valid_from`, else the confirmed `valid_from` of the changing
     (source) document. Returns (doc_id -> reasons, edge roles for the record). Partial changes
-    never exclude the base document; an edge without any date never confirms anything in time.
+    exclude the base document only for a question about a term the changing document restates with
+    a new value (`superseded_term`, E48); of several changes that restate it, only the latest holds
+    it. An edge without any date never confirms anything in time.
     `later_changes` (questions about the end of a term): a change that takes effect later is
     already agreed and is never excluded as not yet effective.
     """
     reasons: dict[str, list[str]] = {}
     roles = []
+    restating: dict[str, list[tuple[date, str]]] = {}
     fact = canonical(sought_fact) if sought_fact else None
     source_valid_from = source_valid_from or {}
     for edge in sorted(edges, key=lambda e: e['edge_id']):
@@ -116,9 +131,26 @@ def edge_exclusions(edges: list[dict], validity, sought_fact: str | None, *,
         elif edge['type'] == 'SUPERSEDES' and whole and valid_from <= validity.start:
             reasons.setdefault(edge['target_doc_id'], []).append('superseded')
             role = 'superseded'
+        elif not whole and valid_from <= validity.start and _changes_fact(edge, fact):
+            reasons.setdefault(edge['target_doc_id'], []).append('superseded_term')
+            role = 'superseded_term'
         elif not whole:
             role = 'partial_change'
         roles.append({'edge_id': edge['edge_id'], 'type': edge['type'], 'source': edge['source_doc_id'],
                       'target': edge['target_doc_id'], 'valid_from': str(valid_from) if valid_from else None,
                       'date_source': date_source, 'whole_document': whole, 'role': role})
+        if role == 'superseded_term':
+            restating.setdefault(edge['target_doc_id'], []).append((valid_from, edge['source_doc_id']))
+    # Several changes of the same base restate the sought term: only the latest one in force holds it
+    # (an amendment's value ends where a renewal restates the term, E48). Equal dates decide nothing.
+    for changes in restating.values():
+        latest = max(day for day, _ in changes)
+        if sum(day == latest for day, _ in changes) == 1:
+            later = next(source for day, source in changes if day == latest)
+            for day, source in sorted(changes):
+                if day < latest and source != later:
+                    reasons.setdefault(source, []).append('superseded_term')
+                    roles.append({'edge_id': None, 'type': 'RESTATED', 'source': later, 'target': source,
+                                  'valid_from': str(latest), 'date_source': None, 'whole_document': False,
+                                  'role': 'superseded_term'})
     return reasons, roles
