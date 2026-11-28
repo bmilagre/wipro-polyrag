@@ -141,6 +141,9 @@ def main():
         command.add_argument("--no-graph", action="store_true",
                              help="V3 ablation A2: no graph search and no edge-based exclusions")
         command.add_argument("--graph", default="wipro_knowledge", help="V3: AGE graph name")
+        command.add_argument("--answer", action="store_true",
+                             help="Also generate an answer with the shared prompt (same for all variants, E26)")
+        command.add_argument("--answer-model", default="gemma4:e4b", help="Local answer model (Ollama)")
     args = parser.parse_args()
     if args.command == "ingest":
         try:
@@ -218,6 +221,7 @@ def main():
     embedder = OllamaEmbedder(cfg)
     store = None
     v3 = None
+    answerer = None
     progress = IngestProgress(enabled=not args.no_progress) if args.command == "ingest" else None
     try:
         if progress:
@@ -242,6 +246,17 @@ def main():
             from .graph_store import GraphReader
             graph = None if args.no_graph else GraphReader(store.conn, args.graph)
             v3 = V3Retriever(store, interpreter, interval_filter=not args.no_interval_filter, graph=graph)
+        if args.command in ("search", "evaluate") and args.answer:
+            from hashlib import sha256 as _sha256
+            from tokenizers import Tokenizer
+            from .answer_generation import AnswerGenerator
+            from .llm_backend import make_client
+            tokenizer = Tokenizer.from_file(cfg.tokenizer_path)
+            answerer = AnswerGenerator(
+                make_client(cfg.ollama_url, timeout=args.slm_timeout), args.answer_model,
+                lambda text: len(tokenizer.encode(text, add_special_tokens=False).ids),
+                tokenizer_id="gemma:" + _sha256(Path(cfg.tokenizer_path).read_bytes()).hexdigest()[:16])
+            answerer.check_model()
         if args.command == "init-db":
             store.initialize(args.schema, manifest)
             emit({"initialized": True, "dimension": manifest["dimension"], "config_id": digest(manifest)})
@@ -298,9 +313,11 @@ def main():
             started = time.perf_counter()
             hits, extra = retrieve(args.variant, args.query, store, embedder, manifest,
                                    as_of=args.as_of, v3=v3)
+            elapsed = time.perf_counter() - started
+            if answerer:
+                extra["answer"] = answerer.answer(args.query, args.as_of, hits)
             emit({"query": args.query, "variant": args.variant, "as_of": args.as_of, "hits": hits,
-                  "elapsed_seconds": time.perf_counter() - started,
-                  "config_id": digest(manifest), **extra})
+                  "elapsed_seconds": elapsed, "config_id": digest(manifest), **extra})
         elif args.command == "evaluate":
             rows = [json.loads(line) for line in args.questions.read_text(encoding="utf-8").splitlines()
                     if line.strip()]
@@ -319,10 +336,14 @@ def main():
                 started = time.perf_counter()
                 hits, extra = retrieve(args.variant, row["query"], store, embedder, manifest,
                                        as_of=row.get("as_of"), v3=v3)
+                elapsed = time.perf_counter() - started
                 metrics = retrieval_metrics(hits, row["relevant_doc_ids"])
                 scores.append(metrics)
+                if answerer:
+                    # Only question and reference date reach the prompt; no gold fields.
+                    extra["answer"] = answerer.answer(row["query"], row.get("as_of"), hits)
                 emit({"query_id": row["query_id"], "variant": args.variant, "metrics": metrics,
-                      "hits": hits, "elapsed_seconds": time.perf_counter() - started,
+                      "hits": hits, "elapsed_seconds": elapsed,
                       "config_id": digest(manifest), **extra})
             eligible = [s for s in scores if s["relevant_documents"]]
             emit({"summary": {
@@ -337,6 +358,8 @@ def main():
         embedder.close()
         if v3:
             v3.interpreter.client.close()
+        if answerer:
+            answerer.client.close()
         if store:
             store.close()
 

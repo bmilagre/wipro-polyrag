@@ -468,12 +468,13 @@ class Store:
 
     def v3_exclusions(self, *, validity: tuple | None, customers: list[str] | None,
                       document_type: str | None, later_changes: bool = False,
-                      drafts: bool = True) -> dict[str, list[str]]:
+                      drafts: bool = True, service: tuple | None = None) -> dict[str, list[str]]:
         """Hard exclusions from confirmed values only (E16): doc_id -> reasons.
 
         validity: half-open [start, end) the value must hold in; a confirmed document is excluded
         when its [valid_from, valid_to) does not overlap (`interval`), a confirmed invoice when its
-        service period (E46) does not overlap (`service_period`). Unknown or conflicting values
+        service period (E46) does not overlap `service` (the billing month named in the question,
+        else `validity`; reason `service_period`). Unknown or conflicting values
         never exclude. later_changes (questions about the end of a term): a document that only
         starts later is already agreed and stays; only documents that ended before are excluded.
         customers: confirmed customer names asked for; documents whose confirmed customer differs
@@ -489,6 +490,9 @@ class Store:
                        OR (valid_to IS NOT NULL AND valid_to <= %s))
             """, (later_changes, end, start)):
                 reasons.setdefault(row['doc_id'], []).append('interval')
+        service = service or validity
+        if service is not None:
+            start, end = service
             for row in self.conn.execute("""
                 SELECT doc_id FROM (
                   SELECT d.doc_id, array_agg(DISTINCT c->>'normalized_value') AS periods

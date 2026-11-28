@@ -638,3 +638,31 @@ def test_graph_reader_against_age(db):
     finally:
         store.conn.execute('SELECT ag_catalog.drop_graph(%s, true)', (graph,))
 
+
+# --- Billing month (E46, taken over from PR #23) ---------------------------------------------------
+
+@pytest.mark.parametrize('question,month', [
+    ('As of 6 December 2025, which rate was invoiced for November 2025 under the reservation?', (2025, 11)),
+    ('Which amount was billed in March 2026?', (2026, 3)),
+    ('What is the rate on 1 March 2026?', None),
+])
+def test_billing_month_is_read_from_the_question(question, month):
+    from wipro.v3_retrieval import billing_period
+    period = billing_period(question)
+    assert (period and (period.start.year, period.start.month)) == (month or None)
+
+
+def test_billing_month_sets_the_service_window_but_not_the_validity():
+    from datetime import date
+    store = FakeStore()
+    question = 'As of 6 December 2025, which rate was invoiced for November 2025 under Fjordhall?'
+    output = raw(entities=[{'text': 'Fjordhall', 'kind': 'Organization'}], intent='valid_value',
+                 times=[{'text': '6 December 2025', 'role': 'validity'}])
+    _, extra = V3Retriever(store, FakeInterpreter(output), graph=FakeGraph()).retrieve(question, None, FakeEmbedder(), {})
+    kwargs = store.calls[0][1]
+    assert kwargs['service'] == (date(2025, 11, 1), date(2025, 12, 1))
+    assert kwargs['validity'] == (date(2025, 12, 6), date(2025, 12, 7))
+    assert extra['v3']['billing_period']['start'] == '2025-11-01'
+    a1 = FakeStore()
+    V3Retriever(a1, FakeInterpreter(output), graph=FakeGraph(), interval_filter=False).retrieve(question, None, FakeEmbedder(), {})
+    assert a1.calls[0][1]['service'] is None and a1.calls[0][1]['validity'] is None

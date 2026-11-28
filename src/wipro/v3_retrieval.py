@@ -15,9 +15,9 @@ import time
 from .config import digest
 from .entity_resolution import Catalog, Entry, resolve_mentions, without_legal_form
 from .graph_search import FOLLOWED, document_node, edge_exclusions, search as graph_search
-from .query_interpretation import SlmInterpreter, asks_past
+from .query_interpretation import _MONTH, Period, SlmInterpreter, asks_past, parse_period
 
-V3_VERSION = 'v3-retrieval-v6'
+V3_VERSION = 'v3-retrieval-v7'
 TOP_K = 5
 # The organization whose knowledge base the corpus is (as customer_confirmation, E43). It is a
 # party of every contract, so it neither starts a graph search nor tells documents apart.
@@ -26,6 +26,10 @@ OWN_ORGANISATION = 'redwood inference'
 _TERM_END = re.compile(r'\b(?:end\w*|expir\w*|terminat\w*|renew\w*|term|laufzeit\w*|ablauf\w*|kündig\w*)\b', re.I)
 # Questions that compare a document with another one ("does the invoice match the contract?"): the
 # named document type is one side of the comparison and excludes nothing.
+# Billing month named in the question ("invoiced for November 2025"): the service period an invoice
+# must cover (E46, from PR #23). Without it the validity period is used.
+_BILLED = re.compile(r'\b(?:invoiced|billed|charged|invoices?|billing)\s+(?:for|in)\s+(?:the\s+month\s+of\s+)?'
+                     r'(?P<month>' + _MONTH + r'\s+\d{4})', re.I)
 _COMPARISON = re.compile(r'\b(?:match\w*|compar\w*|consistent|differ\w*|discrepan\w*|deviat\w*|abweich\w*|übereinstimm\w*|vergleich\w*|entsprich\w*)\b', re.I)
 
 
@@ -43,6 +47,12 @@ def asks_term_end(sought_fact: str | None, question: str) -> bool:
     """A question about the current or coming end of a term; a past-tense question ("which end
     applied on ...") asks what held then, and a later agreement did not hold yet."""
     return bool(_TERM_END.search(sought_fact or question)) and not asks_past(question)
+
+
+def billing_period(query: str) -> Period | None:
+    match = _BILLED.search(query)
+    period = parse_period(match.group('month')) if match else None
+    return period if period and period.precision == 'month' else None
 
 
 def asks_comparison(question: str) -> bool:
@@ -127,12 +137,15 @@ class V3Retriever:
             interval = period if self.interval_filter else None
             later = asks_term_end(interpretation.sought_fact, query)
             comparison = asks_comparison(query)
+            billed = billing_period(query) if self.interval_filter else None   # A1: no time window
             log['term_end'], log['comparison'] = later, comparison
+            log['billing_period'] = billed.as_dict() if billed else None
             exclusions = self.store.v3_exclusions(
                 validity=(interval.start, interval.end) if interval else None,
                 customers=customer['matches'] if customer and customer['matches'] else None,
                 document_type=None if comparison else interpretation.document_type, later_changes=later,
-                drafts=interpretation.intent != 'contradiction')
+                drafts=interpretation.intent != 'contradiction',
+                service=(billed.start, billed.end) if billed else None)
             organizations = self._question_organizations(entities, customer)
             log['organizations'] = sorted(organizations)
             if organizations:

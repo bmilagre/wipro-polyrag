@@ -232,6 +232,26 @@ W 0.50 · 0 %, Z1 1.00 · 100 %, Z2 0.92 · 62 %, Z3 0.90 · 80 %.
 - Vor einer Übernahme in `wipro_v3`: Backup, dann `sync-graph --rule version-edges-v2 --rule
   contract-family-v1` (siehe Versionskanten); danach echter Lauf statt Simulation.
 
+## Übernahme aus PR #23 (27.11.2026)
+
+Cyrill hat A' parallel auf einem älteren Stand umgesetzt (`feat/v3-typed-edges`, PR #23). Der
+Branch lässt sich nicht mergen (Konflikte in zehn Dateien). Übernommen in `feat/v3-retrieval`:
+
+- Gemeinsame Antwortgenerierung `answer_generation.py` mit `--answer` (siehe
+  [v3-retrieval.md](v3-retrieval.md), Schritt 6) und deren Tests.
+- `run_evaluation.py`: Ablationen `v3-a1`/`v3-a2` als eigene Varianten, `--db`, `--answer`,
+  `--testkatalog`.
+- Abrechnungsmonat aus der Frage als Fenster für den Leistungszeitraum (`v3-retrieval-v7`). Betrifft
+  auf der Entwicklung die beiden W-Fragen: Bisher hätte das Referenzdatum (6. Dezember 2025 bzw.
+  6. März 2026) die Rechnung des gefragten Vormonats ausgeschlossen, sobald ihr Leistungszeitraum
+  bestätigt ist.
+
+Schon vorhanden und daher nicht übernommen: Entwürfe ausschliessen, Laufzeitende behält spätere
+Dokumente (bei uns zusätzlich nur im Präsens), Datum des ändernden Dokuments für undatierte
+Kanten, kein Fachtyp-Filter bei Vergleichsfragen (bei uns über Vergleichswörter statt zweier
+genannter Typen), Prompt-Präzisierung zu Organisationen. Ein Lauf mit Antworten auf diesem Stand
+steht aus.
+
 ## Hinweis: Restore von `wipro_v3` mit AGE
 
 Nach `pg_restore` verweist `ag_catalog.ag_graph.graphid` noch auf die Namespace-OID des Servers;

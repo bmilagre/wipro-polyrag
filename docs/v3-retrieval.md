@@ -442,6 +442,8 @@ stop
     Laufzeitende betrifft; sonst behalten, Rolle `skipped_future`.
   - **Leistungszeitraum (E46):** Eine Rechnung mit genau einem bestätigten `service_period`,
     der den Gültigkeitszeitraum nicht überlappt, ist ausgeschlossen (`service_period`).
+    Nennt die Frage einen Abrechnungsmonat („invoiced for November 2025“), gilt dieser Monat
+    statt des Gültigkeitszeitraums (`billing_period` im Protokoll; übernommen aus PR #23).
     Rechnungen ohne Zeitraum bleiben. Gehört zum Intervallfilter (entfällt in A1).
   - **Vertragspartei:** Nennt die Frage aufgelöste Organisationen (ohne die eigene), wird ein
     Dokument ausgeschlossen, dessen bestätigte Parteien (Kunde E41/E43, Aussteller E46,
@@ -562,6 +564,16 @@ stop
 - Antwortanweisung (E16): belegt antworten, Unsicherheit benennen oder begründet enthalten;
   nichts behaupten, was nicht im Kontext steht.
 - Fehlende oder erfundene Quellenkennungen werden markiert.
+- Umsetzung (`answer_generation.py`, `answer-v1`, übernommen aus PR #23 von Cyrill): Option
+  `--answer` bei `search` und `evaluate`, Modell `--answer-model` (Standard `gemma4:e4b`, Digest
+  geprüft). Ganze Chunks in Rangfolge, höchstens fünf, bis zum Budget von 4'000 Tokens
+  (Tokenizer der Gemma-Familie, Kennungen zählen mit); der erste Chunk, der nicht mehr passt,
+  beendet die Auswahl. `temperature` 0, `seed` 0, höchstens 512 neue Tokens. Protokoll:
+  Quellen, genutzte Tokens, zitierte und ungültige Kennungen, `without_citation`.
+- Ablationen und Antworten in einem Lauf: `scripts/run_evaluation.py --db wipro_v3 --variants
+  v1 v2 v3 v3-a1 v3-a2 --answer --testkatalog …` (`v3-a1` ohne Intervallfilter, `v3-a2` ohne
+  Graph).
+
 ## Integration
 
 - `wipro search --variant v3` und `wipro evaluate --variant v3`; `VARIANTS` um `v3`
