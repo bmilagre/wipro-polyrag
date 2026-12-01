@@ -13,9 +13,10 @@ from .relation_schema import (ENTITY_KINDS, RELATION_TYPES, RULE_VERSION, RESPON
                               check_relation, response_schema_sha256, schema_sha256, valid_span)
 from .slm_extraction import word_windows
 from .contract_family import RULE as CONTRACT_FAMILY, derive as derive_contract_family
+from .ticket_references import RULE as TICKET_REFERENCES, derive as derive_ticket_references
 from .version_edges import RULE as VERSION_EDGES, changed_terms, repair as repair_version_edge, scope_kind
 
-RESOLVER_RULES = (VERSION_EDGES, CONTRACT_FAMILY)
+RESOLVER_RULES = (VERSION_EDGES, CONTRACT_FAMILY, TICKET_REFERENCES)
 
 
 def canonical(text):
@@ -148,13 +149,18 @@ class Resolver:
             raise ValueError(f'{doc_id}: incomplete window coverage blocks graph synchronization.')
         candidates, edges = [], {}
         terms = changed_terms(text) if VERSION_EDGES in self.rules else []
-        items = [(deepcopy(original), False) for original in row['candidates']]
+        items = [(deepcopy(original), None) for original in row['candidates']]   # (candidate, deriving rule)
         if CONTRACT_FAMILY in self.rules:
             # E47: header-based family edges; the category and identifier are confirmed columns.
             for derived in derive_contract_family(text, doc_id, document.get('document_type'),
                                                   document.get('document_identifier'), self.identifiers):
                 derived['candidate_id'] = candidate_id(derived)
-                items.append((derived, True))
+                items.append((derived, CONTRACT_FAMILY))
+        if TICKET_REFERENCES in self.rules:
+            # E49: an issue ticket references the documents whose confirmed identifier it names.
+            for derived in derive_ticket_references(text, doc_id, document.get('document_form'), self.identifiers):
+                derived['candidate_id'] = candidate_id(derived)
+                items.append((derived, TICKET_REFERENCES))
         for candidate, from_rule in items:
             if from_rule:
                 spans = [candidate['evidence']] + [candidate[side]['evidence'] for side in ('source', 'target')
@@ -186,7 +192,7 @@ class Resolver:
                     if chunk['char_start'] < evidence['end'] and evidence['start'] < chunk['char_end']})
             if not chunk_ids:
                 issues.append('Evidence has no stored chunk reference')
-            rule = CONTRACT_FAMILY if from_rule else RULE_VERSION + ('+' + VERSION_EDGES if repair else '')
+            rule = from_rule or RULE_VERSION + ('+' + VERSION_EDGES if repair else '')
             candidate['validation'] = {'rule': rule, 'issues': issues, 'pending': issues}
             if repair:
                 candidate['version_repair'] = repair
