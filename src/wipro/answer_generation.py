@@ -36,6 +36,15 @@ applies, say so.
 
 _CITATION = re.compile(r'\[S(\d+)\]')
 
+# Frozen for the main measurement (E50): checked on all development runs with answers. Every answer
+# record carries answer_config_id = digest(config()); FROZEN_CONFIG_ID proves model digest, prompt,
+# decoding, budget and tokenizer at once (scripts/check_answer_config.py).
+FROZEN_MODEL = 'gemma4:e4b'
+FROZEN_MODEL_DIGEST = 'dc35e8d9c6061baa6f0fa870975ab6932e2542b579b13ea0f199fa4bb7300c9c'
+FROZEN_TOKENIZER = 'gemma:6852f8d561078cc0'
+FROZEN_PROMPT_SHA256 = '9766271232338b316a9d95a47ff65af70cd9efa8416a441d2de686034a299798'
+FROZEN_CONFIG_ID = 'c7389945cb5cb86e3359f1de333eb1e03b25ccc59caad8592dc5f76e19189b2b'
+
 
 def prompt_sha256() -> str:
     return hashlib.sha256(SYSTEM_PROMPT.encode('utf-8')).hexdigest()
