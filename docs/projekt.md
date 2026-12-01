@@ -10,7 +10,7 @@ Die erste Implementierung liegt in `src/wipro/`. Sie importiert Originaltexte,
 erzeugt 500/100-Chunks, prüft lokale Embeddings und sucht die fünf nächsten
 Chunks mit pgvector. Startanleitung: [docs/v1-start.md](v1-start.md).
 Tests liegen in `tests/`; Abhängigkeiten sind in `uv.lock` festgeschrieben.
-Der EnterpriseRAG-Downloader ist implementiert; Details stehen in der [Benchmark-Anleitung](benchmark.md). Antwortgenerierung und ein echter Benchmarklauf sind noch offen.
+Der EnterpriseRAG-Downloader ist implementiert; Details stehen in der [Benchmark-Anleitung](benchmark.md). Die gemeinsame Antwortgenerierung für alle Varianten ist implementiert (`src/wipro/answer_generation.py`, E26) und auf den Redwood-Entwicklungsfragen gelaufen ([V3-Entwicklung](v3-entwicklung.md)); die Hauptmessung ist noch offen.
 Herkunft übernommener Codeteile: [NOTICE.md](../NOTICE.md).
 
 ## Zweck
