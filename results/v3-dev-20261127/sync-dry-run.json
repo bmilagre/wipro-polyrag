@@ -1,0 +1,1 @@
+{"documents": 50281, "edges_inserted": 1, "edges_updated": 12, "edges_unchanged": 150511, "edges_deleted": 0, "edges_retained_due_to_pending": 0, "unresolved_candidates": 124061, "jsonb_updated": 13, "dry_run": true, "graph": "wipro_knowledge", "rules": ["version-edges-v2", "contract-family-v1"]}

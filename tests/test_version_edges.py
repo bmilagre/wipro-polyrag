@@ -3,7 +3,7 @@ import pytest
 from wipro.config import text_hash
 from wipro.relation_extraction import bind_relation
 from wipro.relation_resolution import Resolver
-from wipro.version_edges import heading_target, scope_kind
+from wipro.version_edges import changed_terms, heading_target, scope_kind
 
 BASE = 'Service Agreement\nDocument identifier: RW-VALE-BASE-2027\n\n1. Telemetry retention is 6 months.\n'
 MLA = 'MODEL LICENSE AGREEMENT\nContract no.: ORL-LIC-2025-04\n\n4.1 Revenue share 9%.\n'
@@ -35,7 +35,7 @@ def raw(relation, evidence, target, scope='', kind='Document'):
             'role': '', 'scope': scope, 'conditions': '', 'valid_from': '', 'valid_to': ''}
 
 
-def resolve(text, items, rules=('version-edges-v1',)):
+def resolve(text, items, rules=('version-edges-v2',)):
     source = doc('src', text)
     resolver = Resolver(TARGETS + [source], 'corpus', rules)
     row = {'schema_version': 'relation-candidates-v1', 'doc_id': 'src', 'text_sha256': text_hash(text),
@@ -54,7 +54,7 @@ def test_partial_supersession_takes_the_affected_contract_from_the_heading():
     assert resolve(text, [item], rules=())[0][0]['status'] == 'candidate'
     [c], [edge] = resolve(text, [item])
     assert c['status'] == 'confirmed' and c['version_repair']['target_from'] == 'heading'
-    assert c['validation']['rule'] == 'relation-checks-v1+version-edges-v1'
+    assert c['validation']['rule'] == 'relation-checks-v1+version-edges-v2'
     assert (edge['type'], edge['target_node']['doc_id'], edge['scope']) == ('SUPERSEDES', 'mla', 'Clause 4.1 (Revenue Share)')
     assert [e['text'] for e in edge['evidence']] == [item['evidence'], 'ORL-LIC-2025-04']
 
@@ -96,6 +96,8 @@ def test_executed_statements_without_this_document_as_subject(sentence, scope, r
     ('Discussion Draft', 'The parties supplement Clause 4 (telemetry retention) of RW-VALE-BASE-2027.'),
     ('Service Addendum', 'If approved, this proposal would amend Clause 4 (telemetry retention) of RW-VALE-BASE-2027.'),
     ('Service Addendum', 'The parties may supplement Clause 4 (telemetry retention) of RW-VALE-BASE-2027.'),
+    ('Service Addendum', 'The parties plan to supplement Clause 4 (telemetry retention) of RW-VALE-BASE-2027.'),
+    ('Service Addendum', 'Proposed: the parties supplement Clause 4 (telemetry retention) of RW-VALE-BASE-2027.'),
     ('Archive Index', 'Clause 4 (telemetry retention) of RW-VALE-BASE-2027 is listed in the archive.'),
 ])
 def test_drafts_proposals_modal_statements_and_mentions_stay_unconfirmed(heading, sentence):
@@ -149,3 +151,51 @@ def test_version_edges_carry_scope_kind_outside_their_identity():
     _, [edge] = resolve(partial, [raw('SUPERSEDES', '1.2 This Amendment No. 1 supersedes Clause 4.1 (Revenue Share).',
                                       'Model License Agreement ORL-LIC-2025-04', scope='Clause 4.1 (Revenue Share)')])
     assert edge['scope_kind'] == 'part'
+
+
+NOTICE = ('Scan of the letter\n\nHelsinki, 28 January 2026\nOur ref.: VND-TRM-2026-01\nContract: RW-VALE-BASE-2027\n'
+          'Notification of adjustment\n\nbased on clause 7 and the planned closure of the pool, we adjust the '
+          'contractual terms as follows, effective 2026-01-28:\n- end of the term: from 2027-03-31 to 2026-04-30\n\n'
+          'All other terms remain unchanged.\n')
+NOTICE_SENTENCE = ('based on clause 7 and the planned closure of the pool, we adjust the contractual terms as follows, '
+                   'effective 2026-01-28:')
+
+
+def test_supplier_notice_amends_the_contract_of_its_contract_line_from_its_effective_date():
+    # E48: `planned` describes the closure, not the change; the contract is named in the header only.
+    item = raw('AMENDS', NOTICE_SENTENCE, 'RW-VALE-BASE-2027', scope='end of the term: from 2027-03-31 to 2026-04-30')
+    [c], [edge] = resolve(NOTICE, [item])
+    assert c['status'] == 'confirmed' and c['version_repair']['target_from'] == 'heading'
+    assert c['version_repair']['valid_from'] == '2026-01-28'
+    assert (edge['type'], edge['target_node']['doc_id'], edge['valid_from']) == ('AMENDS', 'base', '2026-01-28')
+    assert edge['scope_kind'] == 'part' and edge['changed_terms'] == ['end of the term']
+    assert 'RW-VALE-BASE-2027' in [ev['text'] for ev in edge['evidence']]
+
+
+def test_notice_with_a_governing_modal_or_two_contracts_stays_unconfirmed():
+    modal = NOTICE.replace('we adjust', 'we plan to adjust')
+    sentence = NOTICE_SENTENCE.replace('we adjust', 'we plan to adjust')
+    [c], edges = resolve(modal, [raw('AMENDS', sentence, 'RW-VALE-BASE-2027', scope='end of the term')])
+    assert c['status'] == 'candidate' and edges == []
+    two = NOTICE.replace('Notification', 'Contract: ORL-LIC-2025-04\nNotification')
+    [c], edges = resolve(two, [raw('AMENDS', NOTICE_SENTENCE, 'RW-VALE-BASE-2027', scope='end of the term')])
+    assert c['status'] == 'candidate' and edges == []
+
+
+def test_heading_target_accepts_one_contract_line_and_the_same_contract_twice():
+    assert heading_target('Notice\nContract: KLD-RSV-2025-03\n')[0] == 'KLD-RSV-2025-03'
+    assert heading_target('AMENDMENT\nto the Agreement KLD-RSV-2025-03\nContract no.: KLD-RSV-2025-03\n')[0] == 'KLD-RSV-2025-03'
+    assert heading_target('Notice\nContract: KLD-RSV-2025-03\nContract: NFC-CRA-2025-0042\n') is None
+
+
+def test_changed_terms_are_the_rows_after_the_changes_line():
+    amendment = ('1. CHANGES\n1.1 With effect from 2025-09-01 the following terms apply:\n\n'
+                 '| Reserved H100 SXM capacity | 160 × H100 SXM (previously 96 × H100 SXM) |\n'
+                 '| H100 SXM rate per GPU-hour | EUR 1.89 (previously EUR 1.94) |\n\n'
+                 '1.2 This Amendment No. 1 supersedes Annex 1.\n| Other | row |\n')
+    assert changed_terms(amendment) == ['Reserved H100 SXM capacity', 'H100 SXM rate per GPU-hour']
+    header = 'the following terms apply:\n| Term | New value |\n|---|---|\n| B200 rate per GPU-hour | USD 3.40 |\n'
+    assert changed_terms(header) == ['B200 rate per GPU-hour']
+    assert changed_terms(NOTICE) == ['end of the term']
+    assert changed_terms('This Amendment supersedes Schedule A.\n| Rate | 1 |\n') == []
+    assert changed_terms('the following terms apply:\n1.2 Text first.\n| Rate | 1 |\n') == []

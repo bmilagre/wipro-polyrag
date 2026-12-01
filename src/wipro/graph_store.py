@@ -93,14 +93,14 @@ class GraphStore:
                      f'MERGE (s)-[r:{edge["type"]} {{edge_id: $id}}]->(t) '
                      'SET r.managed_by = $manager, r.owner_doc_id = $owner, r.payload_json = $payload, '
                      'r.role = $role, r.scope = $scope, r.conditions = $conditions, '
-                     'r.valid_from = $valid_from, r.valid_to = $valid_to, r.scope_kind = $scope_kind, r.run_id = $run_id, '
+                     'r.valid_from = $valid_from, r.valid_to = $valid_to, r.scope_kind = $scope_kind, r.changed_terms = $changed_terms, r.run_id = $run_id, '
                      'r.evidence_chunk_ids = $chunks RETURN r.edge_id',
                      {'source': source['entity_id'], 'target': target['entity_id'], 'id': edge['edge_id'],
                       'manager': MANAGER, 'owner': edge['owner_doc_id'], 'payload': json_text(edge),
                       'role': edge['role'], 'scope': edge['scope'], 'conditions': edge['conditions'],
                       'valid_from': norm_date(edge['valid_from']) if edge['valid_from'] else None,
                       'valid_to': norm_date(edge['valid_to']) if edge['valid_to'] else None,
-                      'scope_kind': edge.get('scope_kind'), 'run_id': edge['provenance']['run_id'],
+                      'scope_kind': edge.get('scope_kind'), 'changed_terms': edge.get('changed_terms'), 'run_id': edge['provenance']['run_id'],
                       'chunks': sorted({chunk for evidence in edge['evidence'] for chunk in evidence['chunk_ids']})})
 
     def sync(self, run, *, dry_run=False, namespace=None, rules=()):
@@ -160,3 +160,105 @@ class GraphStore:
             return counts
         finally:
             self._cleanup()
+
+
+class GraphReader:
+    """Read-only AGE access for V3 (docs/v3-retrieval.md, Ansatz B). Takes no locks.
+
+    Every query is a parameterized Cypher template with node and edge labels from the allowlist
+    and a property map on the anchor node; AGE then uses the per-label GIN and start/end indexes
+    (an unlabeled, undirected pattern scans every label table: about 30 s instead of a few ms on
+    wipro_v3).
+    """
+    _EDGE = ('{type: label(r), edge_id: r.edge_id, other: m.entity_id, other_kind: label(m), '
+             'other_doc_id: m.doc_id, scope: r.scope, role: r.role, conditions: r.conditions, '
+             'valid_from: r.valid_from, valid_to: r.valid_to}')
+
+    def __init__(self, conn, graph=DEFAULT_GRAPH):
+        self.store = GraphStore(conn, graph)
+        self.conn = conn
+        self.graph = graph
+
+    def _read(self, queries):
+        """Run [(query, parameters)] in one read transaction; returns one result list per query."""
+        with self.conn.transaction():
+            if not self.conn.execute("SELECT 1 FROM pg_extension WHERE extname='age'").fetchone():
+                raise ValueError('AGE is not installed; run wipro init-graph first.')
+            self.conn.execute("LOAD 'age'")
+            self.conn.execute("SELECT set_config('search_path', 'ag_catalog,' || current_setting('search_path'), true)")
+            if not self.store._exists():
+                raise ValueError(f'Graph {self.store.graph} does not exist; run wipro init-graph first.')
+            try:
+                return [self.store._cypher(query, parameters) for query, parameters in queries]
+            finally:
+                self.store._cleanup()
+
+    @staticmethod
+    def _labels(kind: str, types) -> list[str]:
+        if kind not in ENTITY_KINDS:
+            raise ValueError(f'Unsupported node kind {kind!r}')
+        unknown = set(types) - set(RELATION_TYPES)
+        if unknown:
+            raise ValueError(f'Unsupported edge types {sorted(unknown)}')
+        return sorted(set(types))
+
+    def nodes(self) -> list[dict]:
+        """All non-document entity nodes with name and label (for entity resolution)."""
+        return self._read([('MATCH (n) WHERE label(n) <> $document AND n.name IS NOT NULL '
+                            'RETURN {entity_id: n.entity_id, name: n.name, kind: label(n)}',
+                            {'document': 'Document'})])[0]
+
+    def neighbors(self, nodes: list[tuple[str, str]], types) -> list[dict]:
+        """Edges of the given types in both directions around (entity_id, kind) nodes."""
+        queries, keys = [], []
+        for entity_id, kind in sorted(set(nodes)):
+            for relation in self._labels(kind, types):
+                for outgoing, pattern in ((True, f'-[r:{relation}]->'), (False, f'<-[r:{relation}]-')):
+                    queries.append((f'MATCH (n:{kind} {{entity_id: $id}}){pattern}(m) RETURN ' + self._EDGE,
+                                    {'id': entity_id}))
+                    keys.append((entity_id, outgoing))
+        if not queries:
+            return []
+        return [{**edge, 'node': entity_id, 'outgoing': outgoing}
+                for (entity_id, outgoing), rows in zip(keys, self._read(queries)) for edge in rows]
+
+    def neighbors_named(self, names: list[tuple[str, str]], types) -> list[dict]:
+        """Edges of the given types around every node of a kind with exactly this stored name.
+
+        Organizations without legal form exist once per document (namespace), e.g. 2'190 nodes
+        named "Redwood"; one query per (kind, name, type, direction) instead of one per node.
+        """
+        queries, keys = [], []
+        for kind, name in sorted(set(names)):
+            for relation in self._labels(kind, types):
+                for outgoing, pattern in ((True, f'-[r:{relation}]->'), (False, f'<-[r:{relation}]-')):
+                    queries.append((f'MATCH (n:{kind} {{name: $name}}){pattern}(m) RETURN '
+                                    + self._EDGE[:-1] + ', node: n.entity_id}', {'name': name}))
+                    keys.append(outgoing)
+        if not queries:
+            return []
+        return [{**edge, 'outgoing': outgoing} for outgoing, rows in zip(keys, self._read(queries)) for edge in rows]
+
+    def parties(self) -> list[dict]:
+        """Contract parties per contract document: Document -DESCRIBES-> Contract -HAS_PARTY-> Organization (E47)."""
+        return self._read([('MATCH (d:Document)-[:DESCRIBES]->(c:Contract)-[r:HAS_PARTY]->(o:Organization) '
+                            'RETURN {doc_id: d.doc_id, party: o.name, role: r.role}', {})])[0]
+
+    def version_edges(self, doc_ids: list[str]) -> list[dict]:
+        """AMENDS/SUPERSEDES edges that touch one of the documents (source or target)."""
+        queries = []
+        for doc_id in sorted(set(doc_ids)):
+            for relation in ('AMENDS', 'SUPERSEDES'):
+                for pattern in (f'(d:Document {{doc_id: $id}})-[r:{relation}]->(o:Document)',
+                                f'(d:Document {{doc_id: $id}})<-[r:{relation}]-(o:Document)'):
+                    queries.append((f'MATCH {pattern} RETURN {{type: label(r), edge_id: r.edge_id, '
+                                    'start: startNode(r).doc_id, end: endNode(r).doc_id, scope: r.scope, '
+                                    'scope_kind: r.scope_kind, changed_terms: r.changed_terms, conditions: r.conditions, '
+                                    'valid_from: r.valid_from, valid_to: r.valid_to}',
+                                    {'id': doc_id}))
+        edges = {}
+        for rows in (self._read(queries) if queries else []):
+            for row in rows:
+                start, end = row.pop('start'), row.pop('end')
+                edges[row['edge_id']] = {**row, 'source_doc_id': start, 'target_doc_id': end}
+        return list(edges.values())

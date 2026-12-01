@@ -435,6 +435,117 @@ class Store:
         self._verify_ready(manifest)
         return self._vector_ranking(vector, manifest, 5)
 
+    # --- V3 (docs/v3-retrieval.md) ---------------------------------------------------------------
+
+    def search_scoped(self, vector: list[float], manifest: dict, *, include: list[str] | None = None,
+                      exclude: list[str] = (), limit: int = 5) -> list[dict]:
+        """Exact cosine ranking like V1, restricted to `include` (None = all) minus `exclude`."""
+        self._verify_ready(manifest)
+        validate_vector(vector, manifest["dimension"])
+        vec = json.dumps(vector, allow_nan=False)
+        with self.conn.transaction():
+            self.conn.execute("SET LOCAL enable_indexscan = off")
+            self.conn.execute("SET LOCAL enable_bitmapscan = off")
+            return self.conn.execute("""
+                SELECT chunk_id,doc_id,chunk_index,chunk_text,char_start,char_end,
+                       1 - (embedding <=> %s::vector) AS cosine_similarity
+                FROM chunks
+                WHERE (%s::text[] IS NULL OR doc_id = ANY(%s::text[])) AND NOT (doc_id = ANY(%s::text[]))
+                ORDER BY embedding <=> %s::vector, chunk_id LIMIT %s
+            """, (vec, include, include, list(exclude), vec, limit)).fetchall()
+
+    def v3_catalog_rows(self) -> dict:
+        """Names the question may refer to: document identities and confirmed customers."""
+        documents = self.conn.execute(
+            "SELECT doc_id, title, document_identifier FROM documents").fetchall()
+        customers = self.conn.execute("""
+            SELECT DISTINCT c->>'normalized_value' AS name
+            FROM documents, jsonb_array_elements(extraction_candidates) AS c
+            WHERE c->>'field' = 'customer_name' AND c->>'status' = 'confirmed'
+              AND coalesce(c->>'normalized_value', '') <> ''
+        """).fetchall()
+        return {'documents': documents, 'customers': [row['name'] for row in customers]}
+
+    def v3_exclusions(self, *, validity: tuple | None, customers: list[str] | None,
+                      document_type: str | None, later_changes: bool = False,
+                      drafts: bool = True, service: tuple | None = None) -> dict[str, list[str]]:
+        """Hard exclusions from confirmed values only (E16): doc_id -> reasons.
+
+        validity: half-open [start, end) the value must hold in; a confirmed document is excluded
+        when its [valid_from, valid_to) does not overlap (`interval`), a confirmed invoice when its
+        service period (E46) does not overlap `service` (the billing month named in the question,
+        else `validity`; reason `service_period`). Unknown or conflicting values
+        never exclude. later_changes (questions about the end of a term): a document that only
+        starts later is already agreed and stays; only documents that ended before are excluded.
+        customers: confirmed customer names asked for; documents whose confirmed customer differs
+        are excluded. document_type: confirmed type asked for. drafts: a confirmed draft
+        (`draft_amendment`, E42) agrees nothing and is excluded.
+        """
+        reasons: dict[str, list[str]] = {}
+        if validity is not None:
+            start, end = validity
+            for row in self.conn.execute("""
+                SELECT doc_id FROM documents WHERE validity_status = 'confirmed'
+                  AND ((NOT %s AND valid_from IS NOT NULL AND valid_from >= %s)
+                       OR (valid_to IS NOT NULL AND valid_to <= %s))
+            """, (later_changes, end, start)):
+                reasons.setdefault(row['doc_id'], []).append('interval')
+        service = service or validity
+        if service is not None:
+            start, end = service
+            for row in self.conn.execute("""
+                SELECT doc_id FROM (
+                  SELECT d.doc_id, array_agg(DISTINCT c->>'normalized_value') AS periods
+                  FROM documents d, jsonb_array_elements(d.extraction_candidates) c
+                  WHERE c->>'field' = 'service_period' AND c->>'status' = 'confirmed'
+                    AND c->>'normalized_value' ~ '^\\d{4}-\\d{2}-\\d{2}/\\d{4}-\\d{2}-\\d{2}$'
+                  GROUP BY d.doc_id) p
+                WHERE cardinality(periods) = 1
+                  AND NOT (split_part(periods[1], '/', 1)::date < %s AND split_part(periods[1], '/', 2)::date > %s)
+            """, (end, start)):
+                reasons.setdefault(row['doc_id'], []).append('service_period')
+        if customers:
+            for row in self.conn.execute("""
+                SELECT doc_id FROM documents d
+                WHERE EXISTS (SELECT 1 FROM jsonb_array_elements(d.extraction_candidates) c
+                              WHERE c->>'field' = 'customer_name' AND c->>'status' = 'confirmed')
+                  AND NOT EXISTS (SELECT 1 FROM jsonb_array_elements(d.extraction_candidates) c
+                                  WHERE c->>'field' = 'customer_name' AND c->>'status' = 'confirmed'
+                                    AND c->>'normalized_value' = ANY(%s))
+            """, (customers,)):
+                reasons.setdefault(row['doc_id'], []).append('customer')
+        if document_type is not None:
+            for row in self.conn.execute(
+                    "SELECT doc_id FROM documents WHERE document_type IS NOT NULL AND document_type <> %s",
+                    (document_type,)):
+                reasons.setdefault(row['doc_id'], []).append('document_type')
+        if drafts and document_type != 'draft_amendment':
+            for row in self.conn.execute("SELECT doc_id FROM documents WHERE document_type = 'draft_amendment'"):
+                reasons.setdefault(row['doc_id'], []).append('draft')
+        return reasons
+
+    def v3_parties(self) -> dict[str, list[str]]:
+        """Confirmed parties per document from the JSONB attributes: customer (E41, E43) and
+        invoice issuer (`supplier_name`, E46). doc_id -> names."""
+        rows = self.conn.execute("""
+            SELECT d.doc_id, c->>'normalized_value' AS name
+            FROM documents d, jsonb_array_elements(d.extraction_candidates) c
+            WHERE c->>'field' IN ('customer_name', 'supplier_name') AND c->>'status' = 'confirmed'
+              AND coalesce(c->>'normalized_value', '') <> ''
+        """).fetchall()
+        parties: dict[str, list[str]] = {}
+        for row in rows:
+            parties.setdefault(row['doc_id'], []).append(row['name'])
+        return parties
+
+    def v3_valid_from(self, doc_ids: list[str]) -> dict[str, object]:
+        """Confirmed `valid_from` of the given documents (date of a version edge without own date)."""
+        if not doc_ids:
+            return {}
+        return {row['doc_id']: row['valid_from'] for row in self.conn.execute(
+            "SELECT doc_id, valid_from FROM documents WHERE doc_id = ANY(%s) AND validity_status = 'confirmed' "
+            "AND valid_from IS NOT NULL", (sorted(set(doc_ids)),))}
+
     def _bm25_state(self) -> dict:
         index = self.conn.execute("""
             SELECT (SELECT extversion FROM pg_extension WHERE extname='pg_search') AS extension_version,

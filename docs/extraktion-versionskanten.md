@@ -114,6 +114,30 @@ Erwartet: 12 neue Kanten (`edges_inserted`), übrige Kanten unverändert, `jsonb
 
 Nach E45 (`scope_kind`) wird derselbe Befehl nochmals ausgeführt. Erwartet: `edges_updated` 12 (neue Eigenschaft), sonst keine Änderung.
 
+## Regel `version-edges-v2` (E48, 26.11.2026)
+
+Anlass ist die Ursachenanalyse des V3-Durchlaufs A' ([V3-Entwicklung](v3-entwicklung.md), Ursachen C und D). Mit Cyrill abgesprochen am 26.11.2026. `version-edges-v2` ersetzt v1 (`sync-graph --rule version-edges-v2`) und ändert vier Dinge:
+
+1. **Modalwort nur, wenn es die Änderung regiert.** v1 sperrte jede Aussage mit *would, could, may, might, intend…, plan…*. Die Kaldera-Mitteilung KLD-TRM-2026-01 („based on clause 7 … and the **planned** closure of the H100 SXM pool at KLD-HEL-1, we adjust the contractual terms as follows, effective 2026-01-28“) blieb deshalb unbestätigt, obwohl die Änderung verbindlich ist. v2 sperrt nur, wenn das Modal- oder Absichtswort vor dem Änderungsverb steht (`would amend`, `may supplement`, `plans to adjust`, bis drei Wörter dazwischen), und weiterhin bei *proposed, proposal, propose, shall be proposed* überall.
+2. **Vertragszeile als Ziel.** Steht das Ziel nicht im Beleg, nennt neben „to the … Agreement X“ auch eine Kopfzeile `Contract: X` den betroffenen Vertrag. Nennen beide Zeilen etwas, muss es dieselbe Kennung sein.
+3. **Datum aus der eigenen Aussage.** Hat der Kandidat kein `valid_from`, übernimmt die Kante genau ein ISO-Datum nach `effective` (`effective 2026-01-28`, `effective from …`) aus ihrem Beleg.
+4. **Neu festgelegte Begriffe (`changed_terms`).** Jede AMENDS/SUPERSEDES-Kante listet die Begriffe, die ihr Dokument mit neuem Wert nennt: die Tabellenzeilen bzw. Zeilen `- <Begriff>: from X to Y` direkt nach der ersten Zeile „the following terms apply“ / „as follows“ (Kopfzeile einer Tabelle ausgenommen). Wie `scope_kind` nicht Teil der Kantenidentität. V3 nutzt sie für den Ausschluss `superseded_term` ([V3-Retrieval](v3-retrieval.md), Schritt 4).
+
+**Verworfen: Enddatum für Nachträge aus „The term is not affected and ends on X“.** Das Gold führt dort kein `expiration_date` (`not_stated`), und die Regel ist falsch, sobald eine Verlängerung den Vertrag weiterführt: Brindlewood A1 (Datenresidenz EU ab 2025-06-01) nennt das Ende 2026-01-31, die Renewal R1 verlängert bis 2027-01-31 und lässt die Datenresidenz unverändert. Ein Enddatum hätte A1 ab Februar 2026 ausgeschlossen. Ursache C löst stattdessen die Regel „späteste Änderung desselben Begriffs“ in V3.
+
+**Messung.** Relationsgold Entwicklung (36 Dokumente plus Redwood-Hauptlauf, `scripts/score_relations.py`): v1 und v2 gleich, bestätigt 12 von 16, Precision 1.00, keine neuen Fehltreffer. Die Kaldera-Mitteilung ist im Relationsgold nicht geprüft (`unreviewed`) und zählt dort nicht. Simulation auf den 281 Redwood-Dokumenten von `wipro_v3` (lesend): eine neue Kante `AMENDS` KLD-TRM-2026-01 → KLD-RSV-2025-03 mit `valid_from` 2026-01-28, Scope „end of the reservation term: from 2027-03-31 to 2026-04-30“, `scope_kind` `part`; die 12 SUPERSEDES-Kanten unverändert bis auf `changed_terms`. Alle 13 Begriffslisten mit den Änderungstabellen der Dokumente verglichen: alle stimmen.
+
+**Übernahme in `wipro_v3`:** Vorher Backup. Danach erwartet: `edges_inserted` 1, `edges_updated` 12 (neue Eigenschaft), sonst keine Änderung. Ausgeführt am 30.11.2026 nach Backup (`backups/wipro_v3-before-e48-20261127-1334.dump`): Probelauf und Lauf wie erwartet (`edges_inserted` 1, `edges_updated` 12, `edges_deleted` 0, `jsonb_updated` 13; [sync.json](../results/v3-dev-20261127/sync.json)). Messung danach unter [V3-Entwicklung](v3-entwicklung.md).
+
+```bash
+PGOPTIONS='-c enable_seqscan=off -c enable_mergejoin=off -c enable_hashjoin=off' \
+  uv run wipro sync-graph runs/full-e24-v2b/relations/merged/relations.jsonl \
+  --rule version-edges-v2 --rule contract-family-v1 --dry-run
+PGOPTIONS='-c enable_seqscan=off -c enable_mergejoin=off -c enable_hashjoin=off' \
+  uv run wipro sync-graph runs/full-e24-v2b/relations/merged/relations.jsonl \
+  --rule version-edges-v2 --rule contract-family-v1
+```
+
 ## Vorbehalte
 
 - **Kleines Gold:** Entwicklung 16 und Test 12 Kanten. Bei Recall und Precision ist die Unsicherheit entsprechend gross. Das Gold hat ein Agent geprüft, nicht ein Mensch.

@@ -1,0 +1,496 @@
+diff --git a/src/wipro/entity_resolution.py b/src/wipro/entity_resolution.py
+index 3143f5b..ad27f16 100644
+--- a/src/wipro/entity_resolution.py
++++ b/src/wipro/entity_resolution.py
+@@ -71,7 +71,13 @@ def resolve_mentions(catalog: Catalog, entities: list[dict]) -> list[dict]:
+     for entity in entities:
+         kinds = (entity['kind'], 'Document') if entity['kind'] == 'Contract' else (entity['kind'],)
+         found = catalog.resolve(entity['text'], kinds)
+-        out.append({'text': entity['text'], 'kind': entity['kind'], 'rule': found['rule'],
++        if not found['matches'] and not found.get('ambiguous') and entity['kind'] != 'Organization':
++            # The kind is the model's guess ("Kaldera" as Product); the name rules stay the same.
++            retry = catalog.resolve(entity['text'], ('Organization',))
++            if retry['matches']:
++                found = {**retry, 'rule': f"kind_fallback+{retry['rule']}"}
++                kinds = ('Organization',)
++        out.append({'text': entity['text'], 'kind': kinds[0], 'model_kind': entity['kind'], 'rule': found['rule'],
+                     'ambiguous': found.get('ambiguous', 0),
+                     'matches': [{'key': e.key, 'name': e.name, 'kind': e.kind} for e in found['matches']]})
+     return sorted(out, key=lambda m: SPECIFICITY.index(m['kind']) if m['kind'] in SPECIFICITY else len(SPECIFICITY))
+diff --git a/src/wipro/graph_search.py b/src/wipro/graph_search.py
+index 307e336..064e0ed 100644
+--- a/src/wipro/graph_search.py
++++ b/src/wipro/graph_search.py
+@@ -25,17 +25,25 @@ def document_node(doc_id: str) -> str:
+     return 'doc_' + digest(doc_id)
+ 
+ 
+-def search(reader, start_ids: list[str], start_docs: list[str] = ()) -> dict:
+-    """Breadth-first expansion from the start nodes; returns documents with paths and limits."""
++def search(reader, start: list[tuple[str, str]], start_docs: list[str] = (),
++           named: list[tuple[str, str]] = ()) -> dict:
++    """Breadth-first expansion from (entity_id, kind) start nodes and from every node with a given
++    (kind, name); returns documents with paths and limits."""
+     documents: dict[str, list[list[dict]]] = {doc_id: [[]] for doc_id in start_docs}
+-    paths: dict[str, list[dict]] = {node: [] for node in start_ids}
+-    visited = set(start_ids)
+-    frontier = sorted(set(start_ids))
++    paths: dict[str, list[dict]] = {node: [] for node, _ in start}
++    visited = {node for node, _ in start}
++    frontier = sorted(set(start))
+     rounds, limit_reached = 0, False
+-    while frontier and rounds < MAX_HOPS:
++    while (frontier or (named and rounds == 0)) and rounds < MAX_HOPS:
+         rounds += 1
+         following = []
+-        for edge in reader.neighbors(frontier):
++        edges = reader.neighbors(frontier) if frontier else []
++        if rounds == 1 and named:
++            edges += reader.neighbors_named(list(named))
++        for edge in edges:
++            if rounds == 1 and edge['node'] not in paths:
++                paths[edge['node']] = []
++                visited.add(edge['node'])
+             step = {'type': edge['type'], 'edge_id': edge['edge_id'],
+                     'direction': 'out' if edge['outgoing'] else 'in', 'to': edge['other_kind']}
+             path = paths.get(edge['node'], []) + [step]
+@@ -49,7 +57,7 @@ def search(reader, start_ids: list[str], start_docs: list[str] = ()) -> dict:
+                 continue
+             visited.add(other)
+             paths[other] = path
+-            following.append(other)
++            following.append((other, edge['other_kind']))
+         frontier = sorted(following)
+     if frontier:
+         limit_reached = True        # nodes left unexpanded at the hop limit
+diff --git a/src/wipro/graph_store.py b/src/wipro/graph_store.py
+index 08115a2..cf32718 100644
+--- a/src/wipro/graph_store.py
++++ b/src/wipro/graph_store.py
+@@ -165,12 +165,12 @@ class GraphStore:
+ class GraphReader:
+     """Read-only AGE access for V3 (docs/v3-retrieval.md, Ansatz B). Takes no locks.
+ 
+-    Every query is a parameterized Cypher template; ids are passed as an agtype list, never
+-    concatenated. Large edge payloads stay in AGE; only the properties V3 checks are returned.
++    Every query is a parameterized Cypher template with a label from the allowlist and a property
++    map on the anchor node; AGE then uses the per-label GIN and start/end indexes (an unlabeled,
++    undirected pattern scans every label table: about 30 s instead of a few ms on wipro_v3).
+     """
+-    _EDGE = ('{type: label(r), edge_id: r.edge_id, outgoing: id(startNode(r)) = id(n), '
+-             'node: n.entity_id, other: m.entity_id, other_kind: label(m), other_doc_id: m.doc_id, '
+-             'scope: r.scope, role: r.role, conditions: r.conditions, '
++    _EDGE = ('{type: label(r), edge_id: r.edge_id, other: m.entity_id, other_kind: label(m), '
++             'other_doc_id: m.doc_id, scope: r.scope, role: r.role, conditions: r.conditions, '
+              'valid_from: r.valid_from, valid_to: r.valid_to}')
+ 
+     def __init__(self, conn, graph=DEFAULT_GRAPH):
+@@ -178,7 +178,8 @@ class GraphReader:
+         self.conn = conn
+         self.graph = graph
+ 
+-    def _read(self, query, parameters):
++    def _read(self, queries):
++        """Run [(query, parameters)] in one read transaction; returns one result list per query."""
+         with self.conn.transaction():
+             if not self.conn.execute("SELECT 1 FROM pg_extension WHERE extname='age'").fetchone():
+                 raise ValueError('AGE is not installed; run wipro init-graph first.')
+@@ -187,31 +188,63 @@ class GraphReader:
+             if not self.store._exists():
+                 raise ValueError(f'Graph {self.store.graph} does not exist; run wipro init-graph first.')
+             try:
+-                return self.store._cypher(query, parameters)
++                return [self.store._cypher(query, parameters) for query, parameters in queries]
+             finally:
+                 self.store._cleanup()
+ 
+     def nodes(self) -> list[dict]:
+         """All non-document entity nodes with name and label (for entity resolution)."""
+-        return self._read('MATCH (n) WHERE label(n) <> $document AND n.name IS NOT NULL '
+-                          'RETURN {entity_id: n.entity_id, name: n.name, kind: label(n)}', {'document': 'Document'})
+-
+-    def neighbors(self, entity_ids: list[str]) -> list[dict]:
+-        """Edges in both directions around the given nodes, with the direction kept."""
+-        if not entity_ids:
++        return self._read([('MATCH (n) WHERE label(n) <> $document AND n.name IS NOT NULL '
++                            'RETURN {entity_id: n.entity_id, name: n.name, kind: label(n)}',
++                            {'document': 'Document'})])[0]
++
++    def neighbors(self, nodes: list[tuple[str, str]]) -> list[dict]:
++        """Edges in both directions around (entity_id, kind) nodes, with the stored direction kept."""
++        queries, keys = [], []
++        for entity_id, kind in sorted(set(nodes)):
++            if kind not in ENTITY_KINDS:
++                raise ValueError(f'Unsupported node kind {kind!r}')
++            for outgoing, pattern in ((True, '-[r]->'), (False, '<-[r]-')):
++                queries.append((f'MATCH (n:{kind} {{entity_id: $id}}){pattern}(m) RETURN ' + self._EDGE,
++                                {'id': entity_id}))
++                keys.append((entity_id, outgoing))
++        if not queries:
++            return []
++        return [{**edge, 'node': entity_id, 'outgoing': outgoing}
++                for (entity_id, outgoing), rows in zip(keys, self._read(queries)) for edge in rows]
++
++    def neighbors_named(self, names: list[tuple[str, str]]) -> list[dict]:
++        """Edges around every node of a kind with exactly this stored name (start points).
++
++        Organizations without legal form exist once per document (namespace), e.g. 2'190 nodes
++        named "Redwood"; one query per (kind, name) instead of two per node (0.6 s instead of 20 s).
++        """
++        queries, keys = [], []
++        for kind, name in sorted(set(names)):
++            if kind not in ENTITY_KINDS:
++                raise ValueError(f'Unsupported node kind {kind!r}')
++            for outgoing, pattern in ((True, '-[r]->'), (False, '<-[r]-')):
++                queries.append((f'MATCH (n:{kind} {{name: $name}}){pattern}(m) RETURN '
++                                + self._EDGE[:-1] + ', node: n.entity_id}', {'name': name}))
++                keys.append(outgoing)
++        if not queries:
+             return []
+-        return self._read('MATCH (n) WHERE n.entity_id IN $ids MATCH (n)-[r]-(m) RETURN ' + self._EDGE,
+-                          {'ids': sorted(set(entity_ids))})
++        return [{**edge, 'outgoing': outgoing} for outgoing, rows in zip(keys, self._read(queries)) for edge in rows]
+ 
+     def version_edges(self, doc_ids: list[str]) -> list[dict]:
+         """AMENDS/SUPERSEDES edges that touch one of the documents (source or target)."""
+-        if not doc_ids:
+-            return []
+-        rows = []
+-        for relation in ('AMENDS', 'SUPERSEDES'):
+-            rows += self._read(
+-                f'MATCH (s:Document)-[r:{relation}]->(t:Document) WHERE s.doc_id IN $docs OR t.doc_id IN $docs '
+-                'RETURN {type: label(r), edge_id: r.edge_id, source_doc_id: s.doc_id, target_doc_id: t.doc_id, '
+-                'scope: r.scope, conditions: r.conditions, valid_from: r.valid_from, valid_to: r.valid_to}',
+-                {'docs': sorted(set(doc_ids))})
+-        return rows
++        queries = []
++        for doc_id in sorted(set(doc_ids)):
++            for relation in ('AMENDS', 'SUPERSEDES'):
++                for pattern in (f'(d:Document {{doc_id: $id}})-[r:{relation}]->(o:Document)',
++                                f'(d:Document {{doc_id: $id}})<-[r:{relation}]-(o:Document)'):
++                    queries.append((f'MATCH {pattern} RETURN {{type: label(r), edge_id: r.edge_id, '
++                                    'start: startNode(r).doc_id, end: endNode(r).doc_id, scope: r.scope, '
++                                    'conditions: r.conditions, valid_from: r.valid_from, valid_to: r.valid_to}',
++                                    {'id': doc_id}))
++        edges = {}
++        for rows in (self._read(queries) if queries else []):
++            for row in rows:
++                start, end = row.pop('start'), row.pop('end')
++                edges[row['edge_id']] = {**row, 'source_doc_id': start, 'target_doc_id': end}
++        return list(edges.values())
+diff --git a/src/wipro/query_interpretation.py b/src/wipro/query_interpretation.py
+index d69ab7b..317a62b 100644
+--- a/src/wipro/query_interpretation.py
++++ b/src/wipro/query_interpretation.py
+@@ -19,7 +19,7 @@ from .document_category import CATEGORIES, CATEGORY_TERMS
+ from .relation_resolution import canonical
+ from .relation_schema import ENTITY_KINDS
+ 
+-INTERPRETATION_VERSION = 'v3-interpretation-v1'
++INTERPRETATION_VERSION = 'v3-interpretation-v2'
+ INTENTS = ('fact', 'valid_value', 'contradiction', 'unclear')
+ TIME_ROLES = ('validity', 'assessment', 'unclear')
+ ENTITY_KIND_VALUES = tuple(kind for kind in ENTITY_KINDS if kind != 'Document')
+@@ -27,6 +27,9 @@ ENTITY_KIND_VALUES = tuple(kind for kind in ENTITY_KINDS if kind != 'Document')
+ SYSTEM_PROMPT = """You analyse a business question for a document search system. You do not answer it.
+ Copy text spans exactly as they appear in the question; never invent, translate or normalize them.
+ - entities: named organizations, contracts (identifiers), products, pools, locations, services, projects or persons.
++  Copy only the name itself, never a following common noun: in "Nimbusforge GPU reservation" the entity is "Nimbusforge".
++  A possessive company name ("Redwood's") is the organization "Redwood". Companies, providers, suppliers and customers
++  are Organization, never Person; use Person only for named individuals.
+ - customer: the organization the question explicitly names as the customer, else "".
+ - document_type: the business document type the question explicitly asks about, else "".
+ - sought_fact: the fact asked for, in a few words copied from the question (e.g. "committed power").
+diff --git a/src/wipro/store.py b/src/wipro/store.py
+index 9b5ca53..eb0db31 100644
+--- a/src/wipro/store.py
++++ b/src/wipro/store.py
+@@ -438,8 +438,8 @@ class Store:
+     # --- V3 (docs/v3-retrieval.md) ---------------------------------------------------------------
+ 
+     def search_scoped(self, vector: list[float], manifest: dict, *, include: list[str] | None = None,
+-                      exclude: list[str] = ()) -> list[dict]:
+-        """Exact cosine ranking like V1, restricted to `include` (None = all) minus `exclude`; top-k 5."""
++                      exclude: list[str] = (), limit: int = 5) -> list[dict]:
++        """Exact cosine ranking like V1, restricted to `include` (None = all) minus `exclude`."""
+         self._verify_ready(manifest)
+         validate_vector(vector, manifest["dimension"])
+         vec = json.dumps(vector, allow_nan=False)
+@@ -451,8 +451,8 @@ class Store:
+                        1 - (embedding <=> %s::vector) AS cosine_similarity
+                 FROM chunks
+                 WHERE (%s::text[] IS NULL OR doc_id = ANY(%s::text[])) AND NOT (doc_id = ANY(%s::text[]))
+-                ORDER BY embedding <=> %s::vector, chunk_id LIMIT 5
+-            """, (vec, include, include, list(exclude), vec)).fetchall()
++                ORDER BY embedding <=> %s::vector, chunk_id LIMIT %s
++            """, (vec, include, include, list(exclude), vec, limit)).fetchall()
+ 
+     def v3_catalog_rows(self) -> dict:
+         """Names the question may refer to: document identities and confirmed customers."""
+diff --git a/src/wipro/v3_retrieval.py b/src/wipro/v3_retrieval.py
+index 70e3f2e..0b171bd 100644
+--- a/src/wipro/v3_retrieval.py
++++ b/src/wipro/v3_retrieval.py
+@@ -14,7 +14,8 @@ from .entity_resolution import Catalog, Entry, resolve_mentions
+ from .graph_search import document_node, edge_exclusions, search as graph_search
+ from .query_interpretation import SlmInterpreter
+ 
+-V3_VERSION = 'v3-retrieval-v2'
++V3_VERSION = 'v3-retrieval-v3'
++TOP_K = 5
+ 
+ 
+ def build_catalog(rows: dict, nodes: list[dict] = ()) -> Catalog:
+@@ -36,7 +37,8 @@ class V3Retriever:
+ 
+     def config(self) -> dict:
+         from .graph_search import MAX_HOPS
+-        return {'version': V3_VERSION, 'interpretation': self.interpreter.config(), 'top_k': 5,
++        return {'version': V3_VERSION, 'interpretation': self.interpreter.config(), 'top_k': TOP_K,
++                'ranking': 'graph_first_then_all_admissible',
+                 'interval_filter': self.interval_filter,
+                 'graph': {'max_hops': MAX_HOPS, 'graph': self.graph.graph} if self.graph else False}
+ 
+@@ -70,7 +72,7 @@ class V3Retriever:
+                 customer = {'text': interpretation.customer, **catalog.resolve(interpretation.customer, ('customer',))}
+                 customer['matches'] = [e.name for e in customer['matches']]
+             timings['resolution_seconds'] = time.perf_counter() - started
+-            log['entities'], log['customer'] = entities, customer
++            log['entities'], log['customer'] = [_compact(e) for e in entities], customer
+             if not any(e['matches'] for e in entities):
+                 log['fallback'].append('no_entity_resolved')
+             elif self.graph:
+@@ -99,13 +101,26 @@ class V3Retriever:
+         vector = embedder.embed(query, query=True).vector
+         timings['embedding_seconds'] = time.perf_counter() - started
+         started = time.perf_counter()
+-        admissible = sorted(set(candidates) - set(exclusions)) if candidates else None
++        # Graph candidates take precedence; the remaining places come from every admissible document.
++        # Documents the graph did not reach are not invalid (E21); proven exclusions always apply (E16).
++        admissible = sorted(set(candidates) - set(exclusions)) if candidates else []
+         if candidates is not None and not admissible:
+-            # Graph gave no admissible candidate: vector search on everything minus proven exclusions.
+             log['fallback'].append('no_admissible_graph_candidates' if candidates else 'graph_found_no_documents')
+-            admissible = None
+-        log['candidates'] = len(admissible) if admissible is not None else 'all'
+-        hits = self.store.search_scoped(vector, manifest, include=admissible, exclude=sorted(exclusions))
++        log['candidates'] = len(admissible)
++        hits = []
++        if admissible:
++            hits = [{**hit, 'source': 'graph'} for hit in
++                    self.store.search_scoped(vector, manifest, include=admissible, exclude=sorted(exclusions))]
++        if len(hits) < TOP_K:
++            seen = {hit['chunk_id'] for hit in hits}
++            fill = self.store.search_scoped(vector, manifest, exclude=sorted(exclusions), limit=2 * TOP_K)
++            hits += [{**hit, 'source': 'all_admissible'} for hit in fill if hit['chunk_id'] not in seen][:TOP_K - len(hits)]
++        log['hits_by_source'] = _count([hit['source'] for hit in hits])
++        # Paths are logged for the documents that reached the context only (a name like "Redwood"
++        # reaches thousands of documents).
++        hit_docs = {hit['doc_id'] for hit in hits}
++        for group in log.get('graph', []):
++            group['paths'] = {d: p for d, p in group['paths'].items() if d in hit_docs}
+         timings['vector_seconds'] = time.perf_counter() - started
+         if not hits:
+             # Proven exclusions stay in force even if nothing is left (E16).
+@@ -120,8 +135,10 @@ class V3Retriever:
+             if not entity['matches']:
+                 continue
+             docs = [m['key'] for m in entity['matches'] if m['kind'] == 'Document']
+-            nodes = [m['key'] for m in entity['matches'] if m['kind'] != 'Document']
+-            result = graph_search(self.graph, nodes + [document_node(d) for d in docs], docs)
++            # Graph nodes are reached by their stored name: all matches share it (exact rule) or
++            # there is exactly one match (legal_form, name_prefix).
++            named = sorted({(m['kind'], m['name']) for m in entity['matches'] if m['kind'] != 'Document'})
++            result = graph_search(self.graph, [(document_node(d), 'Document') for d in docs], docs, named)
+             groups.append({'text': entity['text'], 'kind': entity['kind'], 'rounds': result['rounds'],
+                            'limit_reached': result['limit_reached'], 'nodes_visited': result['nodes_visited'],
+                            'documents': result['documents']})
+@@ -140,6 +157,24 @@ class V3Retriever:
+         return candidates
+ 
+ 
++MAX_LOGGED_MATCHES = 10
++
++
++def _compact(entity: dict) -> dict:
++    """Log the match count and distinct names; a name like "Redwood" can match 2'000+ nodes."""
++    matches = entity['matches']
++    return {**entity, 'match_count': len(matches),
++            'match_names': sorted({m['name'] for m in matches})[:MAX_LOGGED_MATCHES],
++            'matches': matches[:MAX_LOGGED_MATCHES]}
++
++
++def _count(values: list[str]) -> dict[str, int]:
++    counts: dict[str, int] = {}
++    for value in values:
++        counts[value] = counts.get(value, 0) + 1
++    return dict(sorted(counts.items()))
++
++
+ def _count_reasons(exclusions: dict[str, list[str]]) -> dict[str, int]:
+     counts: dict[str, int] = {}
+     for reasons in exclusions.values():
+diff --git a/tests/test_v3_retrieval.py b/tests/test_v3_retrieval.py
+index bb137d6..985317b 100644
+--- a/tests/test_v3_retrieval.py
++++ b/tests/test_v3_retrieval.py
+@@ -133,7 +133,7 @@ CATALOG = Catalog([
+     ('Nimbus', 'Organization', None, []),                  # word-exact prefixes only
+     ('Cobalt', 'Organization', None, []),                  # two organizations: no assignment
+     ('Acme', 'Organization', 'exact', ['org-a', 'org-b']),  # exact duplicates stay ambiguous
+-    ('Nimbusforge', 'Product', None, []),                   # fallbacks only for organizations
++    ('Nimbusforge GPU', 'Product', None, []),               # no organization fallback without a name match
+ ])
+ def test_resolution_is_exact_with_two_bounded_organization_fallbacks(text, kind, rule, keys):
+     [match] = resolve_mentions(CATALOG, [{'text': text, 'kind': kind}])
+@@ -175,9 +175,12 @@ class FakeStore:
+         self.calls.append(('exclusions', kwargs))
+         return self.exclusions
+ 
+-    def search_scoped(self, vector, manifest, *, include=None, exclude=()):
+-        self.calls.append(('search', list(exclude)))
+-        return [{'chunk_id': 'c1', 'doc_id': 'd1'}]
++    POOL = ['d1', 'base', 'a1', 'mention', 'other1', 'other2', 'other3', 'other4']
++
++    def search_scoped(self, vector, manifest, *, include=None, exclude=(), limit=5):
++        self.calls.append(('search', include, list(exclude)))
++        docs = [d for d in (include if include is not None else self.POOL) if d not in exclude]
++        return [{'chunk_id': 'c-' + d, 'doc_id': d} for d in docs][:limit]
+ 
+ 
+ class FakeEmbedder:
+@@ -191,11 +194,11 @@ def test_v3_filters_with_checked_conditions_and_records_every_step():
+                  customer='Redwood', intent='valid_value', times=[{'text': '7 May 2026', 'role': 'validity'}])
+     question = "On 7 May 2026, which racks applied to Redwood under FJH-CSA-2026-0007?"
+     hits, extra = V3Retriever(store, FakeInterpreter(output)).retrieve(question, '2026-06-15', FakeEmbedder(), {})
+-    assert hits == [{'chunk_id': 'c1', 'doc_id': 'd1'}]
++    assert hits[0] == {'chunk_id': 'c-d1', 'doc_id': 'd1', 'source': 'all_admissible'} and len(hits) == 5
+     kwargs = store.calls[0][1]
+     assert kwargs['validity'] == (date(2026, 5, 7), date(2026, 5, 8))
+     assert kwargs['customers'] == ['Redwood Inference, Inc.']          # name_prefix on confirmed customers
+-    assert store.calls[1] == ('search', ['d-old', 'd-other'])
++    assert store.calls[1] == ('search', None, ['d-old', 'd-other'])
+     log = extra['v3']
+     assert log['entities'][0]['matches'][0]['key'] == 'd1' and log['customer']['rule'] == 'name_prefix'
+     assert log['exclusions']['by_reason'] == {'customer': 1, 'interval': 1}
+@@ -217,7 +220,7 @@ def test_invalid_interpretation_falls_back_to_plain_vector_search_without_filter
+     store = FakeStore({'d-old': ['interval']})
+     hits, extra = V3Retriever(store, FakeInterpreter(output)).retrieve(Q, '2026-06-15', FakeEmbedder(), {})
+     assert hits and extra['v3']['fallback'] == [reason]
+-    assert [call[0] for call in store.calls] == ['search'] and store.calls[0][1] == []
++    assert [call[0] for call in store.calls] == ['search'] and store.calls[0][2] == []
+ 
+ 
+ def test_catalog_contains_document_identities_and_confirmed_customers():
+@@ -315,8 +318,14 @@ class FakeGraph:
+     def __init__(self, version_edges=()):
+         self.calls, self.version = [], list(version_edges)
+ 
+-    def neighbors(self, ids):
+-        self.calls.append(list(ids))
++    def neighbors(self, nodes):
++        ids = [node for node, _ in nodes]
++        self.calls.append(ids)
++        return [edge for node in ids for edge in self.EDGES.get(node, [])]
++
++    def neighbors_named(self, names):
++        ids = [n['entity_id'] for kind, name in names for n in self.nodes() if (n['kind'], n['name']) == (kind, name)]
++        self.calls.append(['named'] + ids)
+         return [edge for node in ids for edge in self.EDGES.get(node, [])]
+ 
+     def version_edges(self, doc_ids):
+@@ -328,7 +337,7 @@ class FakeGraph:
+ 
+ 
+ def test_graph_search_keeps_three_hops_and_never_expands_mentions_or_reached_organizations():
+-    result = search(FakeGraph(), ['org'])
++    result = search(FakeGraph(), [('org', 'Organization')])
+     docs = result['documents']
+     assert set(docs) == {'mention', 'base', 'a1'}          # a2 would need a fourth edge
+     assert 'x' not in docs                                   # documents found via MENTIONS are not expanded
+@@ -336,12 +345,25 @@ def test_graph_search_keeps_three_hops_and_never_expands_mentions_or_reached_org
+     assert [s['type'] for s in docs['a1'][0]] == ['HAS_PARTY', 'DESCRIBES', 'AMENDS']
+     assert docs['a1'][0][0]['direction'] == 'in'             # the stored direction is kept
+     graph = FakeGraph()
+-    search(graph, ['contract'])
++    search(graph, [('contract', 'Contract')])
+     assert all('org2' not in call for call in graph.calls)  # a shared organization pulls in nothing
+ 
+ 
++def test_named_start_reaches_the_same_documents_in_one_lookup():
++    graph = FakeGraph()
++    result = search(graph, [], named=[('Organization', 'Fjordhall Data Centers AS')])
++    assert set(result['documents']) == {'mention', 'base', 'a1'} and graph.calls[0] == ['named', 'org']
++
++
++def test_unresolved_kind_falls_back_to_organization_with_the_same_rules():
++    [match] = resolve_mentions(CATALOG, [{'text': 'Nimbusforge', 'kind': 'Product'}])
++    assert (match['rule'], match['kind'], match['model_kind']) == ('kind_fallback+name_prefix', 'Organization', 'Product')
++    [match] = resolve_mentions(CATALOG, [{'text': 'Nimbus', 'kind': 'Product'}])
++    assert match['matches'] == [] and match['kind'] == 'Product'
++
++
+ def test_start_documents_are_candidates_themselves():
+-    assert search(FakeGraph(), [document_node('base')], ['base'])['documents']['base'] == [[]]
++    assert search(FakeGraph(), [(document_node('base'), 'Document')], ['base'])['documents']['base'] == [[]]
+ 
+ 
+ def version(type_, source, target, valid_from, scope='capacity terms'):
+@@ -371,7 +393,7 @@ def test_edge_exclusions_follow_e16_and_e22():
+         'future': 'not_yet_effective', 'future2': 'skipped_future'}
+ 
+ 
+-def test_v3_with_graph_searches_only_admissible_candidates_and_logs_paths():
++def test_v3_ranks_admissible_graph_candidates_first_and_fills_from_all_admissible_documents():
+     store = FakeStore({'mention': ['interval']})
+     graph = FakeGraph([version('SUPERSEDES', 'a1', 'base', '2026-04-01', 'the entire agreement')])
+     output = raw(entities=[{'text': 'Fjordhall', 'kind': 'Organization'}], sought_fact='racks',
+@@ -379,9 +401,14 @@ def test_v3_with_graph_searches_only_admissible_candidates_and_logs_paths():
+     hits, extra = V3Retriever(store, FakeInterpreter(output), graph=graph).retrieve(Q, None, FakeEmbedder(), {})
+     log = extra['v3']
+     assert log['entities'][0]['rule'] == 'name_prefix'
+-    assert log['graph'][0]['document_count'] == 3 and set(log['graph'][0]['paths']) == {'mention', 'base', 'a1'}
++    assert log['graph'][0]['document_count'] == 3 and set(log['graph'][0]['paths']) == {'a1'}   # paths of hits only
+     assert log['exclusions']['by_reason'] == {'interval': 1, 'superseded': 1}
+-    assert log['candidates'] == 1 and store.calls[-1] == ('search', ['base', 'mention'])
++    assert log['candidates'] == 1                                         # base superseded, mention out of interval
++    assert store.calls[-2:] == [('search', ['a1'], ['base', 'mention']), ('search', None, ['base', 'mention'])]
++    assert [(h['doc_id'], h['source']) for h in hits] == [
++        ('a1', 'graph'), ('d1', 'all_admissible'), ('other1', 'all_admissible'),
++        ('other2', 'all_admissible'), ('other3', 'all_admissible')]
++    assert log['hits_by_source'] == {'all_admissible': 4, 'graph': 1}
+ 
+ 
+ def test_contradiction_questions_get_no_edge_exclusions_and_empty_candidates_fall_back():
+@@ -393,8 +420,8 @@ def test_contradiction_questions_get_no_edge_exclusions_and_empty_candidates_fal
+     store = FakeStore({'mention': ['interval'], 'base': ['interval'], 'a1': ['interval']})
+     output = raw(entities=[{'text': 'Fjordhall', 'kind': 'Organization'}], times=[{'text': '7 May 2026', 'role': 'validity'}])
+     _, extra = V3Retriever(store, FakeInterpreter(output), graph=FakeGraph()).retrieve(Q, None, FakeEmbedder(), {})
+-    assert extra['v3']['fallback'] == ['no_admissible_graph_candidates'] and extra['v3']['candidates'] == 'all'
+-    assert store.calls[-1] == ('search', ['a1', 'base', 'mention'])     # proven exclusions stay in force
++    assert extra['v3']['fallback'] == ['no_admissible_graph_candidates'] and extra['v3']['candidates'] == 0
++    assert store.calls[-1] == ('search', None, ['a1', 'base', 'mention'])   # proven exclusions stay in force
+ 
+ 
+ def test_further_mentions_narrow_the_candidates_unless_nothing_would_remain():
+@@ -405,7 +432,7 @@ def test_further_mentions_narrow_the_candidates_unless_nothing_would_remain():
+     groups = extra['v3']['graph']
+     assert [g['kind'] for g in groups] == ['Contract', 'Organization']        # most specific first
+     assert groups[0]['document_count'] == 4 and groups[1]['document_count'] == 3  # {d1, base, a1, a2} / {mention, base, a1}
+-    assert extra['v3']['candidates'] == 2 and set(groups[0]['paths']) == {'base', 'a1'}
++    assert extra['v3']['candidates'] == 2 and set(groups[0]['paths']) <= {'base', 'a1'}
+     assert 'constraint_ignored' not in extra['v3']['fallback']
+ 
+ 
+@@ -434,8 +461,10 @@ def test_graph_reader_against_age(db):
+             $$) AS (v ag_catalog.agtype)""")
+         reader = GraphReader(store.conn, graph)
+         assert {n['name'] for n in reader.nodes()} == {'Fjordhall Data Centers AS', 'FJH-CSA-2026-0007'}
+-        result = search(reader, ['org'])
++        result = search(reader, [('org', 'Organization')])
+         assert set(result['documents']) == {'base', 'a1'}
++        named = search(reader, [], named=[('Organization', 'Fjordhall Data Centers AS')])
++        assert named['documents'] == result['documents']
+         assert [s['direction'] for s in result['documents']['a1'][0]] == ['in', 'in', 'in']
+         [edge] = reader.version_edges(['base'])
+         assert (edge['type'], edge['source_doc_id'], edge['target_doc_id']) == ('SUPERSEDES', 'a1', 'base')
