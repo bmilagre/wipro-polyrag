@@ -192,9 +192,25 @@ V3 braucht keine Änderung: Die Graphsuche folgt `REFERENCES` bereits (E47). Ein
 - **Test, nicht erreicht:** `W-GPU-ARC-01`. Das Arcfield-Ticket erhält nur die Kante zur Rechnung; über die Rechnung läge es im vierten Schritt. Erst im Test sichtbar, deshalb nicht angepasst.
 - 2 W-Fragen im Test haben in der Simulation keine Organisation und sind nicht bewertet.
 
-### Ausführen (nach dem Merge, auf dem Server, mit Bruno abstimmen)
+### V3 auf den Entwicklungsfragen (01.12.2026)
 
-Vorher Backup. Die Regel ergänzt nur Kanten; die übrigen Regeln bleiben wie im letzten Lauf.
+Nach `sync-graph` (unten) V3 auf den 51 Entwicklungsfragen von [V3-Entwicklung](v3-entwicklung.md), sonst wie der Lauf vom 30.11. (Code `origin/main` plus E49, Antwortmodell `gemma4:e4b`, Projektserver). Die Antwortspalten sind die grobe Wortprüfung von `scripts/compare_v3_runs.py`, keine Bewertung nach E27.
+
+| V3 | Recall@5 | MRR@5 | Muss-Recall | Fragen mit ungültigem Dok. | zeitlich ungültig/Frage | erwartete Werte genannt | ungültige Werte genannt |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| vorher (30.11.) | 0.661 | 0.908 | 0.922 | 34 (67 %) | 0.86 | 52/53 | 13/95 |
+| **mit E49** | **0.674** | 0.908 | **0.941** | **32 (63 %)** | **0.78** | 51/53 | 14/95 |
+
+- **W-Fragen:** Das Ticket steht in den Top 5 (Rang 3 bzw. 4), Muss-Recall 0.5 → 1.0. Beide Antworten nennen Rechnungs- und Vertragswert (EUR 1.94 / 1.89, USD 2.31 / 2.05).
+- **Nebenwirkung:** Das Ticket seiner Familie steht in **47 von 51 Fragen** in den Top 5. Graphkandidaten kommen in V3 vor dem Auffüllen, und nach den Ausschlüssen bleiben pro Familie nur wenige zulässige Graphdokumente; das Ticket verdrängt meist ein Dokument aus dem Auffüllen. Daher weniger ungültige Dokumente, aber für Fragen ausserhalb von W ist es fachlich unpassend (im Testkatalog nicht als „darf nicht“ markiert).
+- **Antworten praktisch gleich** (eine erwartete Angabe weniger, ein ungültiger Wert mehr). In zwei Preisfragen (Z2-GPU-NFC-04, Z3-GPU-NFC-03) nennt die Antwort zusätzlich einen weiteren Wert aus einem „anderen Dokument“; das passt zum Ticket, ist aber nicht einzeln geprüft.
+- **Vorschlag für V3 (Bruno):** Tickets nur bei Widerspruchsfragen (`intent = contradiction`) als Graphkandidaten zulassen, sonst wie Dokumente ohne Kante behandeln.
+
+Laufordner auf dem Server: `~/wipro-runs/w-tickets/eval-20261201-1123/` (ohne Antworten, W-Fragen mit Antworten) und `~/wipro-runs/w-tickets/antworten-20261201-1159/` (51 Fragen mit Antworten).
+
+### Ausführen (auf dem Server)
+
+Ausgeführt am 01.12.2026 nach Backup (`backups/wipro_v3-before-e49-20261201-1114.dump`): Probelauf und Lauf je `edges_inserted` 15, `edges_updated` 0, `edges_deleted` 0, `jsonb_updated` 8. Die Regel ergänzt nur Kanten; die übrigen Regeln bleiben wie im letzten Lauf.
 
 ```bash
 PGOPTIONS='-c enable_seqscan=off -c enable_mergejoin=off -c enable_hashjoin=off' \
