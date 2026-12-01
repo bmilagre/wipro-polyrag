@@ -300,6 +300,21 @@ geprüft und vor der Hauptmessung endgültig eingefroren:
   unterstützt. Das reduziert Zufall, garantiert aber keine vollständige
   Deterministik. Verwendete Werte und Laufzeitverhalten werden dokumentiert.
 
+Eingefroren am 01.12.2026 (E50): `gemma4:e4b` mit Digest
+`dc35e8d9c6061baa6f0fa870975ab6932e2542b579b13ea0f199fa4bb7300c9c` (Q4_K_M,
+Ollama 0.40.13), Prompt `answer-v1`, Temperatur 0, Seed 0, `num_ctx` 8'192, kein
+Thinking. Kontext und Antwortlänge wie oben. Die Tokens zählt der
+EmbeddingGemma-Tokenizer; das ist eine Näherung für den Gemma-4-Tokenizer, und
+Ollama meldet für Prompt und Quellen höchstens 2'512 Tokens. Auf den sieben
+Entwicklungsläufen mit Antworten (je 51 Fragen) wurde keine Antwort abgeschnitten,
+das Budget hat nie einen Chunk verdrängt, und es gab keine technischen Fehler. Jeder
+Antwortdatensatz trägt die Konfigurations-ID
+`c7389945cb5cb86e3359f1de333eb1e03b25ccc59caad8592dc5f76e19189b2b`; sie ist der
+Hash über Modell-Digest, Prompt, Decoderparameter, Budget und Tokenizer.
+Vor der Hauptmessung prüft `scripts/check_answer_config.py --ollama <url>` den
+Modell-Digest, danach prüft dasselbe Skript mit den `retrieval.jsonl` der
+Varianten, dass jede Antwort diese ID trägt.
+
 Als Modellfamilie für Anfrageinterpretation und Antwortgenerierung ist
 Gemma 4 vorläufig vorgesehen (09.11.2026, E30). Die konkrete Variante, Revision,
 Quantisierung und Runtime bleiben bis zur gemeinsamen Prüfung der Messumgebung
