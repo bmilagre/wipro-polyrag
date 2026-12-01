@@ -127,7 +127,7 @@ Anlass ist die Ursachenanalyse des V3-Durchlaufs A' ([V3-Entwicklung](v3-entwick
 
 **Messung.** Relationsgold Entwicklung (36 Dokumente plus Redwood-Hauptlauf, `scripts/score_relations.py`): v1 und v2 gleich, bestätigt 12 von 16, Precision 1.00, keine neuen Fehltreffer. Die Kaldera-Mitteilung ist im Relationsgold nicht geprüft (`unreviewed`) und zählt dort nicht. Simulation auf den 281 Redwood-Dokumenten von `wipro_v3` (lesend): eine neue Kante `AMENDS` KLD-TRM-2026-01 → KLD-RSV-2025-03 mit `valid_from` 2026-01-28, Scope „end of the reservation term: from 2027-03-31 to 2026-04-30“, `scope_kind` `part`; die 12 SUPERSEDES-Kanten unverändert bis auf `changed_terms`. Alle 13 Begriffslisten mit den Änderungstabellen der Dokumente verglichen: alle stimmen.
 
-**Übernahme in `wipro_v3`:** Vorher Backup. Danach erwartet: `edges_inserted` 1, `edges_updated` 12 (neue Eigenschaft), sonst keine Änderung.
+**Übernahme in `wipro_v3`:** Vorher Backup. Danach erwartet: `edges_inserted` 1, `edges_updated` 12 (neue Eigenschaft), sonst keine Änderung. Ausgeführt am 30.11.2026 nach Backup (`backups/wipro_v3-before-e48-20261127-1334.dump`): Probelauf und Lauf wie erwartet (`edges_inserted` 1, `edges_updated` 12, `edges_deleted` 0, `jsonb_updated` 13; [sync.json](../results/v3-dev-20261127/sync.json)). Messung danach unter [V3-Entwicklung](v3-entwicklung.md).
 
 ```bash
 PGOPTIONS='-c enable_seqscan=off -c enable_mergejoin=off -c enable_hashjoin=off' \

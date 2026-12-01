@@ -252,6 +252,75 @@ Kanten, kein Fachtyp-Filter bei Vergleichsfragen (bei uns über Vergleichswörte
 genannter Typen), Prompt-Präzisierung zu Organisationen. Ein Lauf mit Antworten auf diesem Stand
 steht aus.
 
+## Alle Varianten mit Antworten (27.–29.11.2026)
+
+Code `498ece1` (`v3-retrieval-v7`, `answer-v1`), Graph wie A' (vor E48, ohne `sync-graph`),
+Projektserver (8 CPU-Kerne, keine GPU), nur lesend. Antwortmodell `gemma4:e4b`, gleicher Prompt für
+alle Varianten. Laufordner [v3-dev-20261127](../results/v3-dev-20261127/), Ablauf `run_all.sh`
+(entspricht `run_evaluation.py`, schreibt aber nicht in `runs/` auf dem Server). V2 brach im ersten
+Versuch nach 47 Fragen mit einem Timeout ab und wurde am 29.11. vollständig wiederholt.
+
+| Variante | Recall@5 | MRR@5 | Muss-Recall | Fragen mit ungültigem Dokument | zeitlich ungültige Dok. pro Frage | Anteil veraltet | erwartete Werte genannt | ungültige Werte genannt | Retrieval Median | Antwort Median |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| V1 | 0.619 | 0.716 | 0.863 | 46 (90 %) | 2.08 | 0.42 | 47/53 | 23/95 | 1.1 s | 46 s |
+| V2 | 0.612 | 0.551 | 0.843 | 46 (90 %) | 2.25 | 0.45 | 47/53 | 20/95 | 1.2 s | 43 s |
+| **V3** | **0.661** | **0.832** | **0.922** | **37 (73 %)** | **1.10** | **0.22** | **53/53** | **12/95** | 46.3 s | 56 s |
+| V3-A1 (ohne Zeitfilter) | 0.658 | 0.739 | 0.863 | 45 (88 %) | 1.69 | 0.34 | 46/53 | 14/95 | 44.9 s | 55 s |
+| V3-A2 (ohne Graph) | 0.602 | 0.765 | 0.863 | 38 (75 %) | 1.16 | 0.24 | 49/53 | 17/95 | 45.1 s | 57 s |
+
+Die beiden Wertspalten sind eine grobe Wortprüfung gegen `answer_facts`
+(`scripts/compare_v3_runs.py`, `$\times$` aus der Antwort zählt als `×`), keine Bewertung nach E27; für V1 ergibt sie dieselben Zahlen wie
+Cyrills Prüfung in PR #23 (47/53, 23/95). Quellenangaben: eine Antwort in V3-A1 ohne oder mit
+ungültiger Kennung, sonst keine.
+
+Befunde:
+
+- **V3 ist in allen Massen vor V1 und V2.** Im Kontext stehen halb so viele zeitlich ungültige
+  Dokumente (1.10 statt 2.08), und die Antworten nennen etwa halb so oft einen ungültigen Wert
+  (12 statt 23 von 95).
+- **Zeitfilter (A1):** Ohne ihn steigen die Fragen mit ungültigem Dokument von 73 % auf 88 % und
+  der Muss-Recall fällt auf V1-Niveau.
+- **Graph (A2):** Ohne ihn fallen Recall@5 (0.602) und MRR (0.765); die Ausschlüsse wirken weiter,
+  daher bleibt der Anteil ungültiger Dokumente nahe bei V3.
+- **Gegenüber PR #23** (gleiche Fragen, älterer Stand): MRR 0.832 statt 0.779, Muss-Recall 0.922
+  statt 0.902, Fragen mit ungültigem Dokument 73 % statt 80 %, ungültige Werte 12 statt 14.
+- **Retrieval unverändert gegenüber `fix123-vm`:** Der Abrechnungsmonat ändert auf der Entwicklung
+  kein Ergebnis. Die W-Fragen verlieren weiter je ein Muss-Dokument (Muss-Recall 0.5).
+- **Latenz:** V3 braucht im Median 46 s für das Retrieval, fast ganz für die Anfrageinterpretation
+  auf der CPU; die Antwort dauert in allen Varianten rund eine Minute.
+- Die Wertspalten sind grob: Eine Antwort, die den alten Wert als „previously …“ nennt, zählt
+  als ungültiger Wert; ein Datum als „April 30, 2026“ statt „2026-04-30“ fehlt.
+
+## Durchlauf nach `sync-graph` mit E48 (30.11.2026)
+
+Backup `backups/wipro_v3-before-e48-20261127-1334.dump`, dann `sync-graph --rule version-edges-v2
+--rule contract-family-v1` auf `wipro_v3` (Probelauf und Lauf je rund 3 min, Befehl unter
+[Versionskanten](extraktion-versionskanten.md)): `edges_inserted` 1, `edges_updated` 12,
+`edges_deleted` 0, `jsonb_updated` 13, wie erwartet. Danach V3 und V3-A1 mit Antworten, sonst wie
+oben (Code `498ece1`). Ordner [nachher](../results/v3-dev-20261127/nachher/), Protokolle
+`sync-dry-run.json` und `sync.json`.
+
+| Variante | Recall@5 | MRR@5 | Muss-Recall | Fragen mit ungültigem Dokument | zeitlich ungültige Dok. pro Frage | Anteil veraltet | erwartete Werte genannt | ungültige Werte genannt | Retrieval Median | Antwort Median |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| V3 vorher | 0.661 | 0.832 | 0.922 | 37 (73 %) | 1.10 | 0.22 | 53/53 | 12/95 | 46.3 s | 56 s |
+| **V3 nachher** | **0.661** | **0.908** | **0.922** | **34 (67 %)** | **0.86** | **0.18** | 52/53 | 13/95 | 45.3 s | 55 s |
+| V3-A1 vorher | 0.658 | 0.739 | 0.863 | 45 (88 %) | 1.69 | 0.34 | 46/53 | 14/95 | 44.9 s | 55 s |
+| V3-A1 nachher | 0.671 | 0.833 | 0.863 | 42 (82 %) | 1.59 | 0.32 | 48/53 | 15/95 | 43.4 s | 51 s |
+
+Befunde:
+
+- **Die Simulation stimmt.** V3 nachher trifft sie in allen Retrieval-Massen genau (MRR 0.908,
+  34 Fragen mit ungültigem Dokument, 0.86 pro Frage). Ungültige Dokumente im Kontext 56 → 44,
+  aus dem Graphen 19 → 4, aus dem Auffüllen 37 → 40.
+- **Recall@5 und Muss-Recall bleiben gleich;** die neuen Kanten verschieben gültige Dokumente nach
+  vorn (MRR +0.08) und schliessen veraltete aus, holen aber kein fehlendes Muss-Dokument.
+- **Ohne Zeitfilter (A1)** wirkt der Graph ebenfalls: MRR 0.739 → 0.833, 45 → 42 Fragen.
+- **Antworten praktisch gleich.** Die Unterschiede in den Wertspalten sind Formulierungen
+  (alter Wert als „previously …“, Datum ausgeschrieben), kein Inhalt. Der Gewinn liegt im
+  Kontext, den das Modell bekommt, nicht in den gezählten Werten.
+- **Restfehler kommen aus dem Auffüllen** (40 von 44 ungültigen Dokumenten): Dokumente ohne
+  Kante zum gefundenen Vertrag. Nächster Hebel ist dort, nicht im Graphen.
+
 ## Hinweis: Restore von `wipro_v3` mit AGE
 
 Nach `pg_restore` verweist `ag_catalog.ag_graph.graphid` noch auf die Namespace-OID des Servers;

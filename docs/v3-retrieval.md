@@ -427,8 +427,9 @@ stop
   - Kantenbasierte Ausschlüsse prüfen alle `AMENDS`/`SUPERSEDES`-Kanten, die ein
     Kandidatendokument berühren (eine Abfrage nach der Graphsuche).
   - Datum einer Versionskante: `valid_from` der Kante, sonst das bestätigte `valid_from` des
-    ändernden Dokuments (Quelle; Protokoll `date_source`). Keine der 12 Kanten in `wipro_v3`
-    hat ein eigenes Datum (E45).
+    ändernden Dokuments (Quelle; Protokoll `date_source`). Seit `sync-graph` mit E48
+    (30.11.2026) hat eine von 13 Kanten in `wipro_v3` ein eigenes Datum (Kaldera-Mitteilung,
+    2026-01-28).
   - `SUPERSEDES` mit Geltungsbereich ganzes Dokument und Datum ≤ Beginn des
     Gültigkeitszeitraums → Ziel ausgeschlossen (`superseded`). Ohne jedes Datum: nicht
     ausschliessen, Rolle `date_unconfirmed`.
