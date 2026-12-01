@@ -1,0 +1,459 @@
+openapi: 3.1.0
+info:
+  title: WIPRO PolyRAG Search-Agent API
+  version: 1.0.0
+  summary: Lesende Such-API über die Polyglot-Persistence-Datenbasis.
+  description: |
+    Lokale HTTP/JSON-Schnittstelle (`wipro serve`) für einen Such-Agenten über PostgreSQL 18.4
+    mit JSONB, pgvector, pg_search (BM25) und Apache AGE.
+
+    - Die API ist **nur lesend**. Der Datenbestand wird offline über die `wipro`-CLI aufgebaut.
+    - `POST /search` liefert bis zu fünf Chunks. Mit `"answer": true` zusätzlich eine
+      Antwort mit Quellenkennungen `[S1]`–`[S5]`. Embeddings werden nie zurückgegeben.
+    - Alle Fehler haben die Form `{"error": "<Meldung>"}`.
+
+    Diese Datei beschreibt die Implementierung in `src/wipro/api.py` vollständig. Der Server
+    selbst liefert unter `GET /openapi.json` eine kürzere Fassung ohne Antwortschemas.
+servers:
+  - url: http://127.0.0.1:8080
+    description: Standard-Bindadresse von `wipro serve`
+tags:
+  - name: Betrieb
+  - name: Suche
+  - name: Dokumente
+
+paths:
+  /health:
+    get:
+      tags: [Betrieb]
+      operationId: getHealth
+      summary: Status, Konfiguration und verfügbare Varianten
+      description: Auch unter `GET /` erreichbar.
+      responses:
+        '200':
+          description: Dienst bereit
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Health' }
+              example:
+                status: ok
+                config_id: ad0d51e0bf863f6d4346fe745310f41b01f715db74bd6050248bde02492e2e48
+                embedding_model: embeddinggemma:latest
+                variants: [v1, v2, bm25, v3]
+                v3_available: true
+                answer_available: true
+                slm_model: gemma4:e4b
+                answer_model: gemma4:e4b
+        '405': { $ref: '#/components/responses/MethodNotAllowed' }
+
+  /openapi.json:
+    get:
+      tags: [Betrieb]
+      operationId: getOpenApi
+      summary: Kurzfassung dieses Schemas, vom Server generiert
+      responses:
+        '200':
+          description: OpenAPI-3.1-Dokument
+          content:
+            application/json:
+              schema: { type: object }
+
+  /search:
+    post:
+      tags: [Suche]
+      operationId: search
+      summary: Top-5-Chunks mit V1, V2, BM25 oder V3, optional mit Antwort
+      description: |
+        - **v1**: exakte Cosine-Suche (pgvector)
+        - **v2**: Vektor + BM25, fusioniert mit Reciprocal Rank Fusion (c = 60)
+        - **bm25**: lexikalische Kontrollvariante (pg_search)
+        - **v3** (Standard): Anfrageinterpretation, Entitätsauflösung, Graphsuche in AGE,
+          Ausschlussfilter und Cosine-Ranking im zulässigen Bestand
+
+        Anfragen werden serialisiert verarbeitet (eine Datenbankverbindung).
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/SearchRequest' }
+            examples:
+              v3MitAntwort:
+                summary: V3 mit Stichtag und Antwort
+                value:
+                  query: Which H100 rate applies to Nimbusforge?
+                  variant: v3
+                  as_of: '2026-06-15'
+                  answer: true
+              v2:
+                summary: Hybride Suche ohne Antwort
+                value:
+                  query: GPU capacity reservation renewal
+                  variant: v2
+      responses:
+        '200':
+          description: Suchergebnis
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/SearchResponse' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '405': { $ref: '#/components/responses/MethodNotAllowed' }
+        '413':
+          description: Request-Body grösser als 1 MiB
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+        '500': { $ref: '#/components/responses/InternalError' }
+        '503':
+          description: Lokale Modell-Laufzeit (Ollama) nicht erreichbar
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+
+  /documents:
+    get:
+      tags: [Dokumente]
+      operationId: listDocuments
+      summary: Dokumente nach bestätigten Attributen und Gültigkeit filtern
+      description: |
+        Alle Filter sind exakte Vergleiche. `customer` vergleicht mit dem normalisierten,
+        bestätigten Feld `customer_name`. `valid_on` liefert nur Dokumente mit bestätigter
+        Gültigkeit, deren Intervall `[valid_from, valid_to)` das Datum enthält.
+        Sortierung nach `doc_id`.
+      parameters:
+        - { name: document_type, in: query, schema: { type: string }, example: renewal_order }
+        - { name: document_form, in: query, schema: { type: string }, example: file }
+        - { name: document_identifier, in: query, schema: { type: string }, example: NFC-CRA-2025-0042-R1 }
+        - { name: customer, in: query, schema: { type: string } }
+        - { name: validity_status, in: query, schema: { type: string }, example: confirmed }
+        - { name: valid_on, in: query, schema: { type: string, format: date }, example: '2026-06-15' }
+        - { name: limit, in: query, schema: { type: integer, minimum: 1, maximum: 100, default: 20 } }
+        - { name: offset, in: query, schema: { type: integer, minimum: 0, default: 0 } }
+      responses:
+        '200':
+          description: Gefilterte Dokumentliste
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/DocumentList' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '405': { $ref: '#/components/responses/MethodNotAllowed' }
+
+  /documents/{doc_id}:
+    get:
+      tags: [Dokumente]
+      operationId: getDocument
+      summary: Ein Dokument mit Attributen, Graph-Nachbarn und Originaltext
+      parameters:
+        - name: doc_id
+          in: path
+          required: true
+          schema: { type: string }
+          example: wipro_926548b6d09f5689aef0764660979941
+        - name: include_text
+          in: query
+          description: Originaltext mitliefern. Bei `false` stattdessen `text_length`.
+          schema: { type: boolean, default: true }
+        - name: include_candidates
+          in: query
+          description: Alle Extraktionskandidaten mitliefern, auch nicht bestätigte.
+          schema: { type: boolean, default: false }
+      responses:
+        '200':
+          description: Dokument
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/DocumentDetail' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '404':
+          description: Dokument nicht gefunden
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+        '405': { $ref: '#/components/responses/MethodNotAllowed' }
+
+components:
+  responses:
+    BadRequest:
+      description: Ungültige Anfrage (z. B. leere `query`, unbekannte `variant`, ungültiges Datum)
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Error' }
+          example: { error: 'variant must be one of v1, v2, bm25, v3.' }
+    MethodNotAllowed:
+      description: Falsche HTTP-Methode
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Error' }
+    InternalError:
+      description: Unerwarteter Fehler
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Error' }
+
+  schemas:
+    Error:
+      type: object
+      required: [error]
+      properties:
+        error: { type: string }
+
+    Health:
+      type: object
+      required: [status, config_id, variants, v3_available, answer_available]
+      properties:
+        status: { type: string, const: ok }
+        config_id: { type: string, description: SHA-256 des Korpus-/Embedding-Manifests }
+        embedding_model: { type: [string, 'null'] }
+        variants:
+          type: array
+          items: { $ref: '#/components/schemas/Variant' }
+        v3_available: { type: boolean }
+        answer_available: { type: boolean }
+        slm_model: { type: [string, 'null'], description: Modell für die V3-Anfrageinterpretation }
+        answer_model: { type: [string, 'null'] }
+
+    Variant:
+      type: string
+      enum: [v1, v2, bm25, v3]
+
+    SearchRequest:
+      type: object
+      required: [query]
+      additionalProperties: false
+      properties:
+        query:
+          type: string
+          minLength: 1
+        variant:
+          allOf: [{ $ref: '#/components/schemas/Variant' }]
+          default: v3
+        as_of:
+          type: [string, 'null']
+          format: date
+          description: Stichtag für Gültigkeitsprüfungen (V3) und für die Antwort
+        answer:
+          type: boolean
+          default: false
+          description: Zusätzlich eine Antwort mit Quellen generieren (langsamer)
+        include_details:
+          type: boolean
+          default: false
+          description: Vollständiges V3-Protokoll (`v3`) und Kandidatenlisten (`candidates`) mitliefern
+
+    SearchResponse:
+      type: object
+      required: [query, variant, as_of, hits, elapsed_seconds, config_id]
+      properties:
+        query: { type: string }
+        variant: { $ref: '#/components/schemas/Variant' }
+        as_of: { type: [string, 'null'], format: date }
+        hits:
+          type: array
+          maxItems: 5
+          items: { $ref: '#/components/schemas/Hit' }
+        elapsed_seconds: { type: number, description: Dauer des Retrievals ohne Antwortgenerierung }
+        config_id: { type: string }
+        retrieval_config_id: { type: string }
+        timings:
+          type: object
+          additionalProperties: { type: number }
+          description: Teilzeiten in Sekunden, je nach Variante
+        v3_summary: { $ref: '#/components/schemas/V3Summary' }
+        v3:
+          type: object
+          description: Vollständiges V3-Entscheidungsprotokoll, nur mit `include_details`
+        candidates:
+          type: object
+          description: Kandidatenlisten vor der Fusion, nur mit `include_details`
+        answer: { $ref: '#/components/schemas/Answer' }
+
+    Hit:
+      type: object
+      description: Ein Chunk. Welche Score-Felder gesetzt sind, hängt von der Variante ab.
+      required: [chunk_id, doc_id, chunk_index, chunk_text, char_start, char_end]
+      properties:
+        chunk_id: { type: string }
+        doc_id: { type: string }
+        chunk_index: { type: integer }
+        chunk_text: { type: string }
+        char_start: { type: integer }
+        char_end: { type: integer }
+        cosine_similarity:
+          type: [number, 'null']
+          description: v1, v2, v3
+        bm25_score:
+          type: [number, 'null']
+          description: bm25, v2
+        rrf_score: { type: number, description: nur v2 }
+        vector_rank: { type: [integer, 'null'], description: nur v2 }
+        bm25_rank: { type: [integer, 'null'], description: nur v2 }
+        source:
+          type: string
+          enum: [graph, all_admissible]
+          description: nur v3 – aus der Graphsuche oder aus dem Auffüllen
+      example:
+        chunk_id: 31dd299b94657fe82e848b2f4bed3ea7b8b6013ddde1a1a050d3f001af5e99e3
+        doc_id: wipro_926548b6d09f5689aef0764660979941
+        chunk_index: 0
+        chunk_text: "RENEWAL ORDER\nto the GPU Capacity Reservation Agreement NFC-CRA-2025-0042 …"
+        char_start: 0
+        char_end: 1123
+        cosine_similarity: 0.459
+        source: all_admissible
+
+    V3Summary:
+      type: object
+      description: Kompakte Zusammenfassung der V3-Entscheidungen
+      properties:
+        intent: { type: [string, 'null'] }
+        sought_fact: { type: [string, 'null'] }
+        validity:
+          type: [object, 'null']
+          properties:
+            start: { type: string, format: date }
+            end: { type: string, format: date }
+            precision: { type: string }
+        organizations:
+          type: array
+          items: { type: string }
+        candidates:
+          type: [integer, 'null']
+          description: Anzahl Dokumente aus der Graphsuche
+        hits_by_source:
+          type: object
+          additionalProperties: { type: integer }
+        exclusions:
+          type: object
+          properties:
+            count: { type: integer }
+            by_reason:
+              type: object
+              additionalProperties: { type: integer }
+        fallback:
+          type: array
+          items: { type: string }
+      example:
+        intent: fact
+        sought_fact: H100 rate
+        validity: { start: '2026-06-15', end: '2026-06-16', precision: day }
+        organizations: [Nimbusforge Compute, Inc.]
+        candidates: 0
+        hits_by_source: { all_admissible: 5 }
+        exclusions: { count: 89, by_reason: { draft: 4, interval: 6, party: 82 } }
+        fallback: [graph_found_no_documents]
+
+    Answer:
+      type: object
+      description: 'Nur bei `"answer": true`. Bei technischem Fehler ist `answer` null und `technical_failure` gesetzt.'
+      required: [answer_config_id, context_tokens, chunks_used, sources, answer, answer_seconds]
+      properties:
+        answer_config_id: { type: string }
+        context_tokens: { type: integer, maximum: 4000 }
+        chunks_used: { type: integer, maximum: 5 }
+        sources:
+          type: array
+          items:
+            type: object
+            required: [label, doc_id, chunk_id]
+            properties:
+              label: { type: string, pattern: '^S[1-5]$' }
+              doc_id: { type: string }
+              chunk_id: { type: string }
+        answer: { type: [string, 'null'] }
+        cited:
+          type: array
+          items: { type: string }
+        invalid_citations:
+          type: array
+          items: { type: string }
+        without_citation: { type: boolean }
+        done_reason: { type: [string, 'null'] }
+        prompt_eval_count: { type: [integer, 'null'] }
+        eval_count: { type: [integer, 'null'] }
+        technical_failure: { type: string }
+        answer_seconds: { type: number }
+
+    DocumentSummary:
+      type: object
+      required: [doc_id]
+      properties:
+        doc_id: { type: string }
+        logical_doc_id: { type: [string, 'null'] }
+        title: { type: [string, 'null'] }
+        document_form: { type: [string, 'null'] }
+        document_type: { type: [string, 'null'] }
+        document_identifier: { type: [string, 'null'] }
+        document_version: { type: [string, 'null'] }
+        valid_from: { type: [string, 'null'], format: date }
+        valid_to: { type: [string, 'null'], format: date, description: exklusiv }
+        validity_status: { type: [string, 'null'] }
+        source_uri: { type: [string, 'null'] }
+        attributes: { type: [object, 'null'], description: Projizierte Attribute (JSONB) }
+
+    DocumentList:
+      type: object
+      required: [documents, total, limit, offset]
+      properties:
+        documents:
+          type: array
+          items: { $ref: '#/components/schemas/DocumentSummary' }
+        total: { type: integer }
+        limit: { type: integer }
+        offset: { type: integer }
+
+    DocumentDetail:
+      allOf:
+        - $ref: '#/components/schemas/DocumentSummary'
+        - type: object
+          required: [confirmed_attributes, graph]
+          properties:
+            source_metadata: { type: [object, 'null'] }
+            original_text: { type: string, description: nur mit include_text=true }
+            text_length: { type: integer, description: nur mit include_text=false }
+            confirmed_attributes:
+              type: array
+              items: { $ref: '#/components/schemas/ConfirmedAttribute' }
+            graph: { $ref: '#/components/schemas/DocumentGraph' }
+            extraction_candidates:
+              type: array
+              items: { type: object }
+              description: nur mit include_candidates=true
+
+    ConfirmedAttribute:
+      type: object
+      properties:
+        field: { type: string, example: document_identifier }
+        normalized_value: { type: [string, 'null'] }
+        raw_value: { type: [string, 'null'] }
+        role: { type: [string, 'null'] }
+        evidence_text: { type: [string, 'null'] }
+
+    DocumentGraph:
+      type: object
+      required: [available]
+      properties:
+        available: { type: boolean }
+        reason: { type: string }
+        neighbors:
+          type: array
+          items: { $ref: '#/components/schemas/GraphEdge' }
+        version_edges:
+          type: array
+          items: { $ref: '#/components/schemas/GraphEdge' }
+
+    GraphEdge:
+      type: object
+      description: Kante im Wissensgraph (Apache AGE)
+      additionalProperties: true
+      properties:
+        type:
+          type: string
+          enum: [HAS_PARTY, DESCRIBES, REFERENCES, AMENDS, SUPERSEDES]
+        edge_id: { type: string }
+        node: { type: string }
+        other: { type: string }
+        other_kind: { type: string }
+        other_doc_id: { type: [string, 'null'] }
+        role: { type: string }
+        scope: { type: string }
+        conditions: { type: string }
+        outgoing: { type: boolean }

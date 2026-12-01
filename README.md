@@ -19,6 +19,7 @@ Für V3 wird gemäss E37 ein SLM für Entitäten/Dokumentattribute und Relatione
 - [Benchmark herunterladen und importieren](docs/benchmark.md)
 - [Architektur und Entscheidungen](docs/entscheidungen.md)
 - [Retrievalvarianten](docs/baseline.md) und [Evaluation](docs/evaluation.md)
+- [HTTP-API für Such-Agenten (`wipro serve`)](docs/api.md)
 - [Zusatzdatensatz importieren und auswerten](docs/erweiterung.md)
 - [Projektkontext und Quellen](docs/projekt.md)
 
