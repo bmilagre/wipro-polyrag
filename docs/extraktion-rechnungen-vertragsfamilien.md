@@ -1,6 +1,6 @@
 # Rechnungsangaben und Vertragsfamilien
 
-Stand: 25.11.2026, E49 am 01.12.2026 ergänzt. Entscheidungen [E46](entscheidungen.md), [E47](entscheidungen.md) und [E49](entscheidungen.md). Vorgänger: [Dokumentform und Fachtyp](extraktion-dokumentform-fachtyp.md) (E42), [Kunde aus Rechnungen](extraktion-kunde-rechnung.md) (E43), [Versionskanten](extraktion-versionskanten.md) (E44/E45). V3-Design: [V3-Retrieval](v3-retrieval.md).
+Stand: 25.11.2026. Entscheidungen [E46](entscheidungen.md) und [E47](entscheidungen.md). Vorgänger: [Dokumentform und Fachtyp](extraktion-dokumentform-fachtyp.md) (E42), [Kunde aus Rechnungen](extraktion-kunde-rechnung.md) (E43), [Versionskanten](extraktion-versionskanten.md) (E44/E45). V3-Design: [V3-Retrieval](v3-retrieval.md).
 
 ## Ausgangslage
 
@@ -146,63 +146,6 @@ PGOPTIONS='-c enable_seqscan=off -c enable_mergejoin=off -c enable_hashjoin=off'
 **Erwartet:**
 - `import-extractions`: 50'281 Dokumente, davon 189 mit neuem Leistungszeitraum und Aussteller.
 - `sync-graph`: 327 neue Kanten (36 DESCRIBES, 72 HAS_PARTY, 219 REFERENCES); die 12 SUPERSEDES und alle `MENTIONS` bleiben unverändert.
-
-## E49: Tickets verweisen auf die genannten Dokumente
-
-Stand: 01.12.2026.
-
-### Ausgangslage
-
-Jede W-Frage („Welcher Preis wurde für Monat X verrechnet, und stimmt er mit dem Vertrag überein?“) hat drei „muss“-Dokumente: die Rechnung, das Vertragsdokument und ein Ticket zur Rechnungsprüfung, zum Beispiel:
-
-```
-description:
-FIN-2264 – invoice check, November 2025.
-
-Invoice KLD-INV-2025-1187 from Kaldera Cloud Oy does not match the contract:
-- H100 SXM rate per GPU-hour: invoice states EUR 1.94, contract value for this period is EUR 1.89 (KLD-RSV-2025-03-A1).
-```
-
-V1 und V3 verpassen das Ticket in beiden W-Fragen der Entwicklung (Lauf vom 30.11., [V3-Entwicklung](v3-entwicklung.md)). In V3 erreicht die Graphsuche nur Rechnung und Vertragsdokument; die zwei übrigen Plätze füllt die Vektorsuche mit anderen Dokumenten. Das Ticket ist nicht ausgeschlossen, aber nicht verbunden: Es nennt Rechnung und Vertragsdokument nur im Fliesstext und hat keinen Fachtyp (E42: Ticket ist eine Form). `contract-family-v1` gibt ihm deshalb keine Kante.
-
-### Regel `ticket-references-v1`
-
-Opt-in-Regel im `Resolver` (`src/wipro/ticket_references.py`, `wipro sync-graph --rule ticket-references-v1`), ohne Modelllauf:
-
-- Nur Dokumente der Form `issue_ticket`.
-- `REFERENCES` Ticket → Dokument für jede Kennung im Text, die genau ein anderes Dokument als bestätigte Kennung (E41) trägt. Die eigene Kennung des Tickets (`FIN-2264`) zählt nicht.
-- Beleg ist die Zeile mit der Kennung. Die Kante trägt keine Gültigkeit.
-- Wiki-Seiten, CRM-Einträge, Mails und Chats nennen ebenfalls Kennungen (Redwood: 10, 5 und 9 Dokumente), aber als Übersicht oder Erwähnung. Sie sind kein Beleg eines einzelnen Falls und stören V3 schon heute beim Auffüllen; sie erhalten keine Kante.
-
-V3 braucht keine Änderung: Die Graphsuche folgt `REFERENCES` bereits (E47). Ein Ticket mit Kante zum Vertragsdokument liegt im dritten Schritt (Organisation → Vertrag → Vertragsdokument → Ticket).
-
-### Ergebnis (Simulation mit `scripts/simulate_ticket_references.py`, ohne DB-Änderung)
-
-- **Kanten:** 15 neue REFERENCES aus allen 8 Redwood-Tickets (je Rechnung und Vertragsdokument; Arcfield nur Rechnung). EnterpriseRAG: 0 Kanten aus 4'108 Tickets, dort gibt es keine bestätigten Kennungen.
-- **Graphsuche B** (wie E47, Organisationen aus den Vertragsparteien der „muss“-Dokumente). Die Regel wurde auf der Entwicklung festgelegt; Test einmalig danach.
-
-| Graphsuche erreicht | Entwicklung vorher | **Entwicklung nachher** | Test vorher | **Test nachher** |
-|---|---:|---:|---:|---:|
-| „muss“ der W-Fragen | 3 / 6 | **6 / 6** | 4 / 8 | **7 / 8** |
-| „muss“ alle Klassen | 94 / 97 | **97 / 97** | 183 / 187 | **186 / 187** |
-| „darf nicht“ alle Klassen | 489 | 489 | 1'208 | 1'208 |
-| Kandidaten (Summe) | 1'658 | 1'718 | 3'536 | 3'582 |
-
-- Kein zusätzliches „darf nicht“-Dokument in irgendeiner Klasse; die zusätzlichen Kandidaten sind die Tickets selbst.
-- **Test, nicht erreicht:** `W-GPU-ARC-01`. Das Arcfield-Ticket erhält nur die Kante zur Rechnung; über die Rechnung läge es im vierten Schritt. Erst im Test sichtbar, deshalb nicht angepasst.
-- 2 W-Fragen im Test haben in der Simulation keine Organisation und sind nicht bewertet.
-
-### Ausführen (nach dem Merge, auf dem Server, mit Bruno abstimmen)
-
-Vorher Backup. Die Regel ergänzt nur Kanten; die übrigen Regeln bleiben wie im letzten Lauf.
-
-```bash
-PGOPTIONS='-c enable_seqscan=off -c enable_mergejoin=off -c enable_hashjoin=off' \
-  uv run wipro sync-graph runs/full-e24-v2b/relations/merged/relations.jsonl \
-  --rule version-edges-v2 --rule contract-family-v1 --rule ticket-references-v1 --dry-run
-```
-
-Erwartet: 15 neue Kanten (REFERENCES), keine geänderten oder gelöschten.
 
 ## Vorbehalte
 

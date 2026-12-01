@@ -117,11 +117,9 @@ def main():
     graph_sync.add_argument('--graph', default='wipro_knowledge')
     graph_sync.add_argument('--entity-namespace', help='Exact-name entity namespace; default is the graph name')
     graph_sync.add_argument('--dry-run', action='store_true')
-    graph_sync.add_argument('--rule', action='append', default=[],
-                            choices=['version-edges-v2', 'contract-family-v1', 'ticket-references-v1'],
+    graph_sync.add_argument('--rule', action='append', default=[], choices=['version-edges-v2', 'contract-family-v1'],
                             help='opt-in resolver rules: version-edges-v2 (E44, E48, executed AMENDS/SUPERSEDES), '
-                                 'contract-family-v1 (E47, DESCRIBES/HAS_PARTY/REFERENCES from the header), '
-                                 'ticket-references-v1 (E49, REFERENCES from an issue ticket to the documents it names)')
+                                 'contract-family-v1 (E47, DESCRIBES/HAS_PARTY/REFERENCES from the header)')
     bm25 = sub.add_parser("init-bm25", help="V2: build the BM25 index after a finished import")
     bm25.add_argument("--ddl", type=Path, default=Path("database/bm25.sql"))
     bm25.add_argument("--repin", action="store_true",

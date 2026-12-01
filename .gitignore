@@ -22,4 +22,3 @@ runs/
 # Benchmark-Texte für die Annotation; reproduzierbar mit scripts/annotation_worklist.py
 /annotations/texte/
 modal-results/
-dump.sql.gz
