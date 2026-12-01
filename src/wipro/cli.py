@@ -7,6 +7,7 @@ import time
 
 import httpx
 
+from .api import VARIANTS
 from .config import Config, digest
 from .corpus import read_jsonl
 from .embedding import DEFAULT_BATCH_SIZE, OllamaEmbedder, validate_batch_size
@@ -28,9 +29,6 @@ def report_ingest_stats(progress, timings, *, label="Importzeiten"):
                      f"{timings['embedded_chunks_per_second']:.1f} neue Chunks/s.")
 
 
-VARIANTS = ("v1", "v2", "bm25", "v3")
-
-
 def retrieve(variant, query, store, embedder, manifest, *, as_of=None, v3=None):
     """Run one query; returns hits and variant-specific fields for the result record."""
     if variant == "v3":
@@ -48,6 +46,44 @@ def retrieve(variant, query, store, embedder, manifest, *, as_of=None, v3=None):
     return hits, {"retrieval_config_id": digest(details.pop("retrieval_config")),
                   "timings": {"embedding_seconds": embedding_seconds, **details.pop("timings")},
                   **details}
+
+
+def _make_v3(cfg, store, args):
+    from .graph_store import GraphReader
+    from .llm_backend import make_client
+    from .query_interpretation import SlmInterpreter
+    from .v3_retrieval import V3Retriever
+
+    slm_client = make_client(cfg.ollama_url, timeout=args.slm_timeout)
+    try:
+        interpreter = SlmInterpreter(slm_client, args.slm_model)
+        interpreter.check_model()
+    except Exception:
+        slm_client.close()
+        raise
+    graph = None if args.no_graph else GraphReader(store.conn, args.graph)
+    return V3Retriever(store, interpreter, interval_filter=not args.no_interval_filter, graph=graph)
+
+
+def _make_answerer(cfg, args):
+    from hashlib import sha256 as _sha256
+    from tokenizers import Tokenizer
+    from .answer_generation import AnswerGenerator
+    from .llm_backend import make_client
+
+    tokenizer = Tokenizer.from_file(cfg.tokenizer_path)
+    client = make_client(cfg.ollama_url, timeout=args.slm_timeout)
+    try:
+        answerer = AnswerGenerator(
+            client, args.answer_model,
+            lambda text: len(tokenizer.encode(text, add_special_tokens=False).ids),
+            tokenizer_id="gemma:" + _sha256(Path(cfg.tokenizer_path).read_bytes()).hexdigest()[:16],
+        )
+        answerer.check_model()
+    except Exception:
+        client.close()
+        raise
+    return answerer
 
 
 def main():
@@ -135,7 +171,14 @@ def main():
     evaluate = sub.add_parser("evaluate", help="Evaluate retrieval against document-level labels")
     evaluate.add_argument("questions", type=Path)
     evaluate.add_argument("--variant", choices=VARIANTS, default="v1", help=variant_help)
+    serve = sub.add_parser("serve", help="Expose a local HTTP/JSON API for a search agent")
+    serve.add_argument("--host", default="127.0.0.1", help="Bind address (default: 127.0.0.1)")
+    serve.add_argument("--port", type=int, default=8080, help="Bind port (default: 8080)")
+    serve.add_argument("--no-answer", action="store_true", help="Disable answer generation on /search")
     for command in (search, evaluate):
+        command.add_argument("--answer", action="store_true",
+                             help="Also generate an answer with the shared prompt (same for all variants, E26)")
+    for command in (search, evaluate, serve):
         command.add_argument("--slm-model", default="gemma4:e4b", help="V3: local SLM for query interpretation")
         command.add_argument("--slm-timeout", type=float, default=600)
         command.add_argument("--no-interval-filter", action="store_true",
@@ -143,8 +186,6 @@ def main():
         command.add_argument("--no-graph", action="store_true",
                              help="V3 ablation A2: no graph search and no edge-based exclusions")
         command.add_argument("--graph", default="wipro_knowledge", help="V3: AGE graph name")
-        command.add_argument("--answer", action="store_true",
-                             help="Also generate an answer with the shared prompt (same for all variants, E26)")
         command.add_argument("--answer-model", default="gemma4:e4b", help="Local answer model (Ollama)")
     args = parser.parse_args()
     if args.command == "ingest":
@@ -238,27 +279,11 @@ def main():
         if progress:
             progress.message("Import: PostgreSQL-Verbindung herstellen ...")
         store = Store(dsn)
+        service = None
         if args.command in ("search", "evaluate") and args.variant == "v3":
-            from .llm_backend import make_client
-            from .query_interpretation import SlmInterpreter
-            from .v3_retrieval import V3Retriever
-            slm_client = make_client(cfg.ollama_url, timeout=args.slm_timeout)
-            interpreter = SlmInterpreter(slm_client, args.slm_model)
-            interpreter.check_model()
-            from .graph_store import GraphReader
-            graph = None if args.no_graph else GraphReader(store.conn, args.graph)
-            v3 = V3Retriever(store, interpreter, interval_filter=not args.no_interval_filter, graph=graph)
+            v3 = _make_v3(cfg, store, args)
         if args.command in ("search", "evaluate") and args.answer:
-            from hashlib import sha256 as _sha256
-            from tokenizers import Tokenizer
-            from .answer_generation import AnswerGenerator
-            from .llm_backend import make_client
-            tokenizer = Tokenizer.from_file(cfg.tokenizer_path)
-            answerer = AnswerGenerator(
-                make_client(cfg.ollama_url, timeout=args.slm_timeout), args.answer_model,
-                lambda text: len(tokenizer.encode(text, add_special_tokens=False).ids),
-                tokenizer_id="gemma:" + _sha256(Path(cfg.tokenizer_path).read_bytes()).hexdigest()[:16])
-            answerer.check_model()
+            answerer = _make_answerer(cfg, args)
         if args.command == "init-db":
             store.initialize(args.schema, manifest)
             emit({"initialized": True, "dimension": manifest["dimension"], "config_id": digest(manifest)})
@@ -354,6 +379,31 @@ def main():
                 **{key: sum(s[key] for s in eligible) / len(eligible) if eligible else None
                    for key in ("recall_at_5", "mrr_at_5")},
             }})
+        elif args.command == "serve":
+            from .api import SearchService, make_server
+            from .graph_store import GraphReader
+
+            store._verify_ready(manifest)
+            graph_reader = None if args.no_graph else GraphReader(store.conn, args.graph)
+            service = SearchService(
+                store, embedder, manifest,
+                v3_factory=lambda: _make_v3(cfg, store, args),
+                answerer_factory=None if args.no_answer else (lambda: _make_answerer(cfg, args)),
+                graph_reader=graph_reader,
+                slm_model=args.slm_model,
+                answer_model=None if args.no_answer else args.answer_model,
+            )
+            server = make_server(service, host=args.host, port=args.port)
+            actual_host, actual_port = server.server_address[:2]
+            emit({"serving": True, "url": f"http://{actual_host}:{actual_port}",
+                  "config_id": digest(manifest), "graph": None if args.no_graph else args.graph})
+            sys.stdout.flush()
+            try:
+                server.serve_forever()
+            except KeyboardInterrupt:
+                pass
+            finally:
+                server.server_close()
     finally:
         if progress:
             progress.close()
@@ -362,6 +412,11 @@ def main():
             v3.interpreter.client.close()
         if answerer:
             answerer.client.close()
+        if service:
+            if service._v3:
+                service._v3.interpreter.client.close()
+            if service._answerer:
+                service._answerer.client.close()
         if store:
             store.close()
 

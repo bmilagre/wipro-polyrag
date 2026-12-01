@@ -685,3 +685,53 @@ class Store:
             "timings": timings,
         }
         return hits, details
+
+    # --- Search-Agent API (read-only document queries) -------------------------------------------
+
+    def get_document(self, doc_id: str, *, include_text: bool = True) -> dict | None:
+        """Read one document's structured metadata, confirmed attributes, and optionally original text."""
+        text_col = ", original_text" if include_text else ", char_length(original_text) AS text_length"
+        return self.conn.execute(f"""
+            SELECT doc_id, logical_doc_id, title, document_form, document_type,
+                   document_identifier, document_version, valid_from, valid_to, validity_status,
+                   source_uri, source_metadata, attributes, extraction_candidates{text_col}
+            FROM documents
+            WHERE doc_id = %s
+        """, (doc_id,)).fetchone()
+
+    def list_documents(self, *, document_type: str | None = None, document_form: str | None = None,
+                       document_identifier: str | None = None, customer: str | None = None,
+                       valid_on: object | None = None, validity_status: str | None = None,
+                       limit: int = 20, offset: int = 0) -> dict:
+        """Filter documents by structured attributes and validity window [valid_from, valid_to)."""
+        clauses, params = [], []
+        for col, value in (("document_type", document_type), ("document_form", document_form),
+                           ("document_identifier", document_identifier), ("validity_status", validity_status)):
+            if value is not None:
+                clauses.append(f"{col} = %s")
+                params.append(value)
+        if customer is not None:
+            clauses.append("""
+                EXISTS (SELECT 1 FROM jsonb_array_elements(extraction_candidates) c
+                        WHERE c->>'field' = 'customer_name' AND c->>'status' = 'confirmed'
+                          AND c->>'normalized_value' = %s)
+            """)
+            params.append(customer)
+        if valid_on is not None:
+            clauses.append("""
+                validity_status = 'confirmed'
+                AND (valid_from IS NULL OR valid_from <= %s)
+                AND (valid_to IS NULL OR valid_to > %s)
+            """)
+            params.extend((valid_on, valid_on))
+        where = ("WHERE " + " AND ".join(clauses)) if clauses else ""
+        total = self.conn.execute(f"SELECT count(*) AS total FROM documents {where}", params).fetchone()["total"]
+        rows = self.conn.execute(f"""
+            SELECT doc_id, logical_doc_id, title, document_form, document_type,
+                   document_identifier, document_version, valid_from, valid_to, validity_status,
+                   source_uri, attributes
+            FROM documents {where}
+            ORDER BY doc_id ASC
+            LIMIT %s OFFSET %s
+        """, [*params, limit, offset]).fetchall()
+        return {"documents": rows, "total": total, "limit": limit, "offset": offset}
