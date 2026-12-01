@@ -414,6 +414,40 @@ Prüfungen dürfen unterstützen; ein LLM-Urteil allein bildet keinen ungeprüft
 Goldstandard. Bewertungsverfahren, Prüfende und Klärung von Abweichungen werden
 protokolliert.
 
+#### Bewertungsablauf (Werkzeug, 01.12.2026)
+
+`scripts/answer_rating.py` setzt die Regeln oben um:
+
+1. **Bogen erzeugen.** `bogen` liest die Fragedatei und die Läufe mit Antworten
+   (`retrieval.jsonl` aus `wipro evaluate --answer`), mischt alle Antworten aller
+   Varianten mit festem Seed und vergibt Blindkennungen (`B001` …). `bogen.md` zeigt
+   je Antwort Frage, Stichtag, Referenzantwort, `answer_facts`, die Antwort und die
+   Quellen im Kontext (zitierte markiert), ohne Variante. `bewertung.csv` hat je
+   Blindkennung eine Zeile. `schluessel.json` ordnet Blindkennung, Lauf und Frage
+   zu, hält die Eingabe-Hashes fest und bleibt bis zum Abschluss der Bewertung bei
+   der Person, die den Bogen erzeugt hat.
+2. **Bewerten.** Je Antwort `korrektheit` und `quellenstuetzung` (0–2) oder
+   `enthaltung` (`berechtigt` / `unnoetig`, dann ohne Punkte), dazu eine Bemerkung.
+   Automatische Hinweise im Bogen (ungültige Zitate, kein Zitat) unterstützen nur.
+3. **Technische Ausfälle** (keine Antwort, `technical_failure`) kommen nicht in den
+   Bogen; der Schlüssel zählt sie je Lauf und Frage.
+4. **Auswerten.** `auswerten` prüft, dass jede Blindkennung genau einmal gültig
+   bewertet ist, und berichtet je Lauf und Klasse: Verteilung beider Dimensionen,
+   vollständige Erfolge (2/2), berechtigte und unnötige Enthaltungen, technische
+   Ausfälle. Erfolgsquote und Quote unnötiger Enthaltungen beziehen sich auf alle
+   vorgesehenen Fragen der Fragedatei.
+5. **Zwei Prüfende.** Mit zwei Bewertungsdateien berichtet `auswerten`
+   Übereinstimmung (Anteil gleicher Werte, quadratisch gewichtetes Kappa je
+   Dimension, gleiche Enthaltung) und listet die Abweichungen. Endergebnisse gibt es
+   erst mit einer Konsensdatei (`--konsens`) nach Klärung; die Klärung wird in der
+   Spalte `bemerkung` festgehalten.
+
+Offen und gemeinsam festzulegen vor der Hauptmessung: ob beide Prüfenden alle
+Antworten bewerten oder die zweite Person nur eine vorab gezogene Teilmenge (das
+Werkzeug unterstützt derzeit die vollständige Doppelbewertung), und welche Läufe in
+einen gemeinsamen Bogen kommen (Vorschlag: alle Varianten einer Fragedatei, damit
+gleiche Fragen nebeneinander verblindet bewertet werden).
+
 ### Extraktionsqualität (TF1)
 
 Precision, Recall und F1 werden je Zielfeld bestimmt. Ein Treffer benötigt den
