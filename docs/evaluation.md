@@ -629,7 +629,9 @@ enthält trotz der Bezeichnung insgesamt rund 8 Milliarden Parameter;
 Aktivierungs- und Laufzeitspeicher kommen zu den Gewichten hinzu. Aus
 Parameterzahl oder lokal vorhandenem Cache wird keine VM-Laufzeitzusage
 abgeleitet. Gemäss vorläufiger Nutzerpräferenz vom 09.11.2026 ist Gemma 4 als Modellfamilie
-vorgesehen; Qwen bleibt lediglich ein zuvor geprüfter Kandidat. Die konkrete
+vorgesehen; Qwen bleibt lediglich ein zuvor geprüfter Kandidat. Im TF1-Extraktionstest
+vom 01.12.2026 lag `qwen3:4b-instruct-2507` gesichert hinter Gemma 4 E4B (siehe
+[Qwen3-4B im TF1-Vergleich](extraktion-gliner-massnahmen.md#zweites-slm-qwen3-4b-lauf-01122026-bewertung-02122026)). Die konkrete
 Gemma-4-Variante samt Revision, Quantisierung, Runtime und Tokenizer bleibt bis
 zur gemeinsamen VM-Prüfung offen. Ein Download grosser Gewichte erfolgte nicht.
 
