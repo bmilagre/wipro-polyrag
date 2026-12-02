@@ -1,0 +1,79 @@
+#!/usr/bin/env bash
+# Hauptmessung (02.12.2026): eine Phase ausführen. Jeder Auftrag schreibt in einen eigenen Ordner
+# und gilt erst mit DONE als erledigt; ein abgebrochener Auftrag wird beim nächsten Start neu gerechnet.
+#   haupt.sh probe | entwicklung | test-antworten | test-latenz-1 | test-latenz-2 | test-latenz-3 | erag
+# Optional: NO_NEW_JOB_AFTER=HH:MM (keinen neuen Auftrag mehr nach dieser Uhrzeit beginnen).
+set -uo pipefail
+H=~/wipro-runs/haupt; SHA=$(cat $H/COMMIT); SRC=~/wipro-runs/src/wipro-polyrag-$SHA; F=$H/fragen
+cd ~/wipro-polyrag                      # wipro.toml, .env, Tokenizer; Code aus $SRC
+P=$(grep ^POSTGRES_PASSWORD= .env | cut -d= -f2-)
+export DATABASE_URL="postgresql://wipro:$P@localhost:55432/wipro_v3" PYTHONPATH="$SRC/src" PYTHONUTF8=1
+export PGOPTIONS="-c default_transaction_read_only=on"
+PY=.venv/bin/python
+PHASE=${1:?Phase fehlt}; OUT=$H/$PHASE; mkdir -p $OUT
+log() { echo "$(date '+%F %T') $*" | tee -a $H/progress.log; }
+
+environment() {
+  { echo "commit $SHA"; ollama --version; nproc; uptime
+    docker exec -e PGPASSWORD=$P wipro-polyrag-db-1 psql -U wipro -d wipro_v3 -Atc \
+      "SELECT version(), (SELECT string_agg(extname||' '||extversion, ', ') FROM pg_extension)"
+    docker exec -e PGPASSWORD=$P wipro-polyrag-db-1 psql -U wipro -d wipro_v3 -Atc \
+      "SELECT (SELECT count(*) FROM documents), (SELECT count(*) FROM chunks)"
+    docker exec -e PGPASSWORD=$P wipro-polyrag-db-1 psql -U wipro -d wipro_v3 -Atc \
+      "LOAD 'age'; SET search_path = ag_catalog, public; SELECT * FROM cypher('wipro_knowledge', \$\$ MATCH ()-[e]->() RETURN count(e) \$\$) AS (kanten agtype);"
+  } > $1 2>&1
+}
+
+late() {
+  [ -n "${NO_NEW_JOB_AFTER:-}" ] || return 1
+  [ "$(date +%H:%M)" \> "$NO_NEW_JOB_AFTER" ] && [ "$(date +%H:%M)" \< "12:00" ]
+}
+
+job() {   # name variant questions answer(0|1)
+  local dir=$OUT/$1 variant=$2 q=$F/$3.jsonl answer=$4
+  [ -f $dir/DONE ] && { log "skip $PHASE/$1 (erledigt)"; return 0; }
+  late && { log "stop vor $PHASE/$1 (Zeitfenster)"; exit 3; }
+  rm -rf $dir; mkdir -p $dir; environment $dir/environment.txt
+  local flags="--variant $variant"; [ $answer = 1 ] && flags="$flags --answer"
+  echo "$PY -m wipro.cli evaluate $flags $q" > $dir/command.txt
+  log "start $PHASE/$1 ($variant, $(wc -l < $q) Fragen, Antwort $answer)"
+  local t0=$(date +%s)
+  $PY -m wipro.cli evaluate $flags $q > $dir/retrieval.jsonl 2> $dir/evaluation.log
+  local rc=$?
+  echo "exit=$rc duration_seconds=$(( $(date +%s) - t0 ))" > $dir/time.txt
+  if [ $rc != 0 ]; then log "FEHLER $PHASE/$1 exit=$rc"; tail -5 $dir/evaluation.log | tee -a $H/progress.log; exit 1; fi
+  if [ $answer = 1 ]; then
+    $PY $SRC/scripts/check_answer_config.py $dir/retrieval.jsonl > $dir/answer-config.txt 2>&1 \
+      || { log "FEHLER $PHASE/$1 Antwortkonfiguration"; cat $dir/answer-config.txt | tee -a $H/progress.log; exit 2; }
+  fi
+  touch $dir/DONE
+  log "done $PHASE/$1 $(cat $dir/time.txt)"
+}
+
+warm() {  # answer(0|1): fünf Entwicklungsfragen je Variante, zählen nicht zur Messung
+  for v in v1 v2 v3; do job aufwaermen-$v $v aufwaermen $1; done
+}
+
+$PY $SRC/scripts/check_answer_config.py --ollama http://localhost:11434 > $OUT/ollama-check.txt 2>&1 \
+  || { log "FEHLER Modell-Digest"; cat $OUT/ollama-check.txt; exit 2; }
+log "== Phase $PHASE (Commit $SHA)"
+case $PHASE in
+  probe)
+    for v in v1 v2 v3; do job $v-probe $v aufwaermen 1; done               # Technik, fünf Fragen mit Antworten
+    job v3-ohne-stichtag v3 rauchtest-ohne-stichtag 1 ;;
+  entwicklung)
+    warm 0
+    job v1 v1 entwicklung 0; job v2 v2 entwicklung 0; job v3 v3 entwicklung 1 ;;
+  test-antworten)
+    warm 1
+    for i in 01 02 03 04; do for v in v1 v2 v3; do job $v-$i $v test-$i 1; done; done ;;
+  test-latenz-1) warm 0; for v in v1 v2 v3; do job $v $v test 0; done ;;
+  test-latenz-2) warm 0; for v in v2 v3 v1; do job $v $v test 0; done ;;
+  test-latenz-3) warm 0; for v in v3 v1 v2; do job $v $v test 0; done ;;
+  erag)
+    warm 1
+    for i in 01 02 03 04 05; do for v in v1 v2 v3; do job $v-$i $v erag-$i 1; done; done ;;
+  *) echo "unbekannte Phase $PHASE"; exit 1 ;;
+esac
+log "== Phase $PHASE fertig"
+touch $OUT/PHASE_DONE

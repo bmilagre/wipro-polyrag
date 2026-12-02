@@ -89,7 +89,12 @@ Testreferenzen dürfen nicht zum Tuning der Retrieval-Pipeline dienen;
 Erstellungs-/Prüfkenntnis wird offengelegt. Corvina ist in 0.4.0 umgesetzt;
 die Begrenzung auf vier Szenarien ist durch E35 ersetzt.
 
-Damit stehen 51 Entwicklungs- und 245 Testfragen fest. Die Entwicklung darf
+Damit stehen 51 Entwicklungs- und 245 Testfragen fest. **Seit Redwood 0.5.0 (14.11.2026)** gehören zusätzlich Halvorsen (`FAM-CUS-HALV`),
+Mari (`FAM-SLA-MARI`) und Orr (`FAM-MDL-ORR`) zur Entwicklung (`specs/splits.json`):
+Entwicklung 100 Fragen in fünf Familien, Test 196 Fragen in acht Familien. Die V3-Entwicklung
+nutzte nur die 51 GPU-Fragen; die Hauptmessung verwendet den Split 0.5.0 (E51). Der Bootstrap
+über Familien (`scripts/bootstrap_retrieval.py --cluster family`) zieht damit nur acht
+Cluster; die Intervalle sind entsprechend grob. Die Entwicklung darf
 Prompts, Prüfregeln und Graphparameter anhand der Entwicklungsfälle anpassen.
 Vor der Testausführung werden diese Einstellungen eingefroren. Die Pipeline
 darf Testdokumente automatisch verarbeiten; Testreferenzen sind keine Eingaben
@@ -609,6 +614,43 @@ dargestellt. Das Experteninterview ergänzt diese Messungen, ersetzt sie aber ni
 Die Entscheidung über eine H3-Latenzgrenze wird gemeinsam mit der Messumgebung
 besprochen; bis dahin ist der Laufzeitvergleich beschreibend vorgesehen.
 Für die Kontrollgruppe einfacher Faktenfragen ist keine Akzeptanzgrenze vorgesehen.
+
+### Hauptmessung: Ablauf (02.12.2026)
+
+Festgelegt in E51. Skripte unter `scripts/hauptmessung/`, Ausgaben auf dem Server unter
+`~/wipro-runs/haupt/<phase>/<auftrag>/` (je `retrieval.jsonl`, `environment.txt`, `time.txt`,
+`command.txt`, bei Antworten `answer-config.txt`). Code eingefroren als Kopie von Commit
+`d4659f6`, Fragen und Testkatalog aus Redwood `6f4dc66` (gleich wie `53c9105`), EnterpriseRAG
+`questions.jsonl` (SHA-256 `c48061f0…`). Jede Phase prüft zuerst den Digest des Antwortmodells,
+jeder Auftrag mit Antworten danach die Konfigurations-ID (E50).
+
+| Phase | Inhalt | Dauer (geschätzt) |
+|---|---|---|
+| `probe` | die fünf Aufwärmfragen pro Variante mit Antworten, V3 ohne Stichtag mit zwei selbst formulierten Fragen | 20 min |
+| `entwicklung` | Aufwärmen; V1, V2 nur Retrieval, V3 mit Antworten auf 100 Entwicklungsfragen | 3 h |
+| `test-antworten` | Aufwärmen; V1, V2, V3 mit Antworten auf 196 Testfragen, vier Teile abwechselnd | 10.5 h |
+| `test-latenz-1` bis `-3` | Aufwärmen; nur Retrieval, Reihenfolge V1–V2–V3, V2–V3–V1, V3–V1–V2 | je 2.5 h |
+| `erag` | Aufwärmen; V1, V2, V3 mit Antworten auf 500 Fragen, fünf Teile abwechselnd | 27 h |
+
+**Prüfung auf der Entwicklung (02.12.2026, 10:17–13:10).** Phase `entwicklung`, 100 Fragen,
+Muss-Recall@5 / Fragen mit mindestens einem Darf-nicht-Dokument in den Top 5:
+
+| Gruppe | n | V1 | V2 | V3 |
+|---|---:|---|---|---|
+| bisherige V3-Entwicklung (GPU, 51) | 51 | 0.863 / 46 | 0.843 / 46 | 0.941 / 32 |
+| neu im Split 0.5.0 (HALV, MARI, ORR) | 49 | 0.929 / 37 | 0.786 / 34 | 0.959 / 28 |
+| alle | 100 | 0.895 / 83 | 0.815 / 80 | 0.950 / 60 |
+
+V3 verhält sich auf den 49 bisher nicht verwendeten Entwicklungsfragen wie auf den 51 bekannten;
+keine technischen Fehler, keine Rückfälle, Antwortkonfiguration überall `c7389945…`, Retrieval-Median
+44.7 s. Die Top 5 der 51 bekannten Fragen sind identisch mit dem Lauf vom 01.12.2026 (51 von 51).
+Kein grober Fehler, also keine Anpassung; die Testphasen liefen ab 13:10 automatisch an
+(`waechter.sh`).
+
+Ein Auftrag gilt erst mit `DONE` als erledigt; ein abgebrochener Auftrag wird beim nächsten Start
+vollständig neu gerechnet. `zusammenfassen.sh` führt die Teile je Variante zusammen und wertet
+Retrieval und Testkatalog aus. Die Aufwärmfragen sind die ersten fünf Entwicklungsfragen und
+zählen nicht zur Messung.
 
 ## Arbeitsstand Messumgebung und Akzeptanzgrenzen (09.11.2026)
 
