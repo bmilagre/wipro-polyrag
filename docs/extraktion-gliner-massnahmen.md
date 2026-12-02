@@ -337,6 +337,56 @@ vom 14.11. ist tf1-v1-en identisch; tf1-v1 weicht nur beim Kunden ab (0.761 stat
   Ablenk-Labels), Feldschwellen nur bei GLiNER, Rollen- und Produktregel aus Testfehlern
   abgeleitet, Test mehrfach angesehen; GLiNER ≈ 17-mal schneller, nur CPU.
 
+## Zweites SLM: Qwen3-4B (Lauf 01.12.2026, Bewertung 02.12.2026)
+
+Gleicher Extraktionstest mit einem zweiten SLM, `qwen3:4b-instruct-2507-q4_K_M` (Digest
+`0edcdef34593…`, 4.0 Mrd. Parameter, Q4_K_M, Ollama 0.40.13). Eingefrorene Quelle Commit 8ed503b
+und Redwood-Test 0.5.0 (182 Dokumente) wie bei den Gemma-Läufen, alle drei Label-Pakete, danach
+Rollen- und Ersetzungsregel (`~/wipro-runs/slm/official-redwood-0.5.0-qwen3-4b-20261201T094658Z-8ed503b463c1`,
+`launch.sh`). Bewertet wie der offizielle Stand: `date-cue-v1`, Gold 0.5.1, `product-lenient-v1`,
+Stufe A, gepaarter Bootstrap mit 2000 Ziehungen (`scripts/gliner_measures/run_qwen_official.sh`,
+Ausgaben im Laufordner unter `offiziell-gold-0.5.1/`). GLiNER und Gemma ergeben dabei genau die
+Werte der Abschnitte oben.
+
+| Feld | GLiNER tf1-v1-en | Gemma tf1-v1-en | Qwen tf1-v1-en | Gemma tf1-v2 | Qwen tf1-v2 |
+|---|---|---|---|---|---|
+| Kunde | 0.768 | 0.841 | 0.673 | 0.841 | 0.832 |
+| Kennung | 0.916 | 0.951 | 0.873 | 0.966 | 0.830 |
+| Typ | 0.780 | 0.876 | 0.805 | 0.868 | 0.856 |
+| Version | 0.786 | 0.963 | 0.538 | 0.929 | 0.828 |
+| Beginn | 0.902 | 0.963 | 0.809 | 0.963 | 0.857 |
+| Ende | 0.750 | 0.800 | 0.522 | 0.800 | 0.714 |
+| Organisation | 0.900 | 0.682 | 0.698 | 0.711 | 0.715 |
+| Produkt | 0.405 | 0.687 | 0.490 | 0.838 | 0.723 |
+| Ersetzt | 0.364 | 0.600 | 0.444 | 0.600 | 0.333 |
+| **Makro** | 0.730 | **0.818** | 0.650 | **0.835** | 0.743 |
+
+| Makro-F1, 95 %-Intervall | tf1-v1 | tf1-v1-en | tf1-v2 | Laufzeit je Paket |
+|---|---|---|---|---|
+| GLiNER | 0.697 [0.647, 0.739] | 0.730 [0.682, 0.772] | – | – |
+| Gemma 4 E4B | 0.793 [0.757, 0.824] | 0.818 [0.784, 0.849] | 0.835 [0.796, 0.868] | 83–89 min |
+| Qwen3 4B | 0.539 [0.435, 0.628] | 0.650 [0.568, 0.718] | 0.743 [0.686, 0.788] | 28–33 min |
+
+- **Gemma bleibt gesichert vorne.** Qwen − Gemma bei gleichem Paket: tf1-v1-en −0.168
+  [−0.240, −0.107], tf1-v2 −0.092 [−0.138, −0.054]; in keiner Ziehung ist Qwen gleich gut.
+- **Gegen GLiNER** (tf1-v1-en) ist Qwen mit gleichen Beschreibungen schlechter (−0.080
+  [−0.167, −0.007]), mit den Redwood-Hinweisen aus tf1-v2 gleichauf (+0.013 [−0.048, +0.066]).
+- **Qwen hängt stark vom Prompt ab** (0.54 → 0.65 → 0.74). Mit tf1-v1 gibt es kaum Werte aus,
+  etwa 22 Dokumentkennungen bei 157 im Gold (Kennung F1 0.13), bei hoher Präzision. Gemma
+  schwankt zwischen den Paketen nur um 0.04.
+- Qwen ist bei Organisation gleichauf mit Gemma; Version, Ende, Kennung und Ersetzungsverweis
+  sind klar schwächer.
+- **Laufzeit:** Qwen braucht rund ein Drittel der Zeit von Gemma (etwa 10 statt 28 s pro
+  Dokument, CPU, 8 Kerne). Der Qwen-Lauf lief abends auf dem sonst unbelasteten Server; unter
+  welcher Last die Gemma-Läufe liefen, ist nicht erfasst.
+- Kein ungültiges JSON in allen drei Paketen; Werte ohne Textstelle: 17 (tf1-v2), 3 (tf1-v1-en)
+  und 2 (tf1-v1).
+- **Folgerung:** E37 bleibt, Gemma bleibt das Extraktionsmodell. Der Vorsprung gegenüber GLiNER
+  hängt also vom Modell ab und ist kein Effekt jedes kleinen Sprachmodells. Qwen käme nur in
+  Frage, wenn die Laufzeit wichtiger wird als die Genauigkeit.
+- Vorbehalte: je ein Lauf pro Modell und Paket; die Pakete und Regeln wurden mit Gemma
+  entwickelt, was Qwen benachteiligen kann; der Test war schon vorher mehrfach angesehen.
+
 ## Produkt: was fehlt (Gold und Bewertung)
 
 Beide Verfahren liegen im Test bei ~0, auf der Entwicklung bei 0.45–0.75. Ursachen:
@@ -388,6 +438,7 @@ scripts/gliner_measures/run_resplit.sh $RUN <gold-0.5.0/extraktion> split-0.5.0 
 scripts/gliner_measures/run_daterule.sh $RUN <gold-0.5.0/extraktion>              # Datumsregel
 scripts/gliner_measures/run_slm_v2_daterule.sh        # SLM tf1-v2 + Regeln + Datumsregel
 scripts/gliner_measures/run_gliner_en_daterule.sh     # GLiNER tf1-v1-en + Datumsregel
+scripts/gliner_measures/run_qwen_official.sh          # Qwen3-4B wie der offizielle Stand bewertet
 ```
 
 ## Offen
@@ -396,6 +447,7 @@ scripts/gliner_measures/run_gliner_en_daterule.sh     # GLiNER tf1-v1-en + Datum
 - SLM auf 0.5.0 mit `tf1-v2` gerechnet (erledigt).
 - Konfidenzintervalle: erledigt (Abschnitt „Konfidenzintervalle“).
 - SLM mit `tf1-v1-en`: erledigt (Abschnitt „Hauptvergleich mit gleichen Beschreibungen“).
+- Zweites SLM (Qwen3-4B): erledigt (Abschnitt „Zweites SLM: Qwen3-4B“).
 - GLiNER mit einzelnen Feldern oder kleinen Gruppen pro Durchlauf (Labelkonkurrenz in Pass 2):
   zuerst klären, ob Brunos Experimente 1–5 das schon geprüft haben; sonst nur auf Entwicklung.
 - Rollenmarker erweitern (`Licensee`, `Buyer`, …) nur zusammen mit einem bewerteten Rollenfeld
