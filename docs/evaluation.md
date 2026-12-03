@@ -647,6 +647,26 @@ keine technischen Fehler, keine Rückfälle, Antwortkonfiguration überall `c738
 Kein grober Fehler, also keine Anpassung; die Testphasen liefen ab 13:10 automatisch an
 (`waechter.sh`).
 
+**Verlauf der Testphasen.** `test-antworten` 02.12. 13:10–23:22, `test-latenz-1` bis `-3`
+02.12. 23:22 bis 03.12. 04:42, alle ohne Fehler. In `erag` liefen Aufwärmen und `v1-01`
+(7'306 s) durch; am 03.12. um 07:38 beendete PostgreSQL nach dem Absturz eines Kindprozesses
+(`exit code 2`, laut Log der einzige seit dem Containerstart am 11.11.) alle Verbindungen und
+startete nach kurzer Wiederherstellung neu. `v2-01` brach dadurch nach 33 von 100 Fragen ab, und
+die Kette hielt wie vorgesehen an. Kein Speichermangel, Container nicht neu gestartet. Neustart
+mit `kette.sh erag` am 03.12. um 13:47: erledigte Aufträge übersprungen, `v2-01` vollständig neu
+gerechnet. Weil auch die Aufwärmaufträge als erledigt gelten, lief der Rest ohne erneutes
+Aufwärmen; die `erag`-Laufzeiten sind deshalb nur beschreibend zu verwenden (die Latenzmessung
+stützt sich auf `test-latenz-*`).
+Am 03.12. um 15:09 brach `v2-01` erneut ab, diesmal nach 67 von 100 Fragen mit „timed out“:
+Ein Aufruf an Ollama überschritt das Zeitlimit (Antwort 600 s über `--slm-timeout`, Embedding
+300 s). Ollama antwortete schon vorher sehr unregelmässig (in `v1-01` einzelne Antworten mit unter
+100 Tokens bis 354 s statt etwa 60 s; Last beim Abbruch rund 25 auf 8 Kernen, Ursache ohne
+Systemlogs nicht feststellbar). Neustart um 15:21 mit `EVAL_EXTRA="--slm-timeout 1800"` (neue
+Option in `haupt.sh`, steht in `command.txt`). Das Zeitlimit ist ein technischer Parameter und nicht
+Teil der Antwortkonfiguration E50; die Konfigurations-ID wird weiterhin je Auftrag geprüft.
+Hinweis zur Phase `probe`: Auf dem Server lief eine frühere Fassung von `haupt.sh`, die Aufträge
+heissen dort `v1-2-fragen` bis `v3-2-fragen` statt `v1-probe` bis `v3-probe` (gleiche Fragen).
+
 Ein Auftrag gilt erst mit `DONE` als erledigt; ein abgebrochener Auftrag wird beim nächsten Start
 vollständig neu gerechnet. `zusammenfassen.sh` führt die Teile je Variante zusammen und wertet
 Retrieval und Testkatalog aus. Die Aufwärmfragen sind die ersten fünf Entwicklungsfragen und

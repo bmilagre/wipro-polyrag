@@ -3,6 +3,7 @@
 # und gilt erst mit DONE als erledigt; ein abgebrochener Auftrag wird beim nächsten Start neu gerechnet.
 #   haupt.sh probe | entwicklung | test-antworten | test-latenz-1 | test-latenz-2 | test-latenz-3 | erag
 # Optional: NO_NEW_JOB_AFTER=HH:MM (keinen neuen Auftrag mehr nach dieser Uhrzeit beginnen).
+# Optional: EVAL_EXTRA="--slm-timeout 1800" (technische Zusatzoptionen für `wipro evaluate`, landen in command.txt).
 set -uo pipefail
 H=~/wipro-runs/haupt; SHA=$(cat $H/COMMIT); SRC=~/wipro-runs/src/wipro-polyrag-$SHA; F=$H/fragen
 cd ~/wipro-polyrag                      # wipro.toml, .env, Tokenizer; Code aus $SRC
@@ -34,7 +35,7 @@ job() {   # name variant questions answer(0|1)
   [ -f $dir/DONE ] && { log "skip $PHASE/$1 (erledigt)"; return 0; }
   late && { log "stop vor $PHASE/$1 (Zeitfenster)"; exit 3; }
   rm -rf $dir; mkdir -p $dir; environment $dir/environment.txt
-  local flags="--variant $variant"; [ $answer = 1 ] && flags="$flags --answer"
+  local flags="--variant $variant ${EVAL_EXTRA:-}"; [ $answer = 1 ] && flags="$flags --answer"
   echo "$PY -m wipro.cli evaluate $flags $q" > $dir/command.txt
   log "start $PHASE/$1 ($variant, $(wc -l < $q) Fragen, Antwort $answer)"
   local t0=$(date +%s)
