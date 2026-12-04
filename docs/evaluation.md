@@ -664,6 +664,20 @@ Ein Aufruf an Ollama überschritt das Zeitlimit (Antwort 600 s über `--slm-time
 Systemlogs nicht feststellbar). Neustart um 15:21 mit `EVAL_EXTRA="--slm-timeout 1800"` (neue
 Option in `haupt.sh`, steht in `command.txt`). Das Zeitlimit ist ein technischer Parameter und nicht
 Teil der Antwortkonfiguration E50; die Konfigurations-ID wird weiterhin je Auftrag geprüft.
+Am 03.12. um 21:39 brach `v1-02` ebenfalls nach 67 Fragen ab, trotz 1800 s. Die Ollama-Logs
+(`journalctl -u ollama`) zeigen die Ursache: Der llama-server von `gemma4:e4b` führt einen
+Prompt-Cache im Arbeitsspeicher (Grenze 8 GiB) und wächst um rund 110 MB je Frage (04.12.,
+09:12–09:21: 7.6 → 8.5 GB in 9 Fragen). Nach etwa 50–60 Fragen sind Speicher und Swap voll (frei
+750–860 MiB, Swap 240 KiB), Antworten mit 40–65 Tokens brauchen dann rund 300 s, das
+Embedding-Modell wird wiederholt neu geladen, und ein `/api/embed`-Aufruf lief nach 5 min 10 s in
+das feste Embedding-Zeitlimit von 300 s. Das erklärt, warum alle drei Abbrüche um Frage 66–68 eines
+Auftrags lagen (beim ersten Abbruch fiel zusätzlich PostgreSQL aus). Gegenmassnahme ab 04.12.
+09:23: `scripts/hauptmessung/ram-waechter.sh` entlädt das Antwortmodell über die Ollama-API
+(`keep_alive` 0), sobald der Prozess 10.5 GB überschreitet; Ollama entlädt erst nach der
+laufenden Anfrage, die nächste lädt das Modell neu. Modell, Digest und Antwortkonfiguration (E50)
+bleiben unverändert; es kostet nur Ladezeit. Neustart von `v1-02` am 04.12. um 09:10. Nicht jeder
+Auftrag mit 100 Fragen brach ab (`v2-01` im zweiten Versuch, `v3-01`, Entwicklung V3); wann der
+Speicher voll ist, hängt offenbar auch vom übrigen Speicherbedarf auf dem Server ab.
 Hinweis zur Phase `probe`: Auf dem Server lief eine frühere Fassung von `haupt.sh`, die Aufträge
 heissen dort `v1-2-fragen` bis `v3-2-fragen` statt `v1-probe` bis `v3-probe` (gleiche Fragen).
 
