@@ -322,6 +322,9 @@ def test_service_period_drafts_and_term_end_exclusions(db):
     assert reasons == {'inv-apr': ['service_period'], 'expired': ['interval']}
     assert store.v3_exclusions(validity=None, customers=None, document_type='draft_amendment') == {
         doc: ['document_type'] for doc in ('inv-apr', 'inv-may', 'inv-none', 'n2')}
+    assert store.v3_exclusions(validity=None, customers=None, document_type='draft_amendment',
+                               admitted_types=('amendment',)) == {
+        doc: ['document_type'] for doc in ('inv-apr', 'inv-may', 'inv-none')}
     assert store.v3_parties() == {'inv-apr': ['Fjordhall Data Centers AS'], 'inv-may': ['Corvina Bank']}
     assert store.v3_valid_from(['n2', 'draft']) == {'n2': date(2027, 1, 1)}
 
@@ -561,6 +564,43 @@ def test_comparison_questions_keep_the_other_document_types():
         _, extra = V3Retriever(store, FakeInterpreter(output)).retrieve(question, None, FakeEmbedder(), {})
         assert store.calls[0][1]['document_type'] == expected
         assert extra['v3']['comparison'] is (expected is None)
+
+
+@pytest.mark.parametrize('asked,admitted', [
+    ('colocation_agreement', ('adjustment_notice', 'amendment', 'order_form', 'renewal_order')),
+    ('lease_agreement', ('adjustment_notice', 'amendment', 'equipment_lease_agreement', 'order_form', 'renewal_order')),
+    ('equipment_lease_agreement', ('adjustment_notice', 'amendment', 'lease_agreement', 'order_form', 'renewal_order')),
+    ('invoice', ()), ('amendment', ()), ('order_form', ()), ('draft_amendment', ()),
+])
+def test_ablation_v3t_keeps_the_contract_family_and_the_lease_types(asked, admitted):
+    from wipro.document_category import admitted_types
+    assert admitted_types(asked) == admitted
+
+
+def test_ablation_v3t_is_off_by_default_and_leaves_the_frozen_config_id():
+    output = raw(document_type='colocation_agreement', times=[{'text': '7 May 2026', 'role': 'validity'}])
+    frozen = V3Retriever(FakeStore(), FakeInterpreter(output))
+    assert 'type_rule' not in frozen.config()
+    store = FakeStore()
+    frozen.store = store
+    _, extra = frozen.retrieve(Q, None, FakeEmbedder(), {})
+    assert store.calls[0][1]['document_type'] == 'colocation_agreement'
+    assert 'admitted_types' not in store.calls[0][1] and 'admitted_types' not in extra['v3']
+    store = FakeStore()
+    v3t = V3Retriever(store, FakeInterpreter(output), type_family=True)
+    _, extra = v3t.retrieve(Q, None, FakeEmbedder(), {})
+    assert store.calls[0][1]['document_type'] == 'colocation_agreement'
+    assert store.calls[0][1]['admitted_types'] == ('adjustment_notice', 'amendment', 'order_form', 'renewal_order')
+    assert extra['v3']['switches']['type_family'] is True and extra['v3']['admitted_types'][1] == 'amendment'
+    assert v3t.config()['type_rule']['name'] == 'V3-T' and v3t.config_id() != frozen.config_id()
+
+
+def test_ablation_v3t_keeps_comparison_questions_without_type():
+    output = raw(sought_fact='rate', document_type='invoice', times=[{'text': '7 May 2026', 'role': 'validity'}])
+    store = FakeStore()
+    V3Retriever(store, FakeInterpreter(output), type_family=True).retrieve(
+        'On 7 May 2026, which rate was invoiced, and does it match the contract?', None, FakeEmbedder(), {})
+    assert store.calls[0][1]['document_type'] is None and 'admitted_types' not in store.calls[0][1]
 
 
 def test_without_a_named_organization_parties_exclude_nothing():

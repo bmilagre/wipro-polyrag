@@ -2,10 +2,11 @@
 # Hauptmessung (02.12.2026): eine Phase ausführen. Jeder Auftrag schreibt in einen eigenen Ordner
 # und gilt erst mit DONE als erledigt; ein abgebrochener Auftrag wird beim nächsten Start neu gerechnet.
 #   haupt.sh probe | entwicklung | test-antworten | test-latenz-1 | test-latenz-2 | test-latenz-3 | erag
+#   WIPRO_RUN=~/wipro-runs/ablation-v3t haupt.sh v3t-entwicklung | v3t-test | v3t-erag   (Ablation V3-T, E52)
 # Optional: NO_NEW_JOB_AFTER=HH:MM (keinen neuen Auftrag mehr nach dieser Uhrzeit beginnen).
 # Optional: EVAL_EXTRA="--slm-timeout 1800" (technische Zusatzoptionen für `wipro evaluate`, landen in command.txt).
 set -uo pipefail
-H=~/wipro-runs/haupt; SHA=$(cat $H/COMMIT); SRC=~/wipro-runs/src/wipro-polyrag-$SHA; F=$H/fragen
+H=${WIPRO_RUN:-$HOME/wipro-runs/haupt}; SHA=$(cat $H/COMMIT); SRC=~/wipro-runs/src/wipro-polyrag-$SHA; F=$H/fragen
 cd ~/wipro-polyrag                      # wipro.toml, .env, Tokenizer; Code aus $SRC
 P=$(grep ^POSTGRES_PASSWORD= .env | cut -d= -f2-)
 export DATABASE_URL="postgresql://wipro:$P@localhost:55432/wipro_v3" PYTHONPATH="$SRC/src" PYTHONUTF8=1
@@ -74,6 +75,16 @@ case $PHASE in
   erag)
     warm 1
     for i in 01 02 03 04 05; do for v in v1 v2 v3; do job $v-$i $v erag-$i 1; done; done ;;
+  # Ablation V3-T (E52), nur Retrieval; läuft im eigenen Ordner (WIPRO_RUN, siehe ablation-einrichten.sh)
+  v3t-entwicklung|v3t-test|v3t-erag)
+    [ "$H" != ~/wipro-runs/haupt ] || { log "FEHLER V3-T gehört nicht in den Ordner der Hauptmessung"; exit 1; }
+    EVAL_EXTRA="${EVAL_EXTRA:-} --type-family"
+    job aufwaermen-v3t v3 aufwaermen 0
+    case $PHASE in
+      v3t-entwicklung) job v3t v3 entwicklung 0 ;;
+      v3t-test) job v3t v3 test 0 ;;
+      v3t-erag) for i in 01 02 03 04 05; do job v3t-$i v3 erag-$i 0; done ;;
+    esac ;;
   *) echo "unbekannte Phase $PHASE"; exit 1 ;;
 esac
 log "== Phase $PHASE fertig"

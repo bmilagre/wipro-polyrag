@@ -4,7 +4,7 @@
 # danach laufen Aufrufe in den Timeout. keep_alive 0 entlädt erst, wenn die laufende Anfrage fertig ist;
 # die nächste Anfrage lädt das Modell neu. Modell, Digest und Antwortkonfiguration (E50) bleiben gleich.
 # Läuft, solange kette.sh läuft.   ram-waechter.sh [Grenze_MB, Standard 10500]
-H=~/wipro-runs/haupt; LIMIT=${1:-10500}
+H=${WIPRO_RUN:-$HOME/wipro-runs/haupt}; LIMIT=${1:-10500}
 MODEL=gemma4:e4b; BLOB=sha256-370c2879f176   # Gewichte von gemma4:e4b
 log() { echo "$(date '+%F %T') RAM-Waechter: $*" >> $H/progress.log; }
 log "gestartet (PID $$, Grenze $LIMIT MB)"

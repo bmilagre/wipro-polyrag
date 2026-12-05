@@ -62,7 +62,8 @@ def _make_v3(cfg, store, args):
         slm_client.close()
         raise
     graph = None if args.no_graph else GraphReader(store.conn, args.graph)
-    return V3Retriever(store, interpreter, interval_filter=not args.no_interval_filter, graph=graph)
+    return V3Retriever(store, interpreter, interval_filter=not args.no_interval_filter, graph=graph,
+                       type_family=args.type_family)
 
 
 def _make_answerer(cfg, args):
@@ -185,6 +186,9 @@ def main():
                              help="V3 ablation A1: ignore confirmed valid_from/valid_to")
         command.add_argument("--no-graph", action="store_true",
                              help="V3 ablation A2: no graph search and no edge-based exclusions")
+        command.add_argument("--type-family", action="store_true",
+                             help="V3 ablation V3-T (E52): a contract type keeps its contract family "
+                                  "and lease types do not exclude each other")
         command.add_argument("--graph", default="wipro_knowledge", help="V3: AGE graph name")
         command.add_argument("--answer-model", default="gemma4:e4b", help="Local answer model (Ollama)")
     args = parser.parse_args()

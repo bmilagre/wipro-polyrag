@@ -468,7 +468,8 @@ class Store:
 
     def v3_exclusions(self, *, validity: tuple | None, customers: list[str] | None,
                       document_type: str | None, later_changes: bool = False,
-                      drafts: bool = True, service: tuple | None = None) -> dict[str, list[str]]:
+                      drafts: bool = True, service: tuple | None = None,
+                      admitted_types: tuple[str, ...] = ()) -> dict[str, list[str]]:
         """Hard exclusions from confirmed values only (E16): doc_id -> reasons.
 
         validity: half-open [start, end) the value must hold in; a confirmed document is excluded
@@ -478,7 +479,8 @@ class Store:
         never exclude. later_changes (questions about the end of a term): a document that only
         starts later is already agreed and stays; only documents that ended before are excluded.
         customers: confirmed customer names asked for; documents whose confirmed customer differs
-        are excluded. document_type: confirmed type asked for. drafts: a confirmed draft
+        are excluded. document_type: confirmed type asked for; admitted_types: further types that
+        stay (ablation V3-T, E52; empty in the frozen V3). drafts: a confirmed draft
         (`draft_amendment`, E42) agrees nothing and is excluded.
         """
         reasons: dict[str, list[str]] = {}
@@ -516,8 +518,8 @@ class Store:
                 reasons.setdefault(row['doc_id'], []).append('customer')
         if document_type is not None:
             for row in self.conn.execute(
-                    "SELECT doc_id FROM documents WHERE document_type IS NOT NULL AND document_type <> %s",
-                    (document_type,)):
+                    "SELECT doc_id FROM documents WHERE document_type IS NOT NULL AND document_type <> ALL(%s)",
+                    ([document_type, *admitted_types],)):
                 reasons.setdefault(row['doc_id'], []).append('document_type')
         if drafts and document_type != 'draft_amendment':
             for row in self.conn.execute("SELECT doc_id FROM documents WHERE document_type = 'draft_amendment'"):

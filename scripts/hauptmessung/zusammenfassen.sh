@@ -2,14 +2,14 @@
 # Teile einer Phase je Variante zusammenführen und auswerten (Retrieval, Testkatalog). Nur Dateien unter ~/wipro-runs/haupt.
 #   zusammenfassen.sh <phase> <fragedatei ohne .jsonl>     z. B. test-antworten test | erag erag | entwicklung entwicklung
 set -euo pipefail
-H=~/wipro-runs/haupt; SHA=$(cat $H/COMMIT); SRC=~/wipro-runs/src/wipro-polyrag-$SHA; DS=$(cat $H/DATASET_DIR)
+H=${WIPRO_RUN:-$HOME/wipro-runs/haupt}; SHA=$(cat $H/COMMIT); SRC=~/wipro-runs/src/wipro-polyrag-$SHA; DS=$(cat $H/DATASET_DIR)
 cd ~/wipro-polyrag
 P=$(grep ^POSTGRES_PASSWORD= .env | cut -d= -f2-)
 export DATABASE_URL="postgresql://wipro:$P@localhost:55432/wipro_v3" PYTHONPATH="$SRC/src" PYTHONUTF8=1
 export PGOPTIONS="-c default_transaction_read_only=on"
 PY=.venv/bin/python; PHASE=$1; Q=$H/fragen/$2.jsonl; OUT=$H/$PHASE/gesamt
 TK="$SRC/annotations/testkatalog $DS/testkatalog"
-for v in v1 v2 v3; do
+for v in v1 v2 v3 v3t; do
   parts=$(ls -d $H/$PHASE/$v $H/$PHASE/$v-[0-9][0-9] 2>/dev/null | sort || true)
   [ -n "$parts" ] || continue
   for d in $parts; do [ -f $d/DONE ] || { echo "nicht fertig: $d"; exit 1; }; done

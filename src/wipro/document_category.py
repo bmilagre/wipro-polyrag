@@ -75,6 +75,24 @@ CATEGORY_TERMS = {
     'order_form': r'order form|bestellformular|bestellung',
     'renewal_order': r'renewal|verlängerung',
 }
+# Ablation V3-T (E52): with the switch on, a type asked for no longer excludes the documents that
+# change or continue it. (1) A contract type keeps its contract family (E47): amendments, order
+# forms, renewal orders and adjustment notices. (2) Types named by the same specific word do not
+# exclude each other (`lease`, E16). The frozen V3 (E51) excludes every other type.
+CONTRACT_FAMILY = ('adjustment_notice', 'amendment', 'order_form', 'renewal_order')
+SAME_TERM = (('equipment_lease_agreement', 'lease_agreement'),)
+
+
+def admitted_types(document_type: str) -> tuple[str, ...]:
+    """Further types a V3-T question for `document_type` keeps (E52), sorted; empty if none."""
+    admitted = set(CONTRACT_FAMILY) if document_type.endswith('_agreement') else set()
+    for group in SAME_TERM:
+        if document_type in group:
+            admitted.update(group)
+    admitted.discard(document_type)
+    return tuple(sorted(admitted))
+
+
 HEADER_CHARS = 600
 HEADING_CHARS = 80
 _BREAK = re.compile(r'\n|\\n')   # real newline or the literal two characters backslash-n
