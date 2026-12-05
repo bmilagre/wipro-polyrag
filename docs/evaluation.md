@@ -678,6 +678,10 @@ laufenden Anfrage, die nächste lädt das Modell neu. Modell, Digest und Antwort
 bleiben unverändert; es kostet nur Ladezeit. Neustart von `v1-02` am 04.12. um 09:10. Nicht jeder
 Auftrag mit 100 Fragen brach ab (`v2-01` im zweiten Versuch, `v3-01`, Entwicklung V3); wann der
 Speicher voll ist, hängt offenbar auch vom übrigen Speicherbedarf auf dem Server ab.
+Ab dem Neustart lief `erag` ohne weiteren Abbruch durch; der Wächter entlud das Modell etwa alle
+30–40 Minuten. Letzter Auftrag `v3-05` fertig am 05.12. um 15:17 (Dauern V1 7'100–7'900 s,
+V2 7'000–7'400 s, V3 11'800–13'100 s je 100 Fragen). `zusammenfassen.sh erag erag`: je Variante
+500 Fragen, Antwortkonfiguration überall gültig.
 Hinweis zur Phase `probe`: Auf dem Server lief eine frühere Fassung von `haupt.sh`, die Aufträge
 heissen dort `v1-2-fragen` bis `v3-2-fragen` statt `v1-probe` bis `v3-probe` (gleiche Fragen).
 
