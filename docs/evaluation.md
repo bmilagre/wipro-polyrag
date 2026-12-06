@@ -693,7 +693,7 @@ zählen nicht zur Messung.
 ### Ablation V3-T: Typfilter mit Vertragsfamilie (E52, 05.12.2026)
 
 Nachträgliche Ablation neben dem eingefrorenen V3, nicht als Ersatz. Regel und Ablauf wurden
-vor dem Lauf in E52 festgelegt und danach nicht verändert. Commit `11ae65497ddb`, Schalter
+vor dem Lauf in E52 festgelegt und danach nicht verändert. Commit `99310c8f1dc4`, Schalter
 `--type-family`, eigene Konfigurations-ID `f0fde5b8…` (V3: `5454dcbb…`). Nur Retrieval, gleiche
 Datenbank, Modelle und Fragedateien wie E51, Ordner `~/wipro-runs/ablation-v3t`. Vorher wurden
 die 548 Dateien der Hauptmessung mit SHA-256 erfasst und gesichert; nach dem Einrichten waren sie
@@ -724,6 +724,11 @@ EnterpriseRAG 2'208–2'744 s je 100 Fragen.
 - **EnterpriseRAG** (500 Fragen): identisch mit V3 und V1 (alle Top 5 gleich, Differenzen 0),
   weil die Regel nie greift (keine Frage mit Vertragstyp) und V3 dort immer auf V1 zurückfällt.
   Latenz V3-T nur Retrieval Median 24.1 s, nur beschreibend.
+
+Der Lauf ist auf dem Server unter dem Commit `11ae65497ddb` protokolliert (`COMMIT`,
+`src-11ae65497ddb.tar.gz`). Dieser Commit wurde am 06.12.2026 nur in der Commit-Nachricht
+geändert und heisst jetzt `99310c8f1dc4`. Der Inhalt ist identisch (gleicher Tree
+`732f65de8c98`).
 
 Auswertungen: `zusammenfassen.sh` je Phase im Ablationsordner, Bootstrap mit
 `scripts/bootstrap_retrieval.py --reference v3` (Redwood `--cluster family`, EnterpriseRAG
