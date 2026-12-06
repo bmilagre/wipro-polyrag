@@ -690,6 +690,45 @@ vollständig neu gerechnet. `zusammenfassen.sh` führt die Teile je Variante zus
 Retrieval und Testkatalog aus. Die Aufwärmfragen sind die ersten fünf Entwicklungsfragen und
 zählen nicht zur Messung.
 
+### Ablation V3-T: Typfilter mit Vertragsfamilie (E52, 05.12.2026)
+
+Nachträgliche Ablation neben dem eingefrorenen V3, nicht als Ersatz. Regel und Ablauf wurden
+vor dem Lauf in E52 festgelegt und danach nicht verändert. Commit `11ae65497ddb`, Schalter
+`--type-family`, eigene Konfigurations-ID `f0fde5b8…` (V3: `5454dcbb…`). Nur Retrieval, gleiche
+Datenbank, Modelle und Fragedateien wie E51, Ordner `~/wipro-runs/ablation-v3t`. Vorher wurden
+die 548 Dateien der Hauptmessung mit SHA-256 erfasst und gesichert; nach dem Einrichten waren sie
+unverändert. Lauf 05.12. 15:40–21:46 ohne Abbruch: Entwicklung 3'228 s, Test 196 Fragen,
+EnterpriseRAG 2'208–2'744 s je 100 Fragen.
+
+- **Entwicklung (Kontrolle):** Die Regel greift bei 3 von 100 Fragen (alle zum HALV-Rahmenvertrag).
+  Recall@5 unverändert 0.698; MRR@5 0.907 → 0.890, weil Nachträge und Order Forms derselben
+  Familie den Basisvertrag auf Rang 2–3 verdrängen. Keine Muss-Dokumente verloren, kein neues
+  „darf nicht“.
+- **Redwood-Test** (196 Fragen, gepaarter Bootstrap über 8 Familien, 2'000 Ziehungen, 95 %; die
+  Regel greift bei 97 Fragen, 70 erhalten andere Top 5):
+
+| Metrik | V1 | V3 | V3-T | V3-T − V3 | V3-T − V1 |
+|---|---|---|---|---|---|
+| Recall@5 | 0.696 | 0.481 | 0.625 | +0.144 [0.058, 0.242] | −0.071 [−0.122, −0.024] |
+| MRR@5 | 0.717 | 0.711 | 0.793 | +0.082 [0.012, 0.164] | +0.076 [0.013, 0.146] |
+| Muss-Recall@5 | 0.857 | 0.737 | 0.936 | +0.199 [0.077, 0.335] | +0.079 [0.044, 0.109] |
+| Anteil Fragen mit „darf nicht“ in Top 5 (tiefer ist besser) | 0.847 | 0.735 | 0.765 | +0.031 [0.000, 0.076] | −0.082 [−0.202, −0.005] |
+
+  Fehlende Muss-Dokumente: V1 33, V3 54, V3-T 15. Recall@5 je Familie (V1 / V3 / V3-T): COL-FJH
+  0.935 / 0.558 / 0.732, COL-PDX 0.556 / 0.392 / 0.530, CUS-BRIN 0.721 / 0.648 / 0.648, CUS-CORV
+  0.728 / 0.435 / 0.565, CUS-TESS 0.633 / 0.593 / 0.593, GPU-ARC 0.670 / 0.269 / 0.718, LSE-ZRH
+  0.673 / 0.356 / 0.610, VEN-NET 0.686 / 0.642 / 0.642. Die Schwäche von V3 lag damit vor allem im
+  harten Typfilter; der verbleibende Rückstand bei Recall@5 betrifft COL-FJH und CUS-CORV sowie
+  die Graphlücke bei COL-PDX und LSE-ZRH. Dass V3-T leicht mehr „darf nicht“-Dokumente zulässt
+  als V3, folgt aus der Regel: Mit der Vertragsfamilie kommen auch ältere Nachträge zurück.
+- **EnterpriseRAG** (500 Fragen): identisch mit V3 und V1 (alle Top 5 gleich, Differenzen 0),
+  weil die Regel nie greift (keine Frage mit Vertragstyp) und V3 dort immer auf V1 zurückfällt.
+  Latenz V3-T nur Retrieval Median 24.1 s, nur beschreibend.
+
+Auswertungen: `zusammenfassen.sh` je Phase im Ablationsordner, Bootstrap mit
+`scripts/bootstrap_retrieval.py --reference v3` (Redwood `--cluster family`, EnterpriseRAG
+`--cluster question`).
+
 ## Arbeitsstand Messumgebung und Akzeptanzgrenzen (09.11.2026)
 
 Der lokale Entwicklungsrechner hat einen Apple M1 Max mit 32 GiB gemeinsamem
