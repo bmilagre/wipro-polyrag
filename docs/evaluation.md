@@ -729,6 +729,79 @@ Auswertungen: `zusammenfassen.sh` je Phase im Ablationsordner, Bootstrap mit
 `scripts/bootstrap_retrieval.py --reference v3` (Redwood `--cluster family`, EnterpriseRAG
 `--cluster question`).
 
+#### Nachtrag: Sensitivitätsanalyse zu V3-T (06.12.2026)
+
+Zusatzauswertung der vorhandenen Testläufe (V1 und V3 aus `test-antworten/gesamt`, V3-T aus
+`v3t-test/gesamt`), keine neue Messung. Alle Kennzahlen ausser denen bei k = 5 wurden nach den
+Ergebnissen festgelegt. Sie ändern weder die Hauptmetriken (E51) noch die Bewertung der Ablation,
+sondern zeigen, wie die Unterschiede zustande kommen. Skript `scripts/sensitivity_v3t.py`.
+
+- **„darf nicht“ bei k = 5 ist strukturell gesättigt.** Ein Fall hat im Median 2 relevante Dokumente
+  (davon 1 Muss), aber 9 „darf nicht“-Dokumente. Mindestens drei der fünf Plätze gehen damit an
+  andere Dokumente, meist an Nachbarversionen desselben Vertrags. Bei V1 liegt das erste
+  „darf nicht“-Dokument in 155 von 196 Fragen auf Rang 1 oder 2: Die alten Versionen sind die
+  nächsten Nachbarn. Bei V3 und V3-T kommt es meist aus der Auffüllung (`all_admissible`). Bei V3
+  stammt es in 109 von 144 betroffenen Fragen nur von dort, bei V3-T in 106 von 150. Bei 79 bzw. 67
+  Fragen liefert der Graph keinen Treffer. Die aufgefüllten Treffer sind fast immer alte Versionen
+  (V3 185 von 190 „zeitlich“), die durch die Filter gekommen sind.
+- **Kleineres k und Reihenfolge.** Anteil Fragen mit „darf nicht“ (V1 / V3 / V3-T): k = 1
+  0.372 / 0.281 / 0.250, k = 2 0.791 / 0.469 / 0.485, k = 3 0.806 / 0.577 / 0.602, k = 5
+  0.847 / 0.735 / 0.765. Die Differenz V3-T − V1 wächst von −0.082 (k = 5) auf −0.204 (k = 3,
+  Familien-KI [−0.410, −0.032]). Unabhängig von k misst „Muss vor darf nicht“, ob alle
+  Muss-Dokumente in den Top 5 stehen und vor dem ersten „darf nicht“-Dokument liegen: V1 0.531,
+  V3 0.648, V3-T 0.730. Für das System bleibt k = 5 die massgebliche Grösse, weil der Generator
+  fünf Chunks erhält. Ein „darf nicht“-Dokument auf Rang 5 steht ebenfalls im Kontext.
+- **Strata.** Die Regel greift bei 97 Fragen. Ausserhalb davon sind V3 und V3-T identisch (keine
+  Frage mit anderen Top 5).
+
+| Stratum | n | Metrik | V1 | V3 | V3-T | V3-T − V1 |
+|---|---|---|---|---|---|---|
+| Regel greift | 97 | Recall@5 | 0.770 | 0.396 | 0.686 | −0.084 |
+| | | MRR@5 | 0.677 | 0.518 | 0.683 | +0.006 |
+| | | Muss-Recall@5 | 0.835 | 0.505 | 0.907 | +0.072 |
+| | | „darf nicht“ | 0.835 | 0.753 | 0.814 | −0.021 |
+| Regel greift nicht | 99 | Recall@5 | 0.623 | 0.565 | 0.565 | −0.058 |
+| | | MRR@5 | 0.756 | 0.901 | 0.901 | +0.145 |
+| | | Muss-Recall@5 | 0.879 | 0.965 | 0.965 | +0.086 |
+| | | „darf nicht“ | 0.859 | 0.717 | 0.717 | −0.141 |
+
+  Wo die Regel greift, bringt sie V3 etwa auf das Niveau von V1 (Reparatur). Der Vorsprung bei MRR
+  und „darf nicht“ gegenüber V1 stammt aus den Fragen ohne Regel, also aus den Mechanismen des
+  eingefrorenen V3 (Intervallfilter, Versionskanten, Graph). Vom Recall@5-Rückstand gegenüber V1
+  (−0.071) entfallen −0.043 auf Fragen mit Regel, vor allem COL-FJH (−0.026). −0.028 entfallen auf
+  Fragen ohne Regel, vor allem CUS-CORV (−0.019). COL-PDX (−0.004) und LSE-ZRH (−0.011) tragen
+  wenig bei.
+- **Je Frage (Top 5, besser / schlechter / gleich).** V3-T gegen V1: Recall 14 / 61 / 121,
+  MRR 45 / 12 / 139, Muss-Recall 20 / 2 / 174, „darf nicht“ 17 / 1 / 178. V3-T gegen V3:
+  Recall und Muss-Recall je 39 / 0 / 157, MRR 33 / 11 / 152, „darf nicht“ 0 / 6 / 190. Die
+  Relevanzlabels von Recall@5 sind genau Muss- und „darf“-Dokumente. Von den relevanten
+  Dokumenten, die nur V1 in den Top 5 hat, sind 87 „darf“ und 2 Muss. Nur V3-T hat 20 Muss und
+  8 „darf“. Der Recall-Rückstand von V3-T besteht also fast nur aus optionalen Dokumenten.
+- **Inferenz.** Bootstrap auf Fragenebene (zu optimistisch, weil Fragen einer Familie
+  zusammenhängen) und exakter Vorzeichentest über die acht Familienmittel (2⁸ Zuordnungen;
+  konservativ, bei drei identischen Familien ist p ≥ 0.0625 für V3-T − V3).
+
+| Differenz (k = 5) | Wert | KI Familie | KI Frage | p Vorzeichen | Familien besser / schlechter |
+|---|---|---|---|---|---|
+| V3-T − V3 Recall@5 | +0.144 | [+0.058, +0.242] | [+0.096, +0.192] | 0.062 | 5 / 0 |
+| V3-T − V3 MRR@5 | +0.082 | [+0.012, +0.164] | [+0.035, +0.127] | 0.125 | 5 / 1 |
+| V3-T − V3 Muss-Recall@5 | +0.199 | [+0.077, +0.335] | [+0.138, +0.255] | 0.062 | 5 / 0 |
+| V3-T − V3 „darf nicht“ | +0.031 | [+0.000, +0.076] | [+0.010, +0.056] | 0.500 | 0 / 2 |
+| V3-T − V1 Recall@5 | −0.071 | [−0.122, −0.024] | [−0.103, −0.038] | 0.039 | 1 / 7 |
+| V3-T − V1 MRR@5 | +0.076 | [+0.013, +0.146] | [+0.045, +0.109] | 0.055 | 6 / 2 |
+| V3-T − V1 Muss-Recall@5 | +0.079 | [+0.044, +0.109] | [+0.038, +0.122] | 0.016 | 7 / 0 |
+| V3-T − V1 „darf nicht“ | −0.082 | [−0.202, −0.005] | [−0.122, −0.041] | 0.094 | 5 / 1 |
+
+  Die Richtung ist in beiden Bootstraps gleich. Auf Fragenebene schliesst kein Intervall 0 ein.
+  Im strengsten Test sind gegenüber V1 nur der Gewinn bei Muss-Recall@5 und der Verlust bei
+  Recall@5 belegt. MRR und „darf nicht“ bleiben Tendenzen.
+
+**Einordnung.** V3-T behebt den Fehler des harten Typfilters. Weil die Regel aus Testfehlern
+abgeleitet ist, gilt das nur als Hinweis, nicht als unabhängiger Nachweis. Gegenüber V1 gewinnt
+V3-T Muss-Dokumente und verliert optionale Dokumente. Der Vorteil bei Ranking und alten Versionen
+kommt aus dem eingefrorenen V3 und zeigt sich bei Top 3 deutlicher als bei Top 5. Auf
+EnterpriseRAG ist keine Aussage möglich, weil die Regel dort nie greift.
+
 ## Arbeitsstand Messumgebung und Akzeptanzgrenzen (09.11.2026)
 
 Der lokale Entwicklungsrechner hat einen Apple M1 Max mit 32 GiB gemeinsamem
