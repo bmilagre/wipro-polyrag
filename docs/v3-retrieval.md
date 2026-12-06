@@ -419,6 +419,10 @@ stop
   Nennung ohne typisierte Kanten (z. B. ein Ort) leert die Kandidaten nicht.
 - A2 (ohne Graph): AGE wird nicht verwendet, weder Graphsuche noch kantenbasierte Ausschlüsse;
   Schritt 4 läuft mit den Attributfiltern auf dem ganzen Bestand.
+- V3-T (`--type-family`, nachträgliche Ablation nach E52): Der Typfilter in Schritt 4 behält
+  bei einem Vertragstyp die Vertragsfamilie (`amendment`, `order_form`, `renewal_order`,
+  `adjustment_notice`), und `lease_agreement`/`equipment_lease_agreement` schliessen einander
+  nicht aus. Ohne Schalter gilt der eingefrorene Filter der Hauptmessung (E51).
 
 ### 4. Attribut- und Zeitfilter (E16, E19, E22)
 

@@ -13,6 +13,7 @@ import re
 import time
 
 from .config import digest
+from .document_category import admitted_types
 from .entity_resolution import Catalog, Entry, resolve_mentions, without_legal_form
 from .graph_search import FOLLOWED, document_node, edge_exclusions, search as graph_search
 from .query_interpretation import _MONTH, Period, SlmInterpreter, asks_past, parse_period
@@ -71,19 +72,26 @@ def build_catalog(rows: dict, nodes: list[dict] = ()) -> Catalog:
 
 
 class V3Retriever:
-    def __init__(self, store, interpreter: SlmInterpreter, *, interval_filter: bool = True, graph=None):
+    def __init__(self, store, interpreter: SlmInterpreter, *, interval_filter: bool = True, graph=None,
+                 type_family: bool = False):
         self.store, self.interpreter, self.interval_filter = store, interpreter, interval_filter
         self.graph = graph          # GraphReader; None = ablation A2
+        self.type_family = type_family   # ablation V3-T (E52); False = frozen V3 (E51)
         self._catalog = None
         self._parties = None
 
     def config(self) -> dict:
+        from .document_category import CONTRACT_FAMILY, SAME_TERM
         from .graph_search import MAX_HOPS
-        return {'version': V3_VERSION, 'interpretation': self.interpreter.config(), 'top_k': TOP_K,
-                'ranking': 'graph_first_then_all_admissible', 'own_organisation': OWN_ORGANISATION,
-                'interval_filter': self.interval_filter,
-                'graph': {'max_hops': MAX_HOPS, 'followed': list(FOLLOWED), 'graph': self.graph.graph}
-                if self.graph else False}
+        config = {'version': V3_VERSION, 'interpretation': self.interpreter.config(), 'top_k': TOP_K,
+                  'ranking': 'graph_first_then_all_admissible', 'own_organisation': OWN_ORGANISATION,
+                  'interval_filter': self.interval_filter,
+                  'graph': {'max_hops': MAX_HOPS, 'followed': list(FOLLOWED), 'graph': self.graph.graph}
+                  if self.graph else False}
+        if self.type_family:    # only then, so the frozen V3 keeps its configuration ID (E51)
+            config['type_rule'] = {'name': 'V3-T', 'contract_family': list(CONTRACT_FAMILY),
+                                   'same_term': [list(group) for group in SAME_TERM]}
+        return config
 
     def config_id(self) -> str:
         return digest(self.config())
@@ -104,7 +112,8 @@ class V3Retriever:
         return self._parties
 
     def retrieve(self, query: str, as_of: str | None, embedder, manifest: dict) -> tuple[list[dict], dict]:
-        timings, log = {}, {'switches': {'interval_filter': self.interval_filter, 'graph': bool(self.graph)},
+        timings, log = {}, {'switches': {'interval_filter': self.interval_filter, 'graph': bool(self.graph),
+                                         'type_family': self.type_family},
                             'fallback': []}
         candidates = None
         started = time.perf_counter()
@@ -138,14 +147,19 @@ class V3Retriever:
             later = asks_term_end(interpretation.sought_fact, query)
             comparison = asks_comparison(query)
             billed = billing_period(query) if self.interval_filter else None   # A1: no time window
+            asked_type = None if comparison else interpretation.document_type
+            admitted = admitted_types(asked_type) if self.type_family and asked_type else ()
             log['term_end'], log['comparison'] = later, comparison
             log['billing_period'] = billed.as_dict() if billed else None
+            if self.type_family:
+                log['admitted_types'] = list(admitted)
             exclusions = self.store.v3_exclusions(
                 validity=(interval.start, interval.end) if interval else None,
                 customers=customer['matches'] if customer and customer['matches'] else None,
-                document_type=None if comparison else interpretation.document_type, later_changes=later,
+                document_type=asked_type, later_changes=later,
                 drafts=interpretation.intent != 'contradiction',
-                service=(billed.start, billed.end) if billed else None)
+                service=(billed.start, billed.end) if billed else None,
+                **({'admitted_types': admitted} if admitted else {}))
             organizations = self._question_organizations(entities, customer)
             log['organizations'] = sorted(organizations)
             if organizations:

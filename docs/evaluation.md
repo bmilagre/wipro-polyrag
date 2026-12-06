@@ -89,7 +89,12 @@ Testreferenzen dürfen nicht zum Tuning der Retrieval-Pipeline dienen;
 Erstellungs-/Prüfkenntnis wird offengelegt. Corvina ist in 0.4.0 umgesetzt;
 die Begrenzung auf vier Szenarien ist durch E35 ersetzt.
 
-Damit stehen 51 Entwicklungs- und 245 Testfragen fest. Die Entwicklung darf
+Damit stehen 51 Entwicklungs- und 245 Testfragen fest. **Seit Redwood 0.5.0 (14.11.2026)** gehören zusätzlich Halvorsen (`FAM-CUS-HALV`),
+Mari (`FAM-SLA-MARI`) und Orr (`FAM-MDL-ORR`) zur Entwicklung (`specs/splits.json`):
+Entwicklung 100 Fragen in fünf Familien, Test 196 Fragen in acht Familien. Die V3-Entwicklung
+nutzte nur die 51 GPU-Fragen; die Hauptmessung verwendet den Split 0.5.0 (E51). Der Bootstrap
+über Familien (`scripts/bootstrap_retrieval.py --cluster family`) zieht damit nur acht
+Cluster; die Intervalle sind entsprechend grob. Die Entwicklung darf
 Prompts, Prüfregeln und Graphparameter anhand der Entwicklungsfälle anpassen.
 Vor der Testausführung werden diese Einstellungen eingefroren. Die Pipeline
 darf Testdokumente automatisch verarbeiten; Testreferenzen sind keine Eingaben
@@ -609,6 +614,198 @@ dargestellt. Das Experteninterview ergänzt diese Messungen, ersetzt sie aber ni
 Die Entscheidung über eine H3-Latenzgrenze wird gemeinsam mit der Messumgebung
 besprochen; bis dahin ist der Laufzeitvergleich beschreibend vorgesehen.
 Für die Kontrollgruppe einfacher Faktenfragen ist keine Akzeptanzgrenze vorgesehen.
+
+### Hauptmessung: Ablauf (02.12.2026)
+
+Festgelegt in E51. Skripte unter `scripts/hauptmessung/`, Ausgaben auf dem Server unter
+`~/wipro-runs/haupt/<phase>/<auftrag>/` (je `retrieval.jsonl`, `environment.txt`, `time.txt`,
+`command.txt`, bei Antworten `answer-config.txt`). Code eingefroren als Kopie von Commit
+`d4659f6`, Fragen und Testkatalog aus Redwood `6f4dc66` (gleich wie `53c9105`), EnterpriseRAG
+`questions.jsonl` (SHA-256 `c48061f0…`). Jede Phase prüft zuerst den Digest des Antwortmodells,
+jeder Auftrag mit Antworten danach die Konfigurations-ID (E50).
+
+| Phase | Inhalt | Dauer (geschätzt) |
+|---|---|---|
+| `probe` | die fünf Aufwärmfragen pro Variante mit Antworten, V3 ohne Stichtag mit zwei selbst formulierten Fragen | 20 min |
+| `entwicklung` | Aufwärmen; V1, V2 nur Retrieval, V3 mit Antworten auf 100 Entwicklungsfragen | 3 h |
+| `test-antworten` | Aufwärmen; V1, V2, V3 mit Antworten auf 196 Testfragen, vier Teile abwechselnd | 10.5 h |
+| `test-latenz-1` bis `-3` | Aufwärmen; nur Retrieval, Reihenfolge V1–V2–V3, V2–V3–V1, V3–V1–V2 | je 2.5 h |
+| `erag` | Aufwärmen; V1, V2, V3 mit Antworten auf 500 Fragen, fünf Teile abwechselnd | 27 h |
+
+**Prüfung auf der Entwicklung (02.12.2026, 10:17–13:10).** Phase `entwicklung`, 100 Fragen,
+Muss-Recall@5 / Fragen mit mindestens einem Darf-nicht-Dokument in den Top 5:
+
+| Gruppe | n | V1 | V2 | V3 |
+|---|---:|---|---|---|
+| bisherige V3-Entwicklung (GPU, 51) | 51 | 0.863 / 46 | 0.843 / 46 | 0.941 / 32 |
+| neu im Split 0.5.0 (HALV, MARI, ORR) | 49 | 0.929 / 37 | 0.786 / 34 | 0.959 / 28 |
+| alle | 100 | 0.895 / 83 | 0.815 / 80 | 0.950 / 60 |
+
+V3 verhält sich auf den 49 bisher nicht verwendeten Entwicklungsfragen wie auf den 51 bekannten;
+keine technischen Fehler, keine Rückfälle, Antwortkonfiguration überall `c7389945…`, Retrieval-Median
+44.7 s. Die Top 5 der 51 bekannten Fragen sind identisch mit dem Lauf vom 01.12.2026 (51 von 51).
+Kein grober Fehler, also keine Anpassung; die Testphasen liefen ab 13:10 automatisch an
+(`waechter.sh`).
+
+**Verlauf der Testphasen.** `test-antworten` 02.12. 13:10–23:22, `test-latenz-1` bis `-3`
+02.12. 23:22 bis 03.12. 04:42, alle ohne Fehler. In `erag` liefen Aufwärmen und `v1-01`
+(7'306 s) durch; am 03.12. um 07:38 beendete PostgreSQL nach dem Absturz eines Kindprozesses
+(`exit code 2`, laut Log der einzige seit dem Containerstart am 11.11.) alle Verbindungen und
+startete nach kurzer Wiederherstellung neu. `v2-01` brach dadurch nach 33 von 100 Fragen ab, und
+die Kette hielt wie vorgesehen an. Kein Speichermangel, Container nicht neu gestartet. Neustart
+mit `kette.sh erag` am 03.12. um 13:47: erledigte Aufträge übersprungen, `v2-01` vollständig neu
+gerechnet. Weil auch die Aufwärmaufträge als erledigt gelten, lief der Rest ohne erneutes
+Aufwärmen; die `erag`-Laufzeiten sind deshalb nur beschreibend zu verwenden (die Latenzmessung
+stützt sich auf `test-latenz-*`).
+Am 03.12. um 15:09 brach `v2-01` erneut ab, diesmal nach 67 von 100 Fragen mit „timed out“:
+Ein Aufruf an Ollama überschritt das Zeitlimit (Antwort 600 s über `--slm-timeout`, Embedding
+300 s). Ollama antwortete schon vorher sehr unregelmässig (in `v1-01` einzelne Antworten mit unter
+100 Tokens bis 354 s statt etwa 60 s; Last beim Abbruch rund 25 auf 8 Kernen, Ursache ohne
+Systemlogs nicht feststellbar). Neustart um 15:21 mit `EVAL_EXTRA="--slm-timeout 1800"` (neue
+Option in `haupt.sh`, steht in `command.txt`). Das Zeitlimit ist ein technischer Parameter und nicht
+Teil der Antwortkonfiguration E50; die Konfigurations-ID wird weiterhin je Auftrag geprüft.
+Am 03.12. um 21:39 brach `v1-02` ebenfalls nach 67 Fragen ab, trotz 1800 s. Die Ollama-Logs
+(`journalctl -u ollama`) zeigen die Ursache: Der llama-server von `gemma4:e4b` führt einen
+Prompt-Cache im Arbeitsspeicher (Grenze 8 GiB) und wächst um rund 110 MB je Frage (04.12.,
+09:12–09:21: 7.6 → 8.5 GB in 9 Fragen). Nach etwa 50–60 Fragen sind Speicher und Swap voll (frei
+750–860 MiB, Swap 240 KiB), Antworten mit 40–65 Tokens brauchen dann rund 300 s, das
+Embedding-Modell wird wiederholt neu geladen, und ein `/api/embed`-Aufruf lief nach 5 min 10 s in
+das feste Embedding-Zeitlimit von 300 s. Das erklärt, warum alle drei Abbrüche um Frage 66–68 eines
+Auftrags lagen (beim ersten Abbruch fiel zusätzlich PostgreSQL aus). Gegenmassnahme ab 04.12.
+09:23: `scripts/hauptmessung/ram-waechter.sh` entlädt das Antwortmodell über die Ollama-API
+(`keep_alive` 0), sobald der Prozess 10.5 GB überschreitet; Ollama entlädt erst nach der
+laufenden Anfrage, die nächste lädt das Modell neu. Modell, Digest und Antwortkonfiguration (E50)
+bleiben unverändert; es kostet nur Ladezeit. Neustart von `v1-02` am 04.12. um 09:10. Nicht jeder
+Auftrag mit 100 Fragen brach ab (`v2-01` im zweiten Versuch, `v3-01`, Entwicklung V3); wann der
+Speicher voll ist, hängt offenbar auch vom übrigen Speicherbedarf auf dem Server ab.
+Ab dem Neustart lief `erag` ohne weiteren Abbruch durch; der Wächter entlud das Modell etwa alle
+30–40 Minuten. Letzter Auftrag `v3-05` fertig am 05.12. um 15:17 (Dauern V1 7'100–7'900 s,
+V2 7'000–7'400 s, V3 11'800–13'100 s je 100 Fragen). `zusammenfassen.sh erag erag`: je Variante
+500 Fragen, Antwortkonfiguration überall gültig.
+Hinweis zur Phase `probe`: Auf dem Server lief eine frühere Fassung von `haupt.sh`, die Aufträge
+heissen dort `v1-2-fragen` bis `v3-2-fragen` statt `v1-probe` bis `v3-probe` (gleiche Fragen).
+
+Ein Auftrag gilt erst mit `DONE` als erledigt; ein abgebrochener Auftrag wird beim nächsten Start
+vollständig neu gerechnet. `zusammenfassen.sh` führt die Teile je Variante zusammen und wertet
+Retrieval und Testkatalog aus. Die Aufwärmfragen sind die ersten fünf Entwicklungsfragen und
+zählen nicht zur Messung.
+
+### Ablation V3-T: Typfilter mit Vertragsfamilie (E52, 05.12.2026)
+
+Nachträgliche Ablation neben dem eingefrorenen V3, nicht als Ersatz. Regel und Ablauf wurden
+vor dem Lauf in E52 festgelegt und danach nicht verändert. Commit `99310c8f1dc4`, Schalter
+`--type-family`, eigene Konfigurations-ID `f0fde5b8…` (V3: `5454dcbb…`). Nur Retrieval, gleiche
+Datenbank, Modelle und Fragedateien wie E51, Ordner `~/wipro-runs/ablation-v3t`. Vorher wurden
+die 548 Dateien der Hauptmessung mit SHA-256 erfasst und gesichert; nach dem Einrichten waren sie
+unverändert. Lauf 05.12. 15:40–21:46 ohne Abbruch: Entwicklung 3'228 s, Test 196 Fragen,
+EnterpriseRAG 2'208–2'744 s je 100 Fragen.
+
+- **Entwicklung (Kontrolle):** Die Regel greift bei 3 von 100 Fragen (alle zum HALV-Rahmenvertrag).
+  Recall@5 unverändert 0.698; MRR@5 0.907 → 0.890, weil Nachträge und Order Forms derselben
+  Familie den Basisvertrag auf Rang 2–3 verdrängen. Keine Muss-Dokumente verloren, kein neues
+  „darf nicht“.
+- **Redwood-Test** (196 Fragen, gepaarter Bootstrap über 8 Familien, 2'000 Ziehungen, 95 %; die
+  Regel greift bei 97 Fragen, 70 erhalten andere Top 5):
+
+| Metrik | V1 | V3 | V3-T | V3-T − V3 | V3-T − V1 |
+|---|---|---|---|---|---|
+| Recall@5 | 0.696 | 0.481 | 0.625 | +0.144 [0.058, 0.242] | −0.071 [−0.122, −0.024] |
+| MRR@5 | 0.717 | 0.711 | 0.793 | +0.082 [0.012, 0.164] | +0.076 [0.013, 0.146] |
+| Muss-Recall@5 | 0.857 | 0.737 | 0.936 | +0.199 [0.077, 0.335] | +0.079 [0.044, 0.109] |
+| Anteil Fragen mit „darf nicht“ in Top 5 (tiefer ist besser) | 0.847 | 0.735 | 0.765 | +0.031 [0.000, 0.076] | −0.082 [−0.202, −0.005] |
+
+  Fehlende Muss-Dokumente: V1 33, V3 54, V3-T 15. Recall@5 je Familie (V1 / V3 / V3-T): COL-FJH
+  0.935 / 0.558 / 0.732, COL-PDX 0.556 / 0.392 / 0.530, CUS-BRIN 0.721 / 0.648 / 0.648, CUS-CORV
+  0.728 / 0.435 / 0.565, CUS-TESS 0.633 / 0.593 / 0.593, GPU-ARC 0.670 / 0.269 / 0.718, LSE-ZRH
+  0.673 / 0.356 / 0.610, VEN-NET 0.686 / 0.642 / 0.642. Die Schwäche von V3 lag damit vor allem im
+  harten Typfilter; der verbleibende Rückstand bei Recall@5 betrifft COL-FJH und CUS-CORV sowie
+  die Graphlücke bei COL-PDX und LSE-ZRH. Dass V3-T leicht mehr „darf nicht“-Dokumente zulässt
+  als V3, folgt aus der Regel: Mit der Vertragsfamilie kommen auch ältere Nachträge zurück.
+- **EnterpriseRAG** (500 Fragen): identisch mit V3 und V1 (alle Top 5 gleich, Differenzen 0),
+  weil die Regel nie greift (keine Frage mit Vertragstyp) und V3 dort immer auf V1 zurückfällt.
+  Latenz V3-T nur Retrieval Median 24.1 s, nur beschreibend.
+
+Der Lauf ist auf dem Server unter dem Commit `11ae65497ddb` protokolliert (`COMMIT`,
+`src-11ae65497ddb.tar.gz`). Dieser Commit wurde am 06.12.2026 nur in der Commit-Nachricht
+geändert und heisst jetzt `99310c8f1dc4`. Der Inhalt ist identisch (gleicher Tree
+`732f65de8c98`).
+
+Auswertungen: `zusammenfassen.sh` je Phase im Ablationsordner, Bootstrap mit
+`scripts/bootstrap_retrieval.py --reference v3` (Redwood `--cluster family`, EnterpriseRAG
+`--cluster question`).
+
+#### Nachtrag: Sensitivitätsanalyse zu V3-T (06.12.2026)
+
+Zusatzauswertung der vorhandenen Testläufe (V1 und V3 aus `test-antworten/gesamt`, V3-T aus
+`v3t-test/gesamt`), keine neue Messung. Alle Kennzahlen ausser denen bei k = 5 wurden nach den
+Ergebnissen festgelegt. Sie ändern weder die Hauptmetriken (E51) noch die Bewertung der Ablation,
+sondern zeigen, wie die Unterschiede zustande kommen. Skript `scripts/sensitivity_v3t.py`.
+
+- **„darf nicht“ bei k = 5 ist strukturell gesättigt.** Ein Fall hat im Median 2 relevante Dokumente
+  (davon 1 Muss), aber 9 „darf nicht“-Dokumente. Mindestens drei der fünf Plätze gehen damit an
+  andere Dokumente, meist an Nachbarversionen desselben Vertrags. Bei V1 liegt das erste
+  „darf nicht“-Dokument in 155 von 196 Fragen auf Rang 1 oder 2: Die alten Versionen sind die
+  nächsten Nachbarn. Bei V3 und V3-T kommt es meist aus der Auffüllung (`all_admissible`). Bei V3
+  stammt es in 109 von 144 betroffenen Fragen nur von dort, bei V3-T in 106 von 150. Bei 79 bzw. 67
+  Fragen liefert der Graph keinen Treffer. Die aufgefüllten Treffer sind fast immer alte Versionen
+  (V3 185 von 190 „zeitlich“), die durch die Filter gekommen sind.
+- **Kleineres k und Reihenfolge.** Anteil Fragen mit „darf nicht“ (V1 / V3 / V3-T): k = 1
+  0.372 / 0.281 / 0.250, k = 2 0.791 / 0.469 / 0.485, k = 3 0.806 / 0.577 / 0.602, k = 5
+  0.847 / 0.735 / 0.765. Die Differenz V3-T − V1 wächst von −0.082 (k = 5) auf −0.204 (k = 3,
+  Familien-KI [−0.410, −0.032]). Unabhängig von k misst „Muss vor darf nicht“, ob alle
+  Muss-Dokumente in den Top 5 stehen und vor dem ersten „darf nicht“-Dokument liegen: V1 0.531,
+  V3 0.648, V3-T 0.730. Für das System bleibt k = 5 die massgebliche Grösse, weil der Generator
+  fünf Chunks erhält. Ein „darf nicht“-Dokument auf Rang 5 steht ebenfalls im Kontext.
+- **Strata.** Die Regel greift bei 97 Fragen. Ausserhalb davon sind V3 und V3-T identisch (keine
+  Frage mit anderen Top 5).
+
+| Stratum | n | Metrik | V1 | V3 | V3-T | V3-T − V1 |
+|---|---|---|---|---|---|---|
+| Regel greift | 97 | Recall@5 | 0.770 | 0.396 | 0.686 | −0.084 |
+| | | MRR@5 | 0.677 | 0.518 | 0.683 | +0.006 |
+| | | Muss-Recall@5 | 0.835 | 0.505 | 0.907 | +0.072 |
+| | | „darf nicht“ | 0.835 | 0.753 | 0.814 | −0.021 |
+| Regel greift nicht | 99 | Recall@5 | 0.623 | 0.565 | 0.565 | −0.058 |
+| | | MRR@5 | 0.756 | 0.901 | 0.901 | +0.145 |
+| | | Muss-Recall@5 | 0.879 | 0.965 | 0.965 | +0.086 |
+| | | „darf nicht“ | 0.859 | 0.717 | 0.717 | −0.141 |
+
+  Wo die Regel greift, bringt sie V3 etwa auf das Niveau von V1 (Reparatur). Der Vorsprung bei MRR
+  und „darf nicht“ gegenüber V1 stammt aus den Fragen ohne Regel, also aus den Mechanismen des
+  eingefrorenen V3 (Intervallfilter, Versionskanten, Graph). Vom Recall@5-Rückstand gegenüber V1
+  (−0.071) entfallen −0.043 auf Fragen mit Regel, vor allem COL-FJH (−0.026). −0.028 entfallen auf
+  Fragen ohne Regel, vor allem CUS-CORV (−0.019). COL-PDX (−0.004) und LSE-ZRH (−0.011) tragen
+  wenig bei.
+- **Je Frage (Top 5, besser / schlechter / gleich).** V3-T gegen V1: Recall 14 / 61 / 121,
+  MRR 45 / 12 / 139, Muss-Recall 20 / 2 / 174, „darf nicht“ 17 / 1 / 178. V3-T gegen V3:
+  Recall und Muss-Recall je 39 / 0 / 157, MRR 33 / 11 / 152, „darf nicht“ 0 / 6 / 190. Die
+  Relevanzlabels von Recall@5 sind genau Muss- und „darf“-Dokumente. Von den relevanten
+  Dokumenten, die nur V1 in den Top 5 hat, sind 87 „darf“ und 2 Muss. Nur V3-T hat 20 Muss und
+  8 „darf“. Der Recall-Rückstand von V3-T besteht also fast nur aus optionalen Dokumenten.
+- **Inferenz.** Bootstrap auf Fragenebene (zu optimistisch, weil Fragen einer Familie
+  zusammenhängen) und exakter Vorzeichentest über die acht Familienmittel (2⁸ Zuordnungen;
+  konservativ, bei drei identischen Familien ist p ≥ 0.0625 für V3-T − V3).
+
+| Differenz (k = 5) | Wert | KI Familie | KI Frage | p Vorzeichen | Familien besser / schlechter |
+|---|---|---|---|---|---|
+| V3-T − V3 Recall@5 | +0.144 | [+0.058, +0.242] | [+0.096, +0.192] | 0.062 | 5 / 0 |
+| V3-T − V3 MRR@5 | +0.082 | [+0.012, +0.164] | [+0.035, +0.127] | 0.125 | 5 / 1 |
+| V3-T − V3 Muss-Recall@5 | +0.199 | [+0.077, +0.335] | [+0.138, +0.255] | 0.062 | 5 / 0 |
+| V3-T − V3 „darf nicht“ | +0.031 | [+0.000, +0.076] | [+0.010, +0.056] | 0.500 | 0 / 2 |
+| V3-T − V1 Recall@5 | −0.071 | [−0.122, −0.024] | [−0.103, −0.038] | 0.039 | 1 / 7 |
+| V3-T − V1 MRR@5 | +0.076 | [+0.013, +0.146] | [+0.045, +0.109] | 0.055 | 6 / 2 |
+| V3-T − V1 Muss-Recall@5 | +0.079 | [+0.044, +0.109] | [+0.038, +0.122] | 0.016 | 7 / 0 |
+| V3-T − V1 „darf nicht“ | −0.082 | [−0.202, −0.005] | [−0.122, −0.041] | 0.094 | 5 / 1 |
+
+  Die Richtung ist in beiden Bootstraps gleich. Auf Fragenebene schliesst kein Intervall 0 ein.
+  Im strengsten Test sind gegenüber V1 nur der Gewinn bei Muss-Recall@5 und der Verlust bei
+  Recall@5 belegt. MRR und „darf nicht“ bleiben Tendenzen.
+
+**Einordnung.** V3-T behebt den Fehler des harten Typfilters. Weil die Regel aus Testfehlern
+abgeleitet ist, gilt das nur als Hinweis, nicht als unabhängiger Nachweis. Gegenüber V1 gewinnt
+V3-T Muss-Dokumente und verliert optionale Dokumente. Der Vorteil bei Ranking und alten Versionen
+kommt aus dem eingefrorenen V3 und zeigt sich bei Top 3 deutlicher als bei Top 5. Auf
+EnterpriseRAG ist keine Aussage möglich, weil die Regel dort nie greift.
 
 ## Arbeitsstand Messumgebung und Akzeptanzgrenzen (09.11.2026)
 
