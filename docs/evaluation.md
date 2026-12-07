@@ -807,6 +807,39 @@ V3-T Muss-Dokumente und verliert optionale Dokumente. Der Vorteil bei Ranking un
 kommt aus dem eingefrorenen V3 und zeigt sich bei Top 3 deutlicher als bei Top 5. Auf
 EnterpriseRAG ist keine Aussage möglich, weil die Regel dort nie greift.
 
+### Einordnung gegenüber der Literatur und Ablation V3-G (E53, 07.12.2026)
+
+Anlass: Der Vorsprung von V3 gegenüber V1 ist kleiner als nach HybridRAG (Sarmah et al. 2024),
+VersionRAG (Huwiler et al. 2025) und TA-RAG (Lau et al. 2025) erwartet. Die Vergleiche stützen
+sich auf die Kurzfassungen der Arbeiten, nicht auf eine Volltextprüfung.
+
+- **V3 ist ein Kandidatenfilter mit Graph-Vorauswahl, kein GraphRAG im Sinn der Arbeiten.** Der Graph
+  liefert keinen Inhalt für die Antwort (Anti-Ziel E16), die Rangfolge ist die Cosine-Suche von V1.
+  Der Graph ist dünn: 46 `DESCRIBES`, 72 `HAS_PARTY`, 219 `REFERENCES`, 13 Versionskanten. Bei 79
+  (V3) bzw. 67 (V3-T) von 196 Testfragen liefert er keinen Treffer. Versionen sind Kanten mit
+  `changed_terms`, nicht abrufbare Änderungsinhalte wie in VersionRAG.
+- **Redwood prüft kaum, was ein Graph besser kann.** Jede Frage nennt eine Entität und fragt nach einem
+  Wert zu einem Stichtag innerhalb einer Zeitachse (Z1–Z3, W, F, K). Das ist ein Intervallfilter auf
+  bestätigten Attributen; Mehrschrittfragen über Verträge oder Parteien, Versionslisten und
+  Änderungsfragen gibt es nicht. Deshalb trägt der Zeitfilter (A1) den Gewinn, der Graph (A2) weniger.
+- **Die Hauptmetrik verdeckt den Nutzen.** „Darf nicht“ ist bei k = 5 gesättigt (Median 9 solcher
+  Dokumente je Frage), der Recall@5-Rückstand besteht fast nur aus optionalen Dokumenten (siehe
+  Sensitivitätsanalyse). Die Arbeiten messen Antwortgenauigkeit; die Antwortbewertung der Hauptmessung
+  (E27) ist der vergleichbare Massstab.
+- **Restfehler stammen aus dem Auffüllen** (Entwicklung nach E48: 40 von 44 ungültigen Dokumenten).
+
+**Ablation V3-G (E53, Vorschlag, nicht gemessen).** Zwei Schalter, beide aus im eingefrorenen V3 und in
+V3-T: `--fill-graph-only` (kein Auffüllen von ausserhalb, sobald die Graphsuche zulässige Dokumente
+erreicht) und `--version-context` (bestätigte `AMENDS`/`SUPERSEDES`-Kanten der Kontextdokumente als
+Zusatzblock im Antwortprompt, eigene Antwortkonfiguration). Ablauf: V3-G = V3-T + `--fill-graph-only`,
+Retrieval auf Entwicklung, Test und EnterpriseRAG; Antworten auf den 196 Testfragen ohne und mit
+`--version-context`, danach Bewertung nach E27. Phasen `v3g-*` in `scripts/hauptmessung/haupt.sh`,
+Einrichtung `ablation-einrichten.sh <commit> <tar> v3g`. Bericht neben V3 und V3-T, nicht als Ersatz.
+
+**Offen:** Antwortbewertung der Hauptmessung nach E27; Fragetypen, die den Graphen fordern
+(Versionslisten, Änderungsfragen, Fragen über mehrere Verträge) bräuchten einen neuen, getrennt
+ausgewiesenen Datensatz im Redwood-Repository.
+
 ## Arbeitsstand Messumgebung und Akzeptanzgrenzen (09.11.2026)
 
 Der lokale Entwicklungsrechner hat einen Apple M1 Max mit 32 GiB gemeinsamem

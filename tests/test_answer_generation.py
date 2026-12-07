@@ -55,3 +55,25 @@ def test_generator_sends_the_shared_prompt_with_fixed_decoding():
     assert result['cited'] == ['S1'] and result['chunks_used'] == 2 and result['prompt_eval_count'] == 120
     assert [s['chunk_id'] for s in result['sources']] == ['c1', 'c2']
     assert generator.config()['model_digest'] == 'abc'
+
+
+def test_version_facts_reach_the_prompt_only_in_the_v3g_mode_with_their_own_configuration():
+    facts = ['document a1 amends document base, effective 2026-04-01']
+    assert 'Confirmed links' not in user_prompt('Q?', '2026-06-15', [hit(1)])
+    assert '- document a1 amends document base' in user_prompt('Q?', '2026-06-15', [hit(1)], facts)
+    seen = []
+
+    def handler(request):
+        seen.append(json.loads(request.content))
+        return httpx.Response(200, json={'message': {'content': 'x [S1]'}})
+
+    def make(mode):
+        client = httpx.Client(transport=httpx.MockTransport(handler), base_url='http://ollama')
+        g = AnswerGenerator(client, 'gemma4:e4b', count, tokenizer_id='test', model_digest='abc', facts_mode=mode)
+        return g, g.answer('Q?', None, [hit(1)], facts)
+
+    off, record = make(False)
+    assert 'Confirmed links' not in seen[-1]['messages'][1]['content'] and 'facts_used' not in record
+    on, record = make(True)
+    assert 'Confirmed links' in seen[-1]['messages'][1]['content'] and record['facts_used'] == 1
+    assert on.config_id() != off.config_id() and 'version_context' not in off.config()

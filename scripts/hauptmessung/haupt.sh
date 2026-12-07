@@ -3,6 +3,8 @@
 # und gilt erst mit DONE als erledigt; ein abgebrochener Auftrag wird beim nächsten Start neu gerechnet.
 #   haupt.sh probe | entwicklung | test-antworten | test-latenz-1 | test-latenz-2 | test-latenz-3 | erag
 #   WIPRO_RUN=~/wipro-runs/ablation-v3t haupt.sh v3t-entwicklung | v3t-test | v3t-erag   (Ablation V3-T, E52)
+#   WIPRO_RUN=~/wipro-runs/ablation-v3g haupt.sh v3g-entwicklung | v3g-test | v3g-erag | v3g-antworten-ohne | v3g-antworten
+#     (Ablation V3-G, E53: v3g-* = V3-T + --fill-graph-only; Antworten: ohne / mit --version-context)
 # Optional: NO_NEW_JOB_AFTER=HH:MM (keinen neuen Auftrag mehr nach dieser Uhrzeit beginnen).
 # Optional: EVAL_EXTRA="--slm-timeout 1800" (technische Zusatzoptionen für `wipro evaluate`, landen in command.txt).
 set -uo pipefail
@@ -84,6 +86,23 @@ case $PHASE in
       v3t-entwicklung) job v3t v3 entwicklung 0 ;;
       v3t-test) job v3t v3 test 0 ;;
       v3t-erag) for i in 01 02 03 04 05; do job v3t-$i v3 erag-$i 0; done ;;
+    esac ;;
+  # Ablation V3-G (E53): V3-T plus Auffüllen nur aus dem Graphen; eigener Ordner (ablation-einrichten.sh <sha> <tar> v3g)
+  v3g-entwicklung|v3g-test|v3g-erag|v3g-antworten-ohne|v3g-antworten)
+    [ "$H" != ~/wipro-runs/haupt ] || { log "FEHLER V3-G gehört nicht in den Ordner der Hauptmessung"; exit 1; }
+    EVAL_EXTRA="${EVAL_EXTRA:-} --type-family --fill-graph-only"
+    case $PHASE in
+      v3g-antworten) EVAL_EXTRA="$EVAL_EXTRA --version-context" ;;
+    esac
+    case $PHASE in
+      v3g-antworten*) warm_v3g=1 ;; *) warm_v3g=0 ;;
+    esac
+    job aufwaermen-v3g v3 aufwaermen $warm_v3g
+    case $PHASE in
+      v3g-entwicklung) job v3g v3 entwicklung 0 ;;
+      v3g-test) job v3g v3 test 0 ;;
+      v3g-erag) for i in 01 02 03 04 05; do job v3g-$i v3 erag-$i 0; done ;;
+      v3g-antworten-ohne|v3g-antworten) for i in 01 02 03 04; do job v3g-$i v3 test-$i 1; done ;;
     esac ;;
   *) echo "unbekannte Phase $PHASE"; exit 1 ;;
 esac

@@ -416,9 +416,9 @@ def test_start_documents_are_candidates_themselves():
     assert search(FakeGraph(), [(document_node('base'), 'Document')], ['base'])['documents']['base'] == [[]]
 
 
-def version(type_, source, target, valid_from, scope='capacity terms'):
+def version(type_, source, target, valid_from, scope='capacity terms', changed_terms=None):
     return {'type': type_, 'edge_id': f'{type_}-{source}', 'source_doc_id': source, 'target_doc_id': target,
-            'valid_from': valid_from, 'scope': scope}
+            'valid_from': valid_from, 'scope': scope, **({'changed_terms': changed_terms} if changed_terms else {})}
 
 
 MAY = Period(_date(2026, 5, 7), _date(2026, 5, 8), 'day')
@@ -706,3 +706,31 @@ def test_billing_month_sets_the_service_window_but_not_the_validity():
     a1 = FakeStore()
     V3Retriever(a1, FakeInterpreter(output), graph=FakeGraph(), interval_filter=False).retrieve(question, None, FakeEmbedder(), {})
     assert a1.calls[0][1]['service'] is None and a1.calls[0][1]['validity'] is None
+
+
+def test_ablation_v3g_fill_graph_only_and_version_context():
+    def run(**flags):
+        store = FakeStore({'mention': ['interval']})
+        store.valid_from_by_doc = {'a1': '2026-04-01'}
+        graph = FakeGraph([version('AMENDS', 'a1', 'base', None, 'the rate', changed_terms=['Reserved B200 rate'])])
+        output = raw(entities=[{'text': 'Fjordhall', 'kind': 'Organization'}], sought_fact='racks',
+                     intent='valid_value', times=[{'text': '7 May 2026', 'role': 'validity'}])
+        retriever = V3Retriever(store, FakeInterpreter(output), graph=graph, **flags)
+        return retriever, *retriever.retrieve(Q, None, FakeEmbedder(), {})
+
+    frozen, hits, extra = run()
+    assert 'version_facts' not in extra and 'graph_rule' not in frozen.config()
+    assert any(h['source'] == 'all_admissible' for h in hits)
+    g, hits, extra = run(fill_graph_only=True, version_context=True)
+    assert {h['source'] for h in hits} == {'graph'}                    # nothing fills from outside the family
+    assert g.config()['graph_rule']['name'] == 'V3-G' and g.config_id() != frozen.config_id()
+    assert extra['version_facts'] == [
+        "document a1 amends document base (scope: the rate), effective 2026-04-01; terms set anew: Reserved B200 rate"]
+    assert extra['v3']['switches']['version_context'] is True
+
+
+def test_version_context_without_graph_has_no_facts_and_fill_only_applies_with_graph_candidates():
+    output = raw(times=[{'text': '7 May 2026', 'role': 'validity'}])
+    hits, extra = V3Retriever(FakeStore(), FakeInterpreter(output), fill_graph_only=True,
+                              version_context=True).retrieve(Q, None, FakeEmbedder(), {})
+    assert len(hits) == 5 and extra['version_facts'] == []             # no graph candidates: the fill stays

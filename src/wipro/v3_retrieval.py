@@ -15,7 +15,7 @@ import time
 from .config import digest
 from .document_category import admitted_types
 from .entity_resolution import Catalog, Entry, resolve_mentions, without_legal_form
-from .graph_search import FOLLOWED, document_node, edge_exclusions, search as graph_search
+from .graph_search import FOLLOWED, document_node, edge_exclusions, search as graph_search, version_facts
 from .query_interpretation import _MONTH, Period, SlmInterpreter, asks_past, parse_period
 
 V3_VERSION = 'v3-retrieval-v7'
@@ -73,10 +73,12 @@ def build_catalog(rows: dict, nodes: list[dict] = ()) -> Catalog:
 
 class V3Retriever:
     def __init__(self, store, interpreter: SlmInterpreter, *, interval_filter: bool = True, graph=None,
-                 type_family: bool = False):
+                 type_family: bool = False, fill_graph_only: bool = False, version_context: bool = False):
         self.store, self.interpreter, self.interval_filter = store, interpreter, interval_filter
         self.graph = graph          # GraphReader; None = ablation A2
         self.type_family = type_family   # ablation V3-T (E52); False = frozen V3 (E51)
+        self.fill_graph_only = fill_graph_only    # ablation V3-G (E53): no filling from outside the graph candidates
+        self.version_context = version_context    # ablation V3-G (E53): version links go to the answer prompt
         self._catalog = None
         self._parties = None
 
@@ -91,6 +93,9 @@ class V3Retriever:
         if self.type_family:    # only then, so the frozen V3 keeps its configuration ID (E51)
             config['type_rule'] = {'name': 'V3-T', 'contract_family': list(CONTRACT_FAMILY),
                                    'same_term': [list(group) for group in SAME_TERM]}
+        if self.fill_graph_only or self.version_context:    # only then, so V3 and V3-T keep their IDs
+            config['graph_rule'] = {'name': 'V3-G', 'fill_graph_only': self.fill_graph_only,
+                                    'version_context': self.version_context}
         return config
 
     def config_id(self) -> str:
@@ -113,7 +118,10 @@ class V3Retriever:
 
     def retrieve(self, query: str, as_of: str | None, embedder, manifest: dict) -> tuple[list[dict], dict]:
         timings, log = {}, {'switches': {'interval_filter': self.interval_filter, 'graph': bool(self.graph),
-                                         'type_family': self.type_family},
+                                         'type_family': self.type_family,
+                                         **({'fill_graph_only': self.fill_graph_only,
+                                             'version_context': self.version_context}
+                                            if self.fill_graph_only or self.version_context else {})},
                             'fallback': []}
         candidates = None
         started = time.perf_counter()
@@ -193,7 +201,8 @@ class V3Retriever:
         if admissible:
             hits = [{**hit, 'source': 'graph'} for hit in
                     self.store.search_scoped(vector, manifest, include=admissible, exclude=sorted(exclusions))]
-        if len(hits) < TOP_K:
+        # V3-G: when the graph reached admissible documents, nothing from outside the family fills the context.
+        if len(hits) < TOP_K and not (self.fill_graph_only and admissible):
             seen = {hit['chunk_id'] for hit in hits}
             fill = self.store.search_scoped(vector, manifest, exclude=sorted(exclusions), limit=2 * TOP_K)
             hits += [{**hit, 'source': 'all_admissible'} for hit in fill if hit['chunk_id'] not in seen][:TOP_K - len(hits)]
@@ -204,10 +213,16 @@ class V3Retriever:
         for group in log.get('graph', []):
             group['paths'] = {d: p for d, p in group['paths'].items() if d in hit_docs}
         timings['vector_seconds'] = time.perf_counter() - started
+        facts = []
+        if self.version_context and self.graph and hit_docs:
+            edges = self.graph.version_edges(sorted(hit_docs))
+            facts = version_facts(edges, hit_docs, self.store.v3_valid_from([e['source_doc_id'] for e in edges]))
+            log['version_facts'] = facts
         if not hits:
             # Proven exclusions stay in force even if nothing is left (E16).
             log['fallback'].append('no_admissible_chunks')
-        return hits, {'retrieval_config_id': self.config_id(), 'v3': log, 'timings': timings}
+        return hits, {'retrieval_config_id': self.config_id(), 'v3': log, 'timings': timings,
+                      **({'version_facts': facts} if self.version_context else {})}
 
 
     @staticmethod

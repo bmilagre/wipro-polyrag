@@ -63,7 +63,8 @@ def _make_v3(cfg, store, args):
         raise
     graph = None if args.no_graph else GraphReader(store.conn, args.graph)
     return V3Retriever(store, interpreter, interval_filter=not args.no_interval_filter, graph=graph,
-                       type_family=args.type_family)
+                       type_family=args.type_family, fill_graph_only=args.fill_graph_only,
+                       version_context=args.version_context)
 
 
 def _make_answerer(cfg, args):
@@ -79,6 +80,7 @@ def _make_answerer(cfg, args):
             client, args.answer_model,
             lambda text: len(tokenizer.encode(text, add_special_tokens=False).ids),
             tokenizer_id="gemma:" + _sha256(Path(cfg.tokenizer_path).read_bytes()).hexdigest()[:16],
+            facts_mode=getattr(args, "version_context", False),
         )
         answerer.check_model()
     except Exception:
@@ -189,6 +191,12 @@ def main():
         command.add_argument("--type-family", action="store_true",
                              help="V3 ablation V3-T (E52): a contract type keeps its contract family "
                                   "and lease types do not exclude each other")
+        command.add_argument("--fill-graph-only", action="store_true",
+                             help="V3 ablation V3-G (E53): reaching admissible graph documents, nothing from "
+                                  "outside them fills the top 5")
+        command.add_argument("--version-context", action="store_true",
+                             help="V3 ablation V3-G (E53): confirmed version links of the documents in the "
+                                  "context go to the answer prompt (with --answer; own answer configuration)")
         command.add_argument("--graph", default="wipro_knowledge", help="V3: AGE graph name")
         command.add_argument("--answer-model", default="gemma4:e4b", help="Local answer model (Ollama)")
     args = parser.parse_args()
@@ -346,7 +354,7 @@ def main():
                                    as_of=args.as_of, v3=v3)
             elapsed = time.perf_counter() - started
             if answerer:
-                extra["answer"] = answerer.answer(args.query, args.as_of, hits)
+                extra["answer"] = answerer.answer(args.query, args.as_of, hits, extra.get("version_facts"))
             emit({"query": args.query, "variant": args.variant, "as_of": args.as_of, "hits": hits,
                   "elapsed_seconds": elapsed, "config_id": digest(manifest), **extra})
         elif args.command == "evaluate":
@@ -372,7 +380,7 @@ def main():
                 scores.append(metrics)
                 if answerer:
                     # Only question and reference date reach the prompt; no gold fields.
-                    extra["answer"] = answerer.answer(row["query"], row.get("as_of"), hits)
+                    extra["answer"] = answerer.answer(row["query"], row.get("as_of"), hits, extra.get("version_facts"))
                 emit({"query_id": row["query_id"], "variant": args.variant, "metrics": metrics,
                       "hits": hits, "elapsed_seconds": elapsed,
                       "config_id": digest(manifest), **extra})

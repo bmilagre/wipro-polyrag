@@ -66,10 +66,15 @@ def select_context(hits: list[dict], count_tokens, budget: int = CONTEXT_BUDGET)
     return chosen, used
 
 
-def user_prompt(question: str, as_of: str | None, chosen: list[dict]) -> str:
+FACTS_HEADER = ('Confirmed links between documents (from the document graph; they do not replace the '
+                'sources, cite only [S] labels):')
+
+
+def user_prompt(question: str, as_of: str | None, chosen: list[dict], facts: list[str] | None = None) -> str:
     sources = '\n\n'.join(source_block(i, hit) for i, hit in enumerate(chosen, 1)) or '(no sources)'
+    links = f"{FACTS_HEADER}\n" + '\n'.join(f'- {f}' for f in facts) + '\n\n' if facts else ''
     return (f"Reference date: {as_of or 'not given'}\n\nQuestion: {question.strip()}\n\n"
-            f"Sources:\n\n{sources}\n\nAnswer:")
+            f"Sources:\n\n{sources}\n\n{links}Answer:")
 
 
 def check_citations(answer: str, sources: int) -> dict:
@@ -89,6 +94,7 @@ class AnswerGenerator:
     num_ctx: int = 8192
     think: bool | None = False
     model_digest: str | None = None
+    facts_mode: bool = False             # ablation V3-G (E53): version links in the prompt; off for E50
 
     def options(self) -> dict:
         return {'temperature': 0, 'seed': self.seed, 'num_ctx': self.num_ctx, 'num_predict': MAX_NEW_TOKENS}
@@ -103,21 +109,26 @@ class AnswerGenerator:
         return self.model_digest
 
     def config(self) -> dict:
-        return {'version': ANSWER_VERSION, 'model': self.model, 'model_digest': self.model_digest,
-                'options': self.options(), 'think': self.think, 'prompt_sha256': prompt_sha256(),
-                'context_budget': CONTEXT_BUDGET, 'max_chunks': MAX_CHUNKS, 'tokenizer': self.tokenizer_id}
+        config = {'version': ANSWER_VERSION, 'model': self.model, 'model_digest': self.model_digest,
+                  'options': self.options(), 'think': self.think, 'prompt_sha256': prompt_sha256(),
+                  'context_budget': CONTEXT_BUDGET, 'max_chunks': MAX_CHUNKS, 'tokenizer': self.tokenizer_id}
+        if self.facts_mode:     # only then, so the frozen configuration keeps its ID (E50)
+            config['version_context'] = {'header': FACTS_HEADER}
+        return config
 
     def config_id(self) -> str:
         return digest(self.config())
 
-    def answer(self, question: str, as_of: str | None, hits: list[dict]) -> dict:
+    def answer(self, question: str, as_of: str | None, hits: list[dict], facts: list[str] | None = None) -> dict:
         chosen, used = select_context(hits, self.count_tokens)
+        facts = facts if self.facts_mode else None
         body = {'model': self.model, 'stream': False, 'options': self.options(),
                 'messages': [{'role': 'system', 'content': SYSTEM_PROMPT},
-                             {'role': 'user', 'content': user_prompt(question, as_of, chosen)}]}
+                             {'role': 'user', 'content': user_prompt(question, as_of, chosen, facts)}]}
         if self.think is not None:
             body['think'] = self.think
         record = {'answer_config_id': self.config_id(), 'context_tokens': used, 'chunks_used': len(chosen),
+                  **({'facts_used': len(facts or [])} if self.facts_mode else {}),
                   'sources': [{'label': f'S{i}', 'doc_id': h['doc_id'], 'chunk_id': h['chunk_id']}
                               for i, h in enumerate(chosen, 1)]}
         started = time.perf_counter()

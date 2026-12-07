@@ -154,3 +154,27 @@ def edge_exclusions(edges: list[dict], validity, sought_fact: str | None, *,
                                   'valid_from': str(latest), 'date_source': None, 'whole_document': False,
                                   'role': 'superseded_term'})
     return reasons, roles
+
+
+_VERB = {'AMENDS': 'amends', 'SUPERSEDES': 'supersedes'}
+
+
+def version_facts(edges: list[dict], doc_ids, source_valid_from: dict | None = None) -> list[str]:
+    """Version links that touch the documents in the context, as short sentences for the answer prompt
+    (ablation V3-G, E53). Only confirmed AMENDS/SUPERSEDES edges; the date is the edge's own, else the
+    confirmed `valid_from` of the changing document. Nothing is added that the edge does not state."""
+    source_valid_from = source_valid_from or {}
+    doc_ids, facts = set(doc_ids), set()
+    for edge in edges:
+        if edge['type'] not in _VERB or not {edge['source_doc_id'], edge['target_doc_id']} & doc_ids:
+            continue
+        day = _day(edge.get('valid_from')) or _day(source_valid_from.get(edge['source_doc_id']))
+        text = f"document {edge['source_doc_id']} {_VERB[edge['type']]} document {edge['target_doc_id']}"
+        if edge.get('scope'):
+            text += f" (scope: {edge['scope']})"
+        text += f", effective {day}" if day else ", effective date not confirmed"
+        terms = edge.get('changed_terms') or []
+        if terms:
+            text += f"; terms set anew: {', '.join(terms)}"
+        facts.add(text)
+    return sorted(facts)
