@@ -21,6 +21,15 @@ def emit(value):
     print(json.dumps(value, ensure_ascii=False, allow_nan=False))
 
 
+def with_maintenance(store, result, *, dry_run=False):
+    """After a completed import, run the in-database maintenance and report it (docs/pflege.md)."""
+    maintain = getattr(store, "maintain", None)
+    if dry_run or maintain is None or not isinstance(result, dict):
+        return result
+    maintenance = maintain("import")
+    return {**result, "maintenance": maintenance} if maintenance else result
+
+
 def report_ingest_stats(progress, timings, *, label="Importzeiten"):
     progress.message(f"{label}: Vorbereitung {timings['preparation_seconds']:.1f}s, "
                      f"DB-Pruefung {timings['lookup_seconds']:.1f}s, "
@@ -228,7 +237,8 @@ def main():
             raise ValueError('Set DATABASE_URL to the target experiment database.')
         store = Store(dsn)
         try:
-            emit(store.import_extractions(run, replace=args.replace, dry_run=args.dry_run))
+            emit(with_maintenance(store, store.import_extractions(run, replace=args.replace, dry_run=args.dry_run),
+                                 dry_run=args.dry_run))
         finally:
             store.close()
         return
@@ -238,7 +248,7 @@ def main():
             raise ValueError('Set DATABASE_URL to the target experiment database.')
         store = Store(dsn)
         try:
-            emit(store.project_attributes(dry_run=args.dry_run))
+            emit(with_maintenance(store, store.project_attributes(dry_run=args.dry_run), dry_run=args.dry_run))
         finally:
             store.close()
         return
@@ -266,8 +276,11 @@ def main():
         store = Store(dsn)
         try:
             graph = GraphStore(store.conn, args.graph)
-            emit(graph.initialize(args.migration) if args.command == 'init-graph' else
-                 graph.sync(run, dry_run=args.dry_run, namespace=args.entity_namespace, rules=tuple(args.rule)))
+            if args.command == 'init-graph':
+                emit(graph.initialize(args.migration))
+            else:
+                emit(with_maintenance(store, graph.sync(run, dry_run=args.dry_run, namespace=args.entity_namespace,
+                                                        rules=tuple(args.rule)), dry_run=args.dry_run))
         finally:
             store.close()
         return
@@ -350,11 +363,12 @@ def main():
                 raise ValueError("Corpus changed during import; retrieval remains disabled.")
             store.finish_corpus()
             progress.message("Import abgeschlossen. Retrieval ist freigegeben.")
-            emit({**counts, "corpus_sha256": corpus_hash, "extension": args.extend, "ready": True,
-                  "embedding_batch_size": args.batch_size,
-                  "document_batch_size": args.document_batch_size,
-                  "ingestion_stats": timings,
-                  "embedding_token_diagnostics": getattr(embedder, "token_diagnostics", {})})
+            emit(with_maintenance(store, {
+                **counts, "corpus_sha256": corpus_hash, "extension": args.extend, "ready": True,
+                "embedding_batch_size": args.batch_size,
+                "document_batch_size": args.document_batch_size,
+                "ingestion_stats": timings,
+                "embedding_token_diagnostics": getattr(embedder, "token_diagnostics", {})}))
         elif args.command == "init-bm25":
             if args.repin:
                 emit({"repinned": True, **store.repin_bm25(manifest)})

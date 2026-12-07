@@ -149,6 +149,9 @@ docker compose exec -T db psql -U wipro -d wipro_v3 -v ON_ERROR_STOP=1 < databas
 docker compose up -d db   # neue Speicher-Einstellungen aus compose.yaml
 ```
 
+Wie diese Strukturen im Betrieb gepflegt werden (Autovacuum, pg_cron, `wipro_maintain()`), steht in
+[pflege.md](pflege.md).
+
 ## Grenzen
 
 - Die Interpretation durch das SLM (ca. 45 s auf CPU) bleibt der dominierende Anteil einer V3-Anfrage.

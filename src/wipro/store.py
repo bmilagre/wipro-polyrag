@@ -119,6 +119,31 @@ class Store:
     def close(self):
         self.conn.close()
 
+    def maintain(self, trigger: str = "import") -> dict | None:
+        """Run the in-database maintenance (database/maintenance.sql) if it is installed.
+
+        Called after imports so statistics, GIN pending lists, ANN rebuilds and graph label indexes
+        follow the new data at once instead of at the next scheduled run (docs/pflege.md).
+        Returns None without the procedure; a maintenance error is reported, not raised.
+        """
+        installed = self.conn.execute(
+            "SELECT to_regprocedure('wipro_maintain(text,numeric,numeric)') IS NOT NULL AS ok").fetchone()["ok"]
+        if not installed:
+            return None
+        started = time.perf_counter()
+        try:
+            self.conn.execute("CALL wipro_maintain(%s)", (trigger,))
+        except psycopg.Error as exc:
+            return {"error": str(exc).strip(), "seconds": round(time.perf_counter() - started, 3)}
+        rows = self.conn.execute("""
+            SELECT action, count(*) AS n FROM wipro_maintenance_log
+            WHERE run_id = (SELECT run_id FROM wipro_maintenance_log ORDER BY id DESC LIMIT 1)
+              AND action <> 'metrics'
+            GROUP BY action ORDER BY action
+        """).fetchall()
+        return {"seconds": round(time.perf_counter() - started, 3),
+                "actions": {row["action"]: row["n"] for row in rows}}
+
     def initialize(self, schema: Path, manifest: dict):
         with self.conn.transaction():
             self.conn.execute(schema_sql(schema, manifest["dimension"]))
