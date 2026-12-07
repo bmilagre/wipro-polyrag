@@ -23,6 +23,26 @@ from .extraction_import import import_action
 
 DEFAULT_DOCUMENT_BATCH_SIZE = 64
 
+# Vector search access path. "exact" is the frozen reference of all measurements (V1/V2/V3);
+# "hnsw"/"ivfflat" are approximate and require the index from database/vector-<mode>.sql.
+VECTOR_INDEX_MODES = ("exact", "hnsw", "ivfflat")
+DEFAULT_HNSW_EF_SEARCH = 400    # docs/performance.md: 99.7 % of the exact top 5 at ca. 16 ms
+DEFAULT_IVFFLAT_PROBES = 80     # docs/performance.md: 97 % of the exact top 5 at ca. 33 ms
+
+
+@dataclass(frozen=True)
+class VectorSearch:
+    mode: str = "exact"
+    ef_search: int = DEFAULT_HNSW_EF_SEARCH    # hnsw only
+    probes: int = DEFAULT_IVFFLAT_PROBES       # ivfflat only
+
+    def __post_init__(self):
+        if self.mode not in VECTOR_INDEX_MODES:
+            raise ValueError(f"vector index mode must be one of {', '.join(VECTOR_INDEX_MODES)}.")
+        for name, value, upper in (("ef_search", self.ef_search, 1000), ("probes", self.probes, 32768)):
+            if type(value) is not int or not 1 <= value <= upper:
+                raise ValueError(f"{name} must be an integer between 1 and {upper}.")
+
 
 @dataclass
 class IngestStats:
@@ -88,8 +108,13 @@ def corpus_state(row: dict) -> str:
 
 
 class Store:
-    def __init__(self, dsn: str):
+    vector_search: VectorSearch = VectorSearch()    # immutable; replace per instance to change the mode
+    _vector_index_definition: str | None = None     # cached ANN index of the configured mode
+
+    def __init__(self, dsn: str, vector_search: VectorSearch | None = None):
         self.conn = psycopg.connect(dsn, autocommit=True, row_factory=dict_row)
+        if vector_search is not None:
+            self.vector_search = vector_search
 
     def close(self):
         self.conn.close()
@@ -418,18 +443,72 @@ class Store:
             raise ValueError("Corpus import is incomplete; retrieval is disabled.")
         return row
 
+    def _vector_index(self) -> str:
+        """Definition of the one ANN index for the configured mode; refuses a missing or ambiguous index."""
+        if self._vector_index_definition is None:
+            rows = self.conn.execute("""
+                SELECT am.amname, pg_get_indexdef(i.indexrelid) AS definition
+                FROM pg_index i JOIN pg_class c ON c.oid = i.indexrelid JOIN pg_am am ON am.oid = c.relam
+                WHERE i.indrelid = to_regclass('chunks') AND am.amname IN ('hnsw', 'ivfflat') AND i.indisvalid
+            """).fetchall()
+            mode = self.vector_search.mode
+            matching = [row["definition"] for row in rows if row["amname"] == mode]
+            if len(matching) != 1 or len(rows) != 1:
+                raise ValueError(f"Vector index mode {mode!r} needs exactly one valid {mode} index on chunks "
+                                 f"and no other ANN index (found: {sorted(r['amname'] for r in rows)}). "
+                                 f"Build it with database/vector-{mode}.sql.")
+            if "vector_cosine_ops" not in matching[0]:
+                raise ValueError("The ANN index must use vector_cosine_ops (retrieval ranks by cosine distance).")
+            self._vector_index_definition = matching[0]
+        return self._vector_index_definition
+
+    def vector_search_config(self) -> dict | None:
+        """None for the exact reference, so every frozen configuration ID stays unchanged."""
+        mode = self.vector_search.mode
+        if mode == "exact":
+            return None
+        setting = ({"ef_search": self.vector_search.ef_search} if mode == "hnsw"
+                   else {"probes": self.vector_search.probes})
+        return {"mode": mode, "index": self._vector_index(), "iterative_scan": "relaxed_order", **setting}
+
+    def _vector_query(self, vector: list[float], limit: int, where: str = "", params: tuple = ()) -> list[dict]:
+        """Top `limit` chunks by cosine distance with ties on chunk_id, exact or through the ANN index."""
+        vec = json.dumps(vector, allow_nan=False)
+        mode = self.vector_search.mode
+        with self.conn.transaction():
+            if mode == "exact":
+                # No ANN index may serve the ordering. Bitmap scans stay allowed: HNSW/IVFFlat cannot
+                # produce them, while the B-tree on doc_id can narrow a scoped search.
+                self.conn.execute("SET LOCAL enable_indexscan = off")
+                return self.conn.execute(f"""
+                    SELECT chunk_id,doc_id,chunk_index,chunk_text,char_start,char_end,
+                           1 - (embedding <=> %s::vector) AS cosine_similarity
+                    FROM chunks {where}
+                    ORDER BY embedding <=> %s::vector, chunk_id LIMIT %s
+                """, (vec, *params, vec, limit)).fetchall()
+            self._vector_index()
+            if mode == "hnsw":
+                self.conn.execute(f"SET LOCAL hnsw.ef_search = {int(self.vector_search.ef_search)}")
+                self.conn.execute("SET LOCAL hnsw.iterative_scan = relaxed_order")
+            else:
+                self.conn.execute(f"SET LOCAL ivfflat.probes = {int(self.vector_search.probes)}")
+                self.conn.execute("SET LOCAL ivfflat.iterative_scan = relaxed_order")
+            # The index can only order by distance alone; relaxed_order (filters) may return rows
+            # slightly out of order, so the outer query restores distance order and the chunk_id tiebreak.
+            return self.conn.execute(f"""
+                WITH ranked AS MATERIALIZED (
+                    SELECT chunk_id,doc_id,chunk_index,chunk_text,char_start,char_end,
+                           embedding <=> %s::vector AS distance
+                    FROM chunks {where}
+                    ORDER BY embedding <=> %s::vector LIMIT %s)
+                SELECT chunk_id,doc_id,chunk_index,chunk_text,char_start,char_end,
+                       1 - distance AS cosine_similarity
+                FROM ranked ORDER BY distance, chunk_id
+            """, (vec, *params, vec, limit)).fetchall()
+
     def _vector_ranking(self, vector: list[float], manifest: dict, limit: int) -> list[dict]:
         validate_vector(vector, manifest["dimension"])
-        with self.conn.transaction():
-            # Keep the V1 reference exact even if someone adds an ANN index later.
-            self.conn.execute("SET LOCAL enable_indexscan = off")
-            self.conn.execute("SET LOCAL enable_bitmapscan = off")
-            return self.conn.execute("""
-                SELECT chunk_id,doc_id,chunk_index,chunk_text,char_start,char_end,
-                       1 - (embedding <=> %s::vector) AS cosine_similarity
-                FROM chunks ORDER BY embedding <=> %s::vector, chunk_id LIMIT %s
-            """, (json.dumps(vector, allow_nan=False), json.dumps(vector, allow_nan=False),
-                  limit)).fetchall()
+        return self._vector_query(vector, limit)
 
     def search(self, vector: list[float], manifest: dict) -> list[dict]:
         self._verify_ready(manifest)
@@ -442,17 +521,11 @@ class Store:
         """Exact cosine ranking like V1, restricted to `include` (None = all) minus `exclude`."""
         self._verify_ready(manifest)
         validate_vector(vector, manifest["dimension"])
-        vec = json.dumps(vector, allow_nan=False)
-        with self.conn.transaction():
-            self.conn.execute("SET LOCAL enable_indexscan = off")
-            self.conn.execute("SET LOCAL enable_bitmapscan = off")
-            return self.conn.execute("""
-                SELECT chunk_id,doc_id,chunk_index,chunk_text,char_start,char_end,
-                       1 - (embedding <=> %s::vector) AS cosine_similarity
-                FROM chunks
-                WHERE (%s::text[] IS NULL OR doc_id = ANY(%s::text[])) AND NOT (doc_id = ANY(%s::text[]))
-                ORDER BY embedding <=> %s::vector, chunk_id LIMIT %s
-            """, (vec, include, include, list(exclude), vec, limit)).fetchall()
+        # Separate statements per case so the planner sees a plain doc_id = ANY(...) for the B-tree.
+        if include is None:
+            return self._vector_query(vector, limit, "WHERE NOT (doc_id = ANY(%s::text[]))", (list(exclude),))
+        return self._vector_query(vector, limit, "WHERE doc_id = ANY(%s::text[]) AND NOT (doc_id = ANY(%s::text[]))",
+                                  (include, list(exclude)))
 
     def v3_catalog_rows(self) -> dict:
         """Names the question may refer to: document identities and confirmed customers."""
@@ -461,7 +534,8 @@ class Store:
         customers = self.conn.execute("""
             SELECT DISTINCT c->>'normalized_value' AS name
             FROM documents, jsonb_array_elements(extraction_candidates) AS c
-            WHERE c->>'field' = 'customer_name' AND c->>'status' = 'confirmed'
+            WHERE extraction_candidates @> '[{"field": "customer_name", "status": "confirmed"}]'
+              AND c->>'field' = 'customer_name' AND c->>'status' = 'confirmed'
               AND coalesce(c->>'normalized_value', '') <> ''
         """).fetchall()
         return {'documents': documents, 'customers': [row['name'] for row in customers]}
@@ -499,7 +573,8 @@ class Store:
                 SELECT doc_id FROM (
                   SELECT d.doc_id, array_agg(DISTINCT c->>'normalized_value') AS periods
                   FROM documents d, jsonb_array_elements(d.extraction_candidates) c
-                  WHERE c->>'field' = 'service_period' AND c->>'status' = 'confirmed'
+                  WHERE d.extraction_candidates @> '[{"field": "service_period", "status": "confirmed"}]'
+                    AND c->>'field' = 'service_period' AND c->>'status' = 'confirmed'
                     AND c->>'normalized_value' ~ '^\\d{4}-\\d{2}-\\d{2}/\\d{4}-\\d{2}-\\d{2}$'
                   GROUP BY d.doc_id) p
                 WHERE cardinality(periods) = 1
@@ -509,8 +584,7 @@ class Store:
         if customers:
             for row in self.conn.execute("""
                 SELECT doc_id FROM documents d
-                WHERE EXISTS (SELECT 1 FROM jsonb_array_elements(d.extraction_candidates) c
-                              WHERE c->>'field' = 'customer_name' AND c->>'status' = 'confirmed')
+                WHERE d.extraction_candidates @> '[{"field": "customer_name", "status": "confirmed"}]'
                   AND NOT EXISTS (SELECT 1 FROM jsonb_array_elements(d.extraction_candidates) c
                                   WHERE c->>'field' = 'customer_name' AND c->>'status' = 'confirmed'
                                     AND c->>'normalized_value' = ANY(%s))
@@ -532,7 +606,9 @@ class Store:
         rows = self.conn.execute("""
             SELECT d.doc_id, c->>'normalized_value' AS name
             FROM documents d, jsonb_array_elements(d.extraction_candidates) c
-            WHERE c->>'field' IN ('customer_name', 'supplier_name') AND c->>'status' = 'confirmed'
+            WHERE (d.extraction_candidates @> '[{"field": "customer_name", "status": "confirmed"}]'
+                   OR d.extraction_candidates @> '[{"field": "supplier_name", "status": "confirmed"}]')
+              AND c->>'field' IN ('customer_name', 'supplier_name') AND c->>'status' = 'confirmed'
               AND coalesce(c->>'normalized_value', '') <> ''
         """).fetchall()
         parties: dict[str, list[str]] = {}
@@ -677,7 +753,10 @@ class Store:
                            "bm25_score": scores["bm25"].get(entry["chunk_id"])})
         timings["fusion_seconds"] = time.perf_counter() - started
         details = {
-            "retrieval_config": {"bm25": bm25_config, "fusion": RRF_CONFIG},
+            "retrieval_config": {"bm25": bm25_config, "fusion": RRF_CONFIG,
+                                 # only with an ANN index, so the exact V2 keeps its configuration ID
+                                 **({"vector_index": vector_index}
+                                    if (vector_index := self.vector_search_config()) else {})},
             "candidates": {
                 "vector": [{"chunk_id": h["chunk_id"], "doc_id": h["doc_id"],
                             "score": h["cosine_similarity"]} for h in vector_hits],
@@ -713,12 +792,10 @@ class Store:
                 clauses.append(f"{col} = %s")
                 params.append(value)
         if customer is not None:
-            clauses.append("""
-                EXISTS (SELECT 1 FROM jsonb_array_elements(extraction_candidates) c
-                        WHERE c->>'field' = 'customer_name' AND c->>'status' = 'confirmed'
-                          AND c->>'normalized_value' = %s)
-            """)
-            params.append(customer)
+            # Containment of one confirmed customer element; served by the GIN index (performance.sql).
+            clauses.append("extraction_candidates @> %s")
+            params.append(Jsonb([{"field": "customer_name", "status": "confirmed",
+                                  "normalized_value": customer}]))
         if valid_on is not None:
             clauses.append("""
                 validity_status = 'confirmed'

@@ -105,7 +105,7 @@ Die Nachverarbeitung entfällt, wenn `rules/` und `final/` mitkopiert werden. Vo
 
 Der erste echte `sync-graph`-Lauf (21.11.2026, 00:19) war nach 1 h 54 min erst bei rund 18 % der Dokumente und wurde quadratisch langsamer (Hochrechnung > 2 Tage), während alle Dokumentzeilen per `FOR UPDATE` gesperrt blieben. Ursache: Der Graph ist leer angelegt, AGE erzeugt die Label-Tabellen erst beim ersten `MERGE` innerhalb der Importtransaktion, und es gibt keine Indizes auf den Eigenschaften. Jede Abfrage pro Dokument (`MATCH ()-[r]->() WHERE r.owner_doc_id = …`, `MERGE (n:Kind {entity_id: …})`, `MERGE (s)-[r:TYPE {edge_id: …}]->(t)`) liest deshalb alle bisher geschriebenen Knoten bzw. Kanten. Der Lauf wurde abgebrochen (vollständiges Rollback, eine Transaktion).
 
-Behebung ohne Codeänderung, auf dem Server einmalig in `wipro_v3` (SQL in `runs/full-e24-v2b/import-logs/graph-indexes.sql` auf dem Server, nicht im Repo):
+Behebung ohne Codeänderung, auf dem Server einmalig in `wipro_v3` (SQL in `runs/full-e24-v2b/import-logs/graph-indexes.sql` auf dem Server; seit 07.12.2026 als [database/graph-indexes.sql](../database/graph-indexes.sql) im Repo, ohne die doppelten B-Bäume auf `start_id`/`end_id`, die AGE selbst anlegt, siehe [performance.md](performance.md)):
 
 - alle Labels aus `relation_schema` vorab angelegt (`create_vlabel` für die 9 Entitätsarten, `create_elabel` für die 8 Beziehungstypen);
 - je Label ein GIN-Index auf `properties` (für die Eigenschafts-Maps in `MATCH`/`MERGE`), je Kantenlabel zusätzlich ein Ausdrucksindex auf `owner_doc_id` sowie B-Baum-Indizes auf `start_id` und `end_id` (41 Indizes);
