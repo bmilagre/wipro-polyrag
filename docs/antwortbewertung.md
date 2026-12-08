@@ -43,8 +43,13 @@ Thesis schliesst eine alleinige, unvalidierte LLM-Bewertung aus (`hslu_thesis.te
 | EnterpriseRAG | 500 | V1, V2, V3 | 1'500 | `expected_answer` (gold_answer), `answer_facts` als freie Aussagen |
 | Redwood-Entwicklung | 100 | nur V3 | 100 | wie Test, nur zur Kalibrierung |
 
-Läufe auf dem Server unter `~/wipro-runs/haupt/test-antworten/gesamt`, `erag/gesamt` und
-`entwicklung`. Sie werden lokal nach `results/hauptmessung/` kopiert, mit SHA-256 im Schlüssel.
+Läufe auf dem Server unter `~/wipro-runs/haupt/test-antworten/gesamt`, `haupt/erag/gesamt` und
+`haupt/entwicklung/gesamt`. Sie liegen lokal unter `results/hauptmessung/` (nicht im Repo,
+`.gitignore`), geprüft gegen `~/wipro-runs/haupt-sha256-vor-ablation.txt`. Stand 08.12.2026: alle
+Antworten mit Konfigurations-ID `c7389945…`, keine technischen Fehler. Abgeschnitten (512 Tokens)
+sind 13 EnterpriseRAG-Antworten (V1 4, V2 5, V3 4). Sie werden normal bewertet und markiert. Ohne
+Zitat sind 3/1/1 Redwood- und 32/22/32 EnterpriseRAG-Antworten. Sie erhalten bei der
+Quellenstützung 0.
 
 ## Gewählter Ansatz: Regeln für Redwood, offizielle Bewertung für EnterpriseRAG, beide an Stichprobe geprüft (A)
 

@@ -1,0 +1,132 @@
+{
+  "schema_version": "answer-rating-sample-v1",
+  "eingaben": {
+    "redwood_fragen": {
+      "path": "../wipro-rag-datasets/datasets/redwood-contracts-ext/build/questions.jsonl",
+      "sha256": "8c8431a737f1d4c918829d9445af736264e5f5a1a53be4fc6a456ea927120a3f"
+    },
+    "redwood_lauf": {
+      "path": "results/hauptmessung/test-antworten/gesamt/v1/retrieval.jsonl",
+      "sha256": "3c26e22bd9f2243af5de2e9229124be060a8080a92fceb342a353b02043d198f"
+    },
+    "erag_fragen": {
+      "path": "data/enterpriserag-full/questions.jsonl",
+      "sha256": "c48061f0350ab9494214a60d77028baeded04e30c3f42d667482ee39b0f7070f"
+    },
+    "erag_lauf": {
+      "path": "results/hauptmessung/erag/gesamt/v1/retrieval.jsonl",
+      "sha256": "c93b2e76c5500518db4e97ab90aeb3b4e57259cb3be546e5d60aca05b4fce344"
+    }
+  },
+  "antworten": {
+    "stichprobe": 75,
+    "zweitbewertung": 30
+  },
+  "seed": 20261208,
+  "schichten": {
+    "redwood_klasse": {
+      "Z2": 3,
+      "Z1": 2,
+      "Z3": 2,
+      "F": 1,
+      "K": 1,
+      "W": 1
+    },
+    "redwood_familie": {
+      "COL-FJH": 1,
+      "COL-PDX": 2,
+      "CUS-BRIN": 1,
+      "CUS-CORV": 1,
+      "CUS-TESS": 1,
+      "GPU-ARC": 1,
+      "LSE-ZRH": 1,
+      "VEN-NET": 2
+    },
+    "enterpriserag": {
+      "basic": 3,
+      "semantic": 2,
+      "intra_document_reasoning": 2,
+      "project_related": 2,
+      "constrained": 1,
+      "conflicting_info": 1,
+      "completeness": 1,
+      "miscellaneous": 1,
+      "high_level": 1,
+      "info_not_found": 1
+    },
+    "kalibrierung": {
+      "basic": 3,
+      "semantic": 2,
+      "intra_document_reasoning": 2,
+      "project_related": 2,
+      "constrained": 1,
+      "conflicting_info": 1,
+      "completeness": 1,
+      "miscellaneous": 1,
+      "high_level": 1,
+      "info_not_found": 1
+    }
+  },
+  "redwood": [
+    "F-CUS-CORV-04",
+    "K-COL-PDX-03",
+    "W-VEN-NET-01",
+    "Z1-COL-FJH-02",
+    "Z1-GPU-ARC-02",
+    "Z2-COL-PDX-06",
+    "Z2-CUS-TESS-06",
+    "Z2-VEN-NET-06",
+    "Z3-CUS-BRIN-03",
+    "Z3-LSE-ZRH-06"
+  ],
+  "enterpriserag": [
+    "qst_0060",
+    "qst_0115",
+    "qst_0154",
+    "qst_0242",
+    "qst_0243",
+    "qst_0339",
+    "qst_0340",
+    "qst_0357",
+    "qst_0377",
+    "qst_0409",
+    "qst_0429",
+    "qst_0445",
+    "qst_0462",
+    "qst_0472",
+    "qst_0493"
+  ],
+  "kalibrierung": [
+    "qst_0015",
+    "qst_0053",
+    "qst_0135",
+    "qst_0192",
+    "qst_0237",
+    "qst_0306",
+    "qst_0322",
+    "qst_0345",
+    "qst_0370",
+    "qst_0405",
+    "qst_0430",
+    "qst_0441",
+    "qst_0452",
+    "qst_0474",
+    "qst_0485"
+  ],
+  "zweitbewertung": {
+    "redwood": [
+      "F-CUS-CORV-04",
+      "K-COL-PDX-03",
+      "W-VEN-NET-01",
+      "Z2-COL-PDX-06"
+    ],
+    "enterpriserag": [
+      "qst_0060",
+      "qst_0115",
+      "qst_0154",
+      "qst_0242",
+      "qst_0445",
+      "qst_0472"
+    ]
+  }
+}

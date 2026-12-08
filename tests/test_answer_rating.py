@@ -110,3 +110,51 @@ def test_weighted_kappa():
     assert ar.weighted_kappa([(0, 0), (1, 1), (2, 2)]) == 1
     assert ar.weighted_kappa([(0, 2), (2, 0)]) < 0
     assert ar.weighted_kappa([]) is None
+
+
+# --- Stichprobe (E56) ---------------------------------------------------------------------------
+
+def test_allocate_gives_every_stratum_one_and_the_rest_by_largest_remainder():
+    sizes = {'Z2': 100, 'Z3': 28, 'Z1': 25, 'F': 19, 'K': 18, 'W': 6}
+    assert ar.allocate(sizes, 10) == {'Z2': 3, 'Z3': 2, 'Z1': 2, 'F': 1, 'K': 1, 'W': 1}
+    erag = {'basic': 175, 'semantic': 125, 'intra_document_reasoning': 40, 'project_related': 40,
+            'constrained': 30, 'conflicting_info': 20, 'completeness': 20, 'miscellaneous': 20,
+            'info_not_found': 20, 'high_level': 10}
+    alloc = ar.allocate(erag, 15)
+    assert sum(alloc.values()) == 15 and min(alloc.values()) == 1
+    assert alloc['basic'] == 3 and alloc['semantic'] == 2
+    with pytest.raises(ValueError):
+        ar.allocate(sizes, 5)                                # fewer slots than strata
+
+
+def _redwood_pool():
+    pool = []
+    for fam in ('COL-FJH', 'COL-PDX', 'CUS-BRIN', 'GPU-ARC'):
+        for n, klasse in enumerate(('Z1', 'Z2', 'Z2', 'F'), 1):
+            pool.append({'query_id': f'{klasse}-{fam}-{n:02d}', 'klasse': klasse})
+    return pool
+
+
+def test_redwood_draw_meets_class_quota_and_covers_every_family():
+    import random
+    picked = ar.draw_redwood(_redwood_pool(), 6, random.Random(1))
+    assert len(picked) == len(set(picked)) == 6
+    fams = {ar.family(q) for q in picked}
+    assert fams == {'COL-FJH', 'COL-PDX', 'CUS-BRIN', 'GPU-ARC'}
+    klassen = sorted(q.split('-')[0] for q in picked)
+    assert klassen == sorted(['Z1', 'Z1', 'Z2', 'Z2', 'F', 'F'])   # allocate({Z1:4,Z2:8,F:4}, 6)
+
+
+def test_sample_is_deterministic_disjoint_and_second_rater_takes_whole_questions():
+    redwood = _redwood_pool()
+    erag = [{'query_id': f'q{i:03d}', 'question_type': t} for i, t in
+            enumerate(['basic'] * 12 + ['semantic'] * 8 + ['info_not_found'] * 4)]
+    kwargs = dict(redwood_n=6, erag_n=5, calibration_n=5, second_redwood=2, second_erag=3, seed=7)
+    a = ar.draw_sample(redwood, erag, **kwargs)
+    assert a == ar.draw_sample(redwood, erag, **kwargs)
+    assert a != ar.draw_sample(redwood, erag, **{**kwargs, 'seed': 8})
+    assert not set(a['enterpriserag']) & set(a['kalibrierung'])
+    assert set(a['zweitbewertung']['redwood']) <= set(a['redwood'])
+    assert set(a['zweitbewertung']['enterpriserag']) <= set(a['enterpriserag'])
+    assert len(a['zweitbewertung']['redwood']) == 2 and len(a['zweitbewertung']['enterpriserag']) == 3
+    assert {t for t in a['schichten']['enterpriserag']} == {'basic', 'semantic', 'info_not_found'}

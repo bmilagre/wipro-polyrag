@@ -15,6 +15,15 @@
     python scripts/answer_rating.py auswerten bewertung/schluessel.json --questions fragen.jsonl \\
         --bewertung a.csv [--bewertung b.csv --konsens konsens.csv] [--out ergebnis.json]
 
+3) Stratified sample for the main measurement (E56), drawn before any automatic rating:
+
+    python scripts/answer_rating.py stichprobe --seed 20261208 \\
+        --redwood-fragen questions.jsonl --redwood-lauf test/v1/retrieval.jsonl \\
+        --erag-fragen erag/questions.jsonl --erag-lauf erag/v1/retrieval.jsonl --out stichprobe.json
+
+   Redwood by class (`klasse`), covering every contract family; EnterpriseRAG by `question_type`;
+   a disjoint EnterpriseRAG calibration set; for the second rater whole questions (all variants).
+
 Columns of bewertung.csv (separator ';', UTF-8): blind_id; korrektheit; quellenstuetzung;
 enthaltung; bemerkung. korrektheit and quellenstuetzung are 0, 1 or 2 (docs/evaluation.md,
 "Antwortqualität und Enthaltung"); enthaltung is empty, `berechtigt` or `unnoetig` (the answer
@@ -29,6 +38,7 @@ import csv
 import hashlib
 import json
 import random
+import re
 import sys
 from pathlib import Path
 
@@ -206,6 +216,100 @@ def summarize(key: dict, ratings: dict, questions: dict) -> dict:
     return result
 
 
+# --- Stratified sample (E56) --------------------------------------------------------------------
+
+FAMILY = re.compile(r'^[A-Z0-9]+-([A-Z]+-[A-Z]+)-\d+$')        # as in bootstrap_retrieval.py
+
+
+def family(query_id: str) -> str:
+    match = FAMILY.match(query_id)
+    if not match:
+        raise ValueError(f'no contract family in {query_id}')
+    return match.group(1)
+
+
+def allocate(sizes: dict[str, int], n: int) -> dict[str, int]:
+    """One slot per stratum, the rest proportional to stratum size (largest remainder).
+
+    Ties go to the larger stratum, then alphabetically; no stratum gets more than it holds."""
+    if n < len(sizes):
+        raise ValueError(f'{n} slots for {len(sizes)} strata')
+    if n > sum(sizes.values()):
+        raise ValueError(f'{n} slots for {sum(sizes.values())} items')
+    alloc = {s: 1 for s in sizes}
+    rest, total = n - len(sizes), sum(sizes.values())
+    quota = {s: rest * size / total for s, size in sizes.items()}
+    for s in sizes:
+        alloc[s] += min(int(quota[s]), sizes[s] - 1)
+    order = sorted(sizes, key=lambda s: (-(quota[s] - int(quota[s])), -sizes[s], s))
+    while sum(alloc.values()) < n:
+        for s in order:
+            if sum(alloc.values()) < n and alloc[s] < sizes[s]:
+                alloc[s] += 1
+    return dict(sorted(alloc.items(), key=lambda kv: (-sizes[kv[0]], kv[0])))
+
+
+def draw_redwood(pool: list[dict], n: int, rng: random.Random) -> list[str]:
+    """Class quota via allocate(); within a class prefer families not yet drawn (rarest class first)."""
+    by_class = collections.defaultdict(list)
+    for q in sorted(pool, key=lambda q: q['query_id']):
+        by_class[q['klasse']].append(q['query_id'])
+    quota = allocate({k: len(v) for k, v in by_class.items()}, n)
+    picked, per_family = [], collections.Counter()
+    for klasse in sorted(quota, key=lambda k: (len(by_class[k]), k)):
+        for _ in range(quota[klasse]):
+            left = [q for q in by_class[klasse] if q not in picked]
+            low = min(per_family[family(q)] for q in left)
+            choice = rng.choice([q for q in left if per_family[family(q)] == low])
+            picked.append(choice)
+            per_family[family(choice)] += 1
+    families = {family(q['query_id']) for q in pool}
+    if n >= len(families) and set(per_family) != families:
+        raise ValueError(f'families not covered: {sorted(families - set(per_family))}')
+    return sorted(picked)
+
+
+def draw_by_type(pool: list[dict], n: int, rng: random.Random, exclude=()) -> list[str]:
+    by_type = collections.defaultdict(list)
+    for q in sorted(pool, key=lambda q: q['query_id']):
+        if q['query_id'] not in exclude:
+            by_type[q['question_type']].append(q['query_id'])
+    quota = allocate({t: len(v) for t, v in by_type.items()}, n)
+    return sorted(q for t in quota for q in rng.sample(by_type[t], quota[t]))
+
+
+def draw_sample(redwood: list[dict], erag: list[dict], *, redwood_n: int, erag_n: int, calibration_n: int,
+                second_redwood: int, second_erag: int, seed: int) -> dict:
+    rng = random.Random(seed)
+    rw = draw_redwood(redwood, redwood_n, rng)
+    er = draw_by_type(erag, erag_n, rng)
+    cal = draw_by_type(erag, calibration_n, rng, exclude=set(er))
+    second = {'redwood': sorted(rng.sample(rw, second_redwood)),
+              'enterpriserag': sorted(rng.sample(er, second_erag))}
+    klasse = {q['query_id']: q['klasse'] for q in redwood}
+    qtype = {q['query_id']: q['question_type'] for q in erag}
+    return {
+        'seed': seed,
+        'schichten': {
+            'redwood_klasse': dict(collections.Counter(klasse[q] for q in rw).most_common()),
+            'redwood_familie': dict(sorted(collections.Counter(family(q) for q in rw).items())),
+            'enterpriserag': dict(collections.Counter(qtype[q] for q in er).most_common()),
+            'kalibrierung': dict(collections.Counter(qtype[q] for q in cal).most_common())},
+        'redwood': rw, 'enterpriserag': er, 'kalibrierung': cal, 'zweitbewertung': second}
+
+
+def _run_ids(path: Path) -> set[str]:
+    return {r['query_id'] for r in _jsonl(path) if r.get('query_id')}
+
+
+def _pool(questions: Path, run: Path) -> list[dict]:
+    qs, ids = _questions(questions), _run_ids(run)
+    missing = ids - set(qs)
+    if missing:
+        raise ValueError(f'{run}: {len(missing)} questions not in {questions}')
+    return [qs[i] for i in sorted(ids)]
+
+
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__.split('\n')[0])
     sub = parser.add_subparsers(dest='command', required=True)
@@ -220,7 +324,38 @@ def main(argv=None):
     evaluate.add_argument('--bewertung', type=Path, action='append', required=True, help='one CSV per rater (max. 2)')
     evaluate.add_argument('--konsens', type=Path, help='CSV after clarifying the disagreements (required with 2 raters)')
     evaluate.add_argument('--out', type=Path)
+    sample = sub.add_parser('stichprobe', help='stratified sample of questions (E56)')
+    sample.add_argument('--redwood-fragen', type=Path, required=True)
+    sample.add_argument('--redwood-lauf', type=Path, required=True, help='run whose questions form the pool')
+    sample.add_argument('--erag-fragen', type=Path, required=True)
+    sample.add_argument('--erag-lauf', type=Path, required=True)
+    sample.add_argument('--seed', type=int, required=True)
+    sample.add_argument('--redwood-n', type=int, default=10)
+    sample.add_argument('--erag-n', type=int, default=15)
+    sample.add_argument('--kalibrierung-n', type=int, default=15)
+    sample.add_argument('--zweit-redwood', type=int, default=4)
+    sample.add_argument('--zweit-erag', type=int, default=6)
+    sample.add_argument('--varianten', type=int, default=3)
+    sample.add_argument('--out', type=Path, required=True)
     args = parser.parse_args(argv)
+    if args.command == 'stichprobe':
+        result = draw_sample(_pool(args.redwood_fragen, args.redwood_lauf), _pool(args.erag_fragen, args.erag_lauf),
+                             redwood_n=args.redwood_n, erag_n=args.erag_n, calibration_n=args.kalibrierung_n,
+                             second_redwood=args.zweit_redwood, second_erag=args.zweit_erag, seed=args.seed)
+        n_q = len(result['redwood']) + len(result['enterpriserag'])
+        n_second = len(result['zweitbewertung']['redwood']) + len(result['zweitbewertung']['enterpriserag'])
+        meta = {'schema_version': 'answer-rating-sample-v1',
+                'eingaben': {name: {'path': str(p), 'sha256': _sha(p)} for name, p in
+                             (('redwood_fragen', args.redwood_fragen), ('redwood_lauf', args.redwood_lauf),
+                              ('erag_fragen', args.erag_fragen), ('erag_lauf', args.erag_lauf))},
+                'antworten': {'stichprobe': n_q * args.varianten, 'zweitbewertung': n_second * args.varianten},
+                **result}
+        args.out.parent.mkdir(parents=True, exist_ok=True)
+        args.out.write_text(json.dumps(meta, indent=2, ensure_ascii=False) + '\n', encoding='utf-8')
+        print(f'{n_q} Fragen ({meta["antworten"]["stichprobe"]} Antworten), Zweitbewertung {n_second} Fragen '
+              f'({meta["antworten"]["zweitbewertung"]} Antworten), Kalibrierung {len(result["kalibrierung"])} '
+              f'-> {args.out}')
+        return 0
     if args.command == 'bogen':
         runs = []
         for value in args.run:
