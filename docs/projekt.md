@@ -2,7 +2,7 @@
 
 Projektteam: Cyrill Ettlin und Bruno Ricardo Milagre
 
-Stand: 21. Oktober 2026 · V1-Import- und Retrievalkern implementiert
+Stand: 8. Dezember 2026 · V1, V2 und V3 implementiert, Hauptmessung durchgeführt (E51), Ablation V3-T abgeschlossen (E52), Ablation V3-G offen (E53)
 
 ## Umsetzung V1
 
@@ -10,7 +10,7 @@ Die erste Implementierung liegt in `src/wipro/`. Sie importiert Originaltexte,
 erzeugt 500/100-Chunks, prüft lokale Embeddings und sucht die fünf nächsten
 Chunks mit pgvector. Startanleitung: [docs/v1-start.md](v1-start.md).
 Tests liegen in `tests/`; Abhängigkeiten sind in `uv.lock` festgeschrieben.
-Der EnterpriseRAG-Downloader ist implementiert; Details stehen in der [Benchmark-Anleitung](benchmark.md). Die gemeinsame Antwortgenerierung für alle Varianten ist implementiert (`src/wipro/answer_generation.py`, E26) und auf den Redwood-Entwicklungsfragen gelaufen ([V3-Entwicklung](v3-entwicklung.md)); die Hauptmessung ist noch offen.
+Der EnterpriseRAG-Downloader ist implementiert; Details stehen in der [Benchmark-Anleitung](benchmark.md). Die gemeinsame Antwortgenerierung für alle Varianten ist implementiert (`src/wipro/answer_generation.py`, E26) und auf den Redwood-Entwicklungsfragen gelaufen ([V3-Entwicklung](v3-entwicklung.md)); die Hauptmessung ist durchgeführt (E51, [Ablauf](evaluation.md#hauptmessung-ablauf-02122026)).
 Herkunft übernommener Codeteile: [NOTICE.md](../NOTICE.md).
 
 ## Zweck
@@ -48,7 +48,7 @@ Das Paket ist eine konsolidierte Arbeitsgrundlage. Zusätzliche Konkretisierunge
 - Mit dem tatsächlichen Modelltokenizer jede vollständige Embedding-Eingabe prüfen; kein stilles Abschneiden.
 - PostgreSQL mit pgvector, Cosine-Distanz, fünf Chunks als finales Retrieval-Ergebnis.
 - V1: reine Vektorsuche mit pgvector als Hauptbaseline. V2: BM25 + Vektorsuche mit RRF als ergänzende starke Baseline. V3: strukturierte Dokumentattribute aus JSONB + Apache AGE + Vektorsuche als untersuchter Ansatz. Der primäre wissenschaftliche Vergleich ist V1 vs V3; V2 wird ergänzend ausgewertet.
-- GLiNER v2.5 beziehungsweise GLiNER2 extrahiert Entitäten/Dokumentattribute; GLiREL extrahiert Relationen. SLM ist der TF1-Vergleich auf einer geeigneten manuell annotierten Stichprobe.
+- ~~GLiNER v2.5 beziehungsweise GLiNER2 extrahiert Entitäten/Dokumentattribute; GLiREL extrahiert Relationen. SLM ist der TF1-Vergleich auf einer geeigneten manuell annotierten Stichprobe.~~ Abgelöst durch E37: Nach dem TF1-Vergleich extrahiert das SLM `gemma4:e4b` Entitäten, Attribute und Relationen; GLiNER bleibt als Vergleich dokumentiert.
 - Apache AGE ist der physische Knowledge-Graph-Speicher; keine zusätzlichen relationalen Knoten-/Kantentabellen als Zielarchitektur.
 - Alle Varianten liefern Text-Chunks mit stabilen `doc_id`/`chunk_id` als Kontext.
 - Originaltext bleibt unverändert. Die ursprüngliche Benchmark-`doc_id` bleibt dauerhaft erhalten.
@@ -66,7 +66,7 @@ Das Paket ist eine konsolidierte Arbeitsgrundlage. Zusätzliche Konkretisierunge
 | Benchmark und Auswertung | D16:D17, KW 49–50 | Vergleich und Limitationen |
 | Abgabe | A2 und D19 | 21. Dezember 2026, 12:00 Uhr |
 
-Am Dokumentationsstand ist KW 43. Der V1-Kern ist implementiert; ein echter Modell- und Benchmarklauf bleibt nachzuweisen. Apache AGE ist für V3 verbindlich. Die ältere Kennzeichnung des KG als optional im Zeitplan ist überholt und in der Zeitplandatei nachzuführen. In KW 44–45 sind GLiNER v2.5 beziehungsweise GLiNER2 und GLiREL sowie der SLM-Vergleich für TF1 auf einer geeigneten annotierten Stichprobe vorgesehen. In KW 49–50 erfolgt primär V1 vs V3; V2 wird ergänzend ausgewertet.
+Planstand vom 21. Oktober 2026 (KW 43), historisch belassen; aktueller Stand oben und in den [Entscheidungen](entscheidungen.md). Der V1-Kern ist implementiert; ein echter Modell- und Benchmarklauf bleibt nachzuweisen. Apache AGE ist für V3 verbindlich. Die ältere Kennzeichnung des KG als optional im Zeitplan ist überholt und in der Zeitplandatei nachzuführen. In KW 44–45 sind GLiNER v2.5 beziehungsweise GLiNER2 und GLiREL sowie der SLM-Vergleich für TF1 auf einer geeigneten annotierten Stichprobe vorgesehen. In KW 49–50 erfolgt primär V1 vs V3; V2 wird ergänzend ausgewertet.
 
 ## Schema anwenden
 

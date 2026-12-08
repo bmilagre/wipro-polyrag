@@ -14,14 +14,18 @@ V1 enthält einen ausführbaren Import- und Retrievalkern:
   Import kann fortgesetzt werden; bis zum erfolgreichen Abschluss ist die Suche gesperrt.
 - Retrievalauswertung für Recall@5 und MRR@5 mit dokumentbasierten Relevanzlabels.
 
-Antwortgenerierung, Antwortbewertung und eine Weboberfläche sind noch nicht
-implementiert. Das lokale Antwortmodell und sein Kontextbudget sind noch offen.
-Die erste V1-Stufe liefert Quellen und Textausschnitte als überprüfbare Grundlage.
-V2/BM25 ist separat beschrieben in [V2 starten](v2-start.md); V3/KG ist noch nicht implementiert.
+Die gemeinsame Antwortgenerierung für alle Varianten ist implementiert und für die
+Hauptmessung eingefroren: `gemma4:e4b`, Prompt `answer-v1`, Kontextbudget 4'000 Tokens
+mit höchstens fünf Chunks (E26, E50). Die Werkzeuge zur verblindeten Antwortbewertung
+(E27) liegen vor ([Bewertungsablauf](evaluation.md#bewertungsablauf-werkzeug-01122026)), eine lesende
+HTTP-API ebenfalls ([`wipro serve`](api.md)). Diese Anleitung beschreibt nur den V1-Kern.
+V2/BM25 ist separat beschrieben in [V2 starten](v2-start.md), V3 in [V3 starten](v3-start.md)
+und [V3-Retrieval](v3-retrieval.md). Die vollständige Einrichtung aller Varianten beschreibt
+[Reproduktion](reproduktion.md).
 
 V1: reine Vektorsuche mit pgvector als Hauptbaseline. V2: BM25 + Vektorsuche mit RRF als ergänzende starke Baseline. V3: strukturierte Dokumentattribute aus JSONB + Apache AGE + Vektorsuche als untersuchter Ansatz. Der primäre wissenschaftliche Vergleich ist V1 vs V3; V2 wird ergänzend ausgewertet. Alle Varianten liefern Text-Chunks als Kontext. Die V1-CLI unten implementiert ausschliesslich die Hauptbaseline; sie führt weder BM25/RRF noch Attributfilter oder Graphtraversierung aus.
 
-Die geplante Erweiterung behält `documents`/`chunks`, unveränderte `doc_id` und stabile `chunk_id` bei. Versionen werden separat gespeichert und über belegte `logical_doc_id`-Gruppen verbunden. Für V3 folgen JSONB-Attribute aus GLiNER v2.5 beziehungsweise GLiNER2 sowie Relationen aus GLiREL in Apache AGE. Der SLM-Vergleich gehört zur TF1-Evaluation. Details: [Ingestion](ingestion.md) und [Evaluation](evaluation.md).
+Die geplante Erweiterung behält `documents`/`chunks`, unveränderte `doc_id` und stabile `chunk_id` bei. Versionen werden separat gespeichert und über belegte `logical_doc_id`-Gruppen verbunden. V3 nutzt JSONB-Attribute und Relationen in Apache AGE, die gemäss E37 das SLM `gemma4:e4b` extrahiert (statt GLiNER/GLiREL; GLiNER bleibt als TF1-Vergleich dokumentiert). Details: [Ingestion](ingestion.md) und [Evaluation](evaluation.md).
 
 ## 1. Python und Datenbank
 
@@ -51,7 +55,11 @@ Volume. `init-db` wird einmal auf einer leeren Datenbank ausgeführt.
 
 ## 2. Lokales Modell und Tokenizer
 
-Ollama lokal starten und embeddinggemma installieren, falls noch nicht vorhanden:
+Vorausgesetzt ist Ollama 0.40.13 (Stand der Hauptmessung, E50). Mit älteren Versionen
+bricht `wipro preflight` mit `TokenCountMismatch` ab, weil Ollama eine andere Tokenzahl
+zurückmeldet (im Test am 08.12.2026 mit Ollama 0.12.6 festgestellt; Hintergrund:
+[Tokenzählung](troubleshooting-token-counts.md)). Ollama lokal starten und embeddinggemma
+installieren, falls noch nicht vorhanden:
 
 ```sh
 ollama pull embeddinggemma
