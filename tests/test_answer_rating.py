@@ -348,6 +348,8 @@ def test_sheet_can_be_limited_to_the_sample(tmp_path):
                                                      record('W-01', 'No [S1].')]), encoding='utf-8')
     meta = ar.make_sheet(ar._questions(q), [('v1', v1)], tmp_path / 'b', seed=0, only={'W-01'})
     assert [i['query_id'] for i in meta['items'].values()] == ['W-01'] and not meta['technical_failures']
+    meta = ar.make_sheet(ar._questions(q), [('v1', v1)], tmp_path / 'c', seed=0, only={'W-01', 'qst_0001'})
+    assert not meta['technical_failures']                 # other data set is not counted as missing
 
 
 def test_wilson_interval():
@@ -372,3 +374,22 @@ def test_validation_counts_false_successes(tmp_path):
     assert rw['antworten'] == 2 and rw['auto_erfolg'] == 2 and rw['falsche_erfolge'] == 1
     assert rw['fehlerquote_erfolg'] == 0.5 and rw['schwelle_verletzt'] is True
     assert v['enterpriserag']['enthaltung_gleich'] == 1.0
+
+
+def test_partial_sheet_keeps_blind_ids(sheet, tmp_path):
+    _, _, out, meta = sheet
+    dest = tmp_path / 'zweit'
+    ids = ar.partial_sheet(out, meta, {'Z1-01'}, dest)
+    assert ids and all(meta['items'][b]['query_id'] == 'Z1-01' for b in ids)
+    text = (dest / 'bogen.md').read_text(encoding='utf-8')
+    assert all(f'## {b}' in text for b in ids) and text.count('\n## B') == len(ids)
+    rows = (dest / 'bewertung.csv').read_text(encoding='utf-8-sig').splitlines()
+    assert [r.split(';')[0] for r in rows[1:]] == ids
+
+
+def test_prefetch_fills_the_cache_in_parallel(tmp_path):
+    calls = []
+    judge = ar.Judge(tmp_path / 'c.jsonl', call=lambda p: calls.append(p) or '{"quellenstuetzung": 1}', model='m')
+    assert judge.prefetch(['a', 'b', 'a'], workers=2) == 2
+    assert sorted(calls) == ['a', 'b']
+    assert ar.Judge(tmp_path / 'c.jsonl', model='m').ask('b', ('quellenstuetzung',))['quellenstuetzung'] == 1

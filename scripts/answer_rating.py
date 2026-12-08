@@ -41,6 +41,7 @@ import random
 import re
 import sys
 import time
+import urllib.error
 import urllib.request
 from pathlib import Path
 
@@ -74,11 +75,12 @@ def make_sheet(questions: dict, runs: list[tuple[str, Path]], out: Path, seed: i
     items, failures, inputs = [], [], {}
     for label, path in runs:
         inputs[label] = {'path': str(path), 'sha256': _sha(path)}
-        seen = set()
+        seen, all_ids = set(), set()
         for record in _jsonl(path):
             qid = record.get('query_id')
             if qid is None:
                 continue                      # summary line
+            all_ids.add(qid)
             if qid not in questions:
                 raise ValueError(f'{label}: question {qid} is not in the question file')
             if only is not None and qid not in only:
@@ -90,7 +92,11 @@ def make_sheet(questions: dict, runs: list[tuple[str, Path]], out: Path, seed: i
                                  'reason': (record.get('answer') or {}).get('technical_failure') or 'no answer'})
                 continue
             items.append((label, qid, record, text))
-        for qid in sorted((set(questions) if only is None else set(only) & set(questions)) - seen):
+        expected = set(questions) if only is None else set(only) & set(questions)
+        if only is not None:                       # a run covers one data set: compare like with like
+            erag = {q.startswith('qst_') for q in all_ids}
+            expected = {q for q in expected if q.startswith('qst_') in erag}
+        for qid in sorted(expected - seen):
             failures.append({'run': label, 'query_id': qid, 'reason': 'question missing in run'})
     random.Random(seed).shuffle(items)
     out.mkdir(parents=True, exist_ok=True)
@@ -130,6 +136,21 @@ def make_sheet(questions: dict, runs: list[tuple[str, Path]], out: Path, seed: i
             'inputs': inputs, 'items': key, 'technical_failures': failures}
     (out / 'schluessel.json').write_text(json.dumps(meta, indent=2, ensure_ascii=False) + '\n', encoding='utf-8')
     return meta
+
+
+def partial_sheet(out: Path, key: dict, query_ids: set, dest: Path) -> list[str]:
+    """Second rater: the same blind ids and sections, only for the given questions."""
+    text = (out / 'bogen.md').read_text(encoding='utf-8')
+    head, *sections = re.split(r'\n(?=## B\d+\n)', text)
+    chosen = [s for s in sections if key['items'][s.split('\n', 1)[0][3:].strip()]['query_id'] in query_ids]
+    ids = [s.split('\n', 1)[0][3:].strip() for s in chosen]
+    dest.mkdir(parents=True, exist_ok=True)
+    (dest / 'bogen.md').write_text('\n'.join([head, *chosen]), encoding='utf-8')
+    with open(dest / 'bewertung.csv', 'w', encoding='utf-8-sig', newline='') as f:
+        writer = csv.writer(f, delimiter=';')
+        writer.writerow(FIELDS)
+        writer.writerows([blind, '', '', '', ''] for blind in ids)
+    return ids
 
 
 def read_ratings(path: Path, blind_ids, partial: bool = False) -> dict[str, dict]:
@@ -477,7 +498,7 @@ def openai_call(model: str = JUDGE_MODEL, effort: str = JUDGE_EFFORT, key: str |
     def call(prompt: str) -> str:
         body = json.dumps({'model': model, 'reasoning': {'effort': effort}, 'input': prompt,
                            'text': {'format': {'type': 'json_object'}}}).encode()
-        for attempt in range(4):
+        for attempt in range(8):
             try:
                 req = urllib.request.Request('https://api.openai.com/v1/responses', data=body, headers={
                     'Authorization': f'Bearer {key}', 'Content-Type': 'application/json'})
@@ -485,10 +506,19 @@ def openai_call(model: str = JUDGE_MODEL, effort: str = JUDGE_EFFORT, key: str |
                     data = json.loads(resp.read())
                 return ''.join(c.get('text', '') for item in data.get('output', []) if item.get('type') == 'message'
                                for c in item.get('content', []) if c.get('type') == 'output_text')
+            except urllib.error.HTTPError as exc:
+                detail = exc.read().decode('utf-8', 'replace')
+                # Spend limit or empty quota: retrying cannot help, stop with the API's message.
+                if exc.code == 429 and ('insufficient_quota' in detail or 'spend_limit' in detail):
+                    raise RuntimeError(f'OpenAI quota: {detail}') from exc
+                if attempt == 7:
+                    raise RuntimeError(f'OpenAI HTTP {exc.code}: {detail}') from exc
+                wait = exc.headers.get('retry-after') if exc.headers else None
+                time.sleep(min(float(wait), 120) if wait else min(10 * 2 ** attempt, 120))
             except Exception:
-                if attempt == 3:
+                if attempt == 7:
                     raise
-                time.sleep(5 * (attempt + 1))
+                time.sleep(min(10 * 2 ** attempt, 120))
     return call
 
 
@@ -503,21 +533,45 @@ class Judge:
                 self.stored[row['key']] = row
         self.calls = 0
 
-    def ask(self, prompt: str, required: tuple[str, ...]) -> dict:
-        key = hashlib.sha256(f'{self.model}|{self.effort}\n{prompt}'.encode()).hexdigest()
-        row = self.stored.get(key)
-        if row is None:
-            if self.call is None:
-                raise MissingJudgement(key)
-            raw = self.call(prompt)
-            self.calls += 1
-            row = {'key': key, 'model': self.model, 'effort': self.effort,
-                   'prompt_sha256': hashlib.sha256(prompt.encode()).hexdigest(),
-                   'zeit': time.strftime('%Y-%m-%dT%H:%M:%S'), 'raw': raw}
+    def _key(self, prompt: str) -> str:
+        return hashlib.sha256(f'{self.model}|{self.effort}\n{prompt}'.encode()).hexdigest()
+
+    def _fetch(self, prompt: str) -> dict:
+        import threading
+        key = self._key(prompt)
+        raw = self.call(prompt)
+        row = {'key': key, 'model': self.model, 'effort': self.effort,
+               'prompt_sha256': hashlib.sha256(prompt.encode()).hexdigest(),
+               'zeit': time.strftime('%Y-%m-%dT%H:%M:%S'), 'raw': raw}
+        if not hasattr(self, '_lock'):
+            self._lock = threading.Lock()
+        with self._lock:
             self.cache.parent.mkdir(parents=True, exist_ok=True)
             with open(self.cache, 'a', encoding='utf-8') as f:
                 f.write(json.dumps(row, ensure_ascii=False) + '\n')
             self.stored[key] = row
+            self.calls += 1
+        return row
+
+    def prefetch(self, prompts, workers: int = 8) -> int:
+        """Fill the cache for all missing prompts in parallel; returns the number of new calls."""
+        import threading
+        from concurrent.futures import ThreadPoolExecutor
+        self._lock = threading.Lock()
+        todo = list(dict.fromkeys(p for p in prompts if self._key(p) not in self.stored))
+        with ThreadPoolExecutor(max_workers=workers) as pool:
+            for n, _ in enumerate(pool.map(self._fetch, todo), 1):
+                if n % 100 == 0:
+                    print(f'  {n}/{len(todo)} LLM-Urteile', file=sys.stderr, flush=True)
+        return len(todo)
+
+    def ask(self, prompt: str, required: tuple[str, ...]) -> dict:
+        key = self._key(prompt)
+        row = self.stored.get(key)
+        if row is None:
+            if self.call is None:
+                raise MissingJudgement(key)
+            row = self._fetch(prompt)
         parsed = json.loads(re.search(r'\{.*\}', row['raw'], re.S).group(0))
         missing = [k for k in required if k not in parsed]
         if missing:
@@ -734,6 +788,7 @@ def main(argv=None):
     sheet.add_argument('--out', type=Path, required=True)
     sheet.add_argument('--seed', type=int, default=0)
     sheet.add_argument('--nur', type=Path, help='stichprobe.json: only its redwood and enterpriserag questions')
+    sheet.add_argument('--zweit', type=Path, help='with --nur: partial sheet for the second rater (same blind ids)')
     evaluate = sub.add_parser('auswerten', help='rates, distributions and agreement from filled sheets')
     evaluate.add_argument('key', type=Path)
     evaluate.add_argument('--questions', type=Path, required=True)
@@ -751,6 +806,7 @@ def main(argv=None):
     auto.add_argument('--cache', type=Path, required=True, help='JSONL with every raw LLM judgement')
     auto.add_argument('--nur', type=Path, help='file with one query id per line')
     auto.add_argument('--ohne-llm', action='store_true', help='only the cache; count missing judgements')
+    auto.add_argument('--parallel', type=int, default=8, help='parallel LLM calls for missing judgements')
     auto.add_argument('--out', type=Path, required=True)
     check = sub.add_parser('validieren', help='automatic rating against the human reference')
     check.add_argument('key', type=Path)
@@ -807,6 +863,12 @@ def main(argv=None):
             chosen = json.loads(args.nur.read_text(encoding='utf-8'))
             only = set(chosen['redwood']) | set(chosen['enterpriserag'])
         meta = make_sheet(questions, runs, args.out, args.seed, only=only)
+        if args.zweit:
+            if not args.nur:
+                parser.error('--zweit needs --nur')
+            second = set(chosen['zweitbewertung']['redwood']) | set(chosen['zweitbewertung']['enterpriserag'])
+            ids = partial_sheet(args.out, meta, second, args.zweit)
+            print(f'Zweitbewertung: {len(ids)} Antworten -> {args.zweit}')
         print(f'{len(meta["items"])} Antworten im Bogen, {len(meta["technical_failures"])} technische Ausfälle '
               f'-> {args.out}')
         return 0
@@ -838,6 +900,21 @@ def main(argv=None):
                     missing.append(prompt)
                     return {'enthaltung': False, 'korrektheit': None, 'quellenstuetzung': None}
             judge.ask = ask
+        if not args.ohne_llm and judge.call is not None:
+            pending = []
+            collect = Judge(args.cache, call=None, model=judge.model, effort=judge.effort)
+            orig_collect = collect.ask
+
+            def gather(prompt, required):
+                try:
+                    return orig_collect(prompt, required)
+                except MissingJudgement:
+                    pending.append(prompt)
+                    return {'enthaltung': False, 'korrektheit': None, 'quellenstuetzung': None}
+            collect.ask = gather
+            run_auto(runs, args.katalog, erag_questions, official, collect, only)
+            print(f'{len(set(pending))} fehlende LLM-Urteile, {args.parallel} parallel', file=sys.stderr)
+            judge.prefetch(pending, workers=args.parallel)
         rows = run_auto(runs, args.katalog, erag_questions, official, judge, only)
         write_auto(rows, args.out)
         protocol = {'config': config, 'zeit': time.strftime('%Y-%m-%dT%H:%M:%S'),
