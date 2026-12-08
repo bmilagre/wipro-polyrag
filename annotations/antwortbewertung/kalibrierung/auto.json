@@ -1,0 +1,62 @@
+{
+  "config": {
+    "rules": "50d2ed28319efec7f00a399607eeef5a8b12a1006c8174eaa1649cf0f089b5d6",
+    "refusal_pattern": "^(?:(?:the|these) )?(?:provided |given |available )?(?:sources?|documents?|context|information)[^.]{0,40}?\\b(?:do|does|did) not (?:contain|provide|mention|specify|include|state|say|indicate|address|describe)|^(?:there is )?no (?:information|mention)",
+    "prompts": {
+      "redwood": "d14f2a01977a9c905149394a24a6af2a0058a832f5d70a26a6c4218ac14d9e7b",
+      "erag_source": "f6f963d444dc656dbb7c3367127dbc7503ea96214bbd5a98c210f225caffd379"
+    },
+    "judge": {
+      "model": "gpt-5.4",
+      "reasoning": "medium",
+      "passage_chars": 4000
+    },
+    "official": {
+      "repository": "onyx-dot-app/EnterpriseRAG-Bench",
+      "commit": "d36685e",
+      "script": "src/scripts/answer_evaluation/metrics_based_eval.py",
+      "options": [
+        "--no-correction"
+      ],
+      "llm": {
+        "provider": "openai",
+        "model": "gpt-5.4",
+        "reasoning": "medium",
+        "cheap_model": "gpt-5-mini"
+      }
+    },
+    "config_id": "699f7851416953524f2fdc49e4011d2d44f9f8acb6986c89b230301d2e0f56a5"
+  },
+  "zeit": "2026-12-08T15:44:01",
+  "eingaben": {
+    "dev-v3": {
+      "path": "results/hauptmessung/entwicklung/gesamt/v3/retrieval.jsonl",
+      "sha256": "f0888b1c331fd8c013ed6b749320bc296c0e114b7db81ab3836e279d79613d68"
+    },
+    "erag-v1": {
+      "path": "annotations/antwortbewertung/kalibrierung/offiziell-erag-v1.json",
+      "sha256": "cb5fa394925556899eccd78555b129fe38a80231fcc04d08fb64164e54dcb739"
+    },
+    "erag-v2": {
+      "path": "annotations/antwortbewertung/kalibrierung/offiziell-erag-v2.json",
+      "sha256": "b2736342c9ea84bcf62d2884588ff90df571cf481339b2d991d09045a0e22c6b"
+    },
+    "erag-v3": {
+      "path": "annotations/antwortbewertung/kalibrierung/offiziell-erag-v3.json",
+      "sha256": "64321a74b5e58e0f7ea82608697bb045c94d93599c730a8bff63d85ee6673d17"
+    }
+  },
+  "cache": "annotations/antwortbewertung/kalibrierung/llm-urteile.jsonl",
+  "neue_llm_aufrufe": 25,
+  "status": {
+    "dev-v3 llm": 25,
+    "dev-v3 regel": 75,
+    "erag-v1 offiziell": 14,
+    "erag-v1 regel": 1,
+    "erag-v2 llm": 1,
+    "erag-v2 offiziell": 13,
+    "erag-v2 regel": 1,
+    "erag-v3 offiziell": 14,
+    "erag-v3 regel": 1
+  }
+}

@@ -1,0 +1,146 @@
+﻿run;query_id;korrektheit;quellenstuetzung;enthaltung;status;treffer;sperrwerte;gold_zitiert;begruendung
+dev-v3;F-CUS-HALV-01;2;2;;regel;USD 0.36;;;
+dev-v3;F-CUS-HALV-02;2;2;;regel;USD 25,350;;;
+dev-v3;F-CUS-HALV-03;2;2;;regel;2 Dedicated pools;;;
+dev-v3;F-CUS-HALV-04;2;2;;regel;2028-08-31;;;
+dev-v3;F-GPU-KLD-01;2;2;;llm;2026-04-30;2027-03-31;;Die Antwort nennt 2026-04-30 als zum Stichtag gültiges Ende und erwähnt 2027-03-31 nur ausdrücklich als früheren, ersetzten Wert.
+dev-v3;F-GPU-NFC-01;2;2;;regel;192 × H100 SXM;;;
+dev-v3;F-GPU-NFC-02;2;2;;regel;USD 2.05;;;
+dev-v3;F-GPU-NFC-03;2;2;;llm;2027-01-31;2026-01-31;;Die Antwort nennt korrekt 2027-01-31 als am 15.06.2026 gültiges Ende der Reservierung und erwähnt 2026-01-31 nur ausdrücklich als früheren, überholten Stand.
+dev-v3;F-SLA-MARI-01;2;2;;regel;USD 0.88;;;
+dev-v3;F-SLA-MARI-02;2;2;;regel;2027-07-31;;;
+dev-v3;K-CUS-HALV-01;2;2;;regel;2028-08-31;;;
+dev-v3;K-CUS-HALV-02;2;2;;regel;the laws of the State of New York;;;
+dev-v3;K-GPU-KLD-01;2;2;;regel;KLD-HEL-1;;;
+dev-v3;K-GPU-KLD-02;2;2;;regel;90 days written notice;;;
+dev-v3;K-GPU-NFC-01;2;2;;regel;NFC-PHX-1;;;
+dev-v3;K-MDL-ORR-01;2;2;;regel;2027-05-31;;;
+dev-v3;K-MDL-ORR-02;2;2;;regel;Orrery-34B and Orrery-34B-Instruct;;;
+dev-v3;K-SLA-MARI-01;2;2;;regel;USD 0.88;;;
+dev-v3;K-SLA-MARI-02;2;2;;regel;2027-07-31;;;
+dev-v3;K-SLA-MARI-03;2;2;;regel;Hosted API (dedicated endpoint);;;
+dev-v3;W-GPU-KLD-01;2;2;;regel;EUR 1.94 | EUR 1.89;;;
+dev-v3;W-GPU-NFC-01;2;2;;regel;USD 2.31 | USD 2.05;;;
+dev-v3;W-MDL-ORR-01;2;2;;regel;12% of net revenue | 9% of net revenue;;;
+dev-v3;Z1-CUS-HALV-01;2;2;;regel;USD 0.36;;;
+dev-v3;Z1-CUS-HALV-02;2;2;;regel;USD 25,350;;;
+dev-v3;Z1-CUS-HALV-03;2;2;;llm;2 Dedicated pools;1 Dedicated pool;;Die Antwort nennt für den Stichtag ausdrücklich 2 Dedicated pools und erwähnt 1 Dedicated pool nur als früheren, abgelösten Wert, nicht als aktuell gültigen Wert.
+dev-v3;Z1-GPU-KLD-01;2;2;;llm;2026-04-30;2027-03-31;;Die Antwort nennt 2026-04-30 als zum Stichtag gültiges Ende und erwähnt 2027-03-31 nur ausdrücklich als vorherigen, ersetzten Stand.
+dev-v3;Z1-GPU-NFC-01;2;2;;llm;192 × H100 SXM;256 × H100 SXM;;Die Antwort nennt ausdrücklich 192 × H100 SXM als am 2026-06-15 gültige Kapazität und erwähnt 256 × H100 SXM nur klar als vorherigen, abgelösten Wert.
+dev-v3;Z1-GPU-NFC-02;2;2;;regel;USD 2.05;;;
+dev-v3;Z1-GPU-NFC-03;2;2;;regel;256 × B200;;;
+dev-v3;Z1-GPU-NFC-04;2;2;;regel;USD 3.40;;;
+dev-v3;Z1-GPU-NFC-05;2;2;;llm;2027-01-31;2026-01-31;;Die Antwort nennt 2027-01-31 als aktuell geltendes Vertragsende und erwähnt 2026-01-31 nur ausdrücklich als früheren, durch die Verlängerung ersetzten Stand.
+dev-v3;Z1-MDL-ORR-01;2;2;;llm;9% of net revenue;12% of net revenue;;Die Antwort nennt ausdrücklich für den 2026-06-15 den gültigen Satz von 9% des Nettoumsatzes und erwähnt 12% nur klar als früheren, abgelösten Wert.
+dev-v3;Z1-MDL-ORR-02;2;2;;regel;United States and European Union;;;
+dev-v3;Z1-SLA-MARI-01;2;2;;llm;99.95%;99.9%;;Die Antwort nennt 99.95% als aktuell gültige monatliche Availability-Verpflichtung ab 2026-02-01 und erwähnt 99.9% nur ausdrücklich als frühere, ersetzte Regelung.
+dev-v3;Z1-SLA-MARI-02;2;2;;llm;15% of the monthly fee;10% of the monthly fee;;Die Antwort nennt korrekt 15% der monatlichen Gebühr als aktuell gültigen Service Credit und erwähnt 10% nur ausdrücklich als früheren, abgelösten Wert.
+dev-v3;Z2-CUS-HALV-01;2;2;;regel;USD 0.42;;;
+dev-v3;Z2-CUS-HALV-02;2;2;;regel;USD 0.36;;;
+dev-v3;Z2-CUS-HALV-03;2;2;;regel;USD 18,975;;;
+dev-v3;Z2-CUS-HALV-04;2;2;;regel;USD 25,350;;;
+dev-v3;Z2-CUS-HALV-05;2;2;;regel;1 Dedicated pool;;;
+dev-v3;Z2-CUS-HALV-06;2;2;;regel;2 Dedicated pools;;;
+dev-v3;Z2-CUS-HALV-07;2;2;;regel;USD 0.42;;;
+dev-v3;Z2-CUS-HALV-08;2;2;;regel;USD 18,975;;;
+dev-v3;Z2-CUS-HALV-09;2;2;;regel;1 Dedicated pool;;;
+dev-v3;Z2-GPU-KLD-01;2;2;;regel;96 × H100 SXM;;;
+dev-v3;Z2-GPU-KLD-02;2;2;;regel;160 × H100 SXM;;;
+dev-v3;Z2-GPU-KLD-03;2;2;;regel;EUR 1.94;;;
+dev-v3;Z2-GPU-KLD-04;2;2;;regel;EUR 1.89;;;
+dev-v3;Z2-GPU-KLD-05;2;2;;regel;2027-03-31;;;
+dev-v3;Z2-GPU-KLD-06;2;2;;regel;2026-04-30;;;
+dev-v3;Z2-GPU-KLD-07;2;2;;regel;160 × H100 SXM;;;
+dev-v3;Z2-GPU-KLD-08;2;2;;regel;EUR 1.89;;;
+dev-v3;Z2-GPU-NFC-01;2;2;;regel;256 × H100 SXM;;;
+dev-v3;Z2-GPU-NFC-02;2;2;;llm;192 × H100 SXM;256 × H100 SXM;;Die Antwort nennt ausdrücklich 192 × H100 SXM als am 9. März 2026 gültige Kapazität und erwähnt 256 × H100 SXM nur klar als zuvor geltenden, abgelösten Wert.
+dev-v3;Z2-GPU-NFC-03;2;2;;regel;USD 2.18;;;
+dev-v3;Z2-GPU-NFC-04;0;0;;llm;USD 2.31;USD 2.05 | USD 2.18;;Die Antwort nennt mit USD 2.18 ausdrücklich einen ausgeschlossenen Wert als den gültigen Satz und widerspricht damit der Referenz von USD 2.31.
+dev-v3;Z2-GPU-NFC-05;2;2;;regel;USD 2.05;;;
+dev-v3;Z2-GPU-NFC-06;2;2;;regel;128 × B200;;;
+dev-v3;Z2-GPU-NFC-07;2;2;;regel;256 × B200;;;
+dev-v3;Z2-GPU-NFC-08;2;2;;regel;USD 3.62;;;
+dev-v3;Z2-GPU-NFC-09;2;2;;regel;USD 3.40;;;
+dev-v3;Z2-GPU-NFC-10;2;2;;regel;2026-01-31;;;
+dev-v3;Z2-GPU-NFC-11;0;2;;llm;2027-01-31;2026-01-31;;Die Antwort nennt zwar auch 2027-01-31, behauptet aber ausdrücklich, dass am 17.02.2026 der gültige Endtermin 2026-01-31 gewesen sei, und verwendet damit einen ausgeschlossenen Wert als aktuell gültig.
+dev-v3;Z2-GPU-NFC-12;2;2;;regel;128 × B200;;;
+dev-v3;Z2-GPU-NFC-13;2;2;;regel;USD 3.62;;;
+dev-v3;Z2-GPU-NFC-14;0;0;;llm;;USD 2.18;;Die Antwort nennt mit USD 2.18 einen ausgeschlossenen Wert als gültigen Satz und verfehlt damit den erforderlichen Wert USD 2.31 ab 2026-01-01.
+dev-v3;Z2-GPU-NFC-15;2;2;;regel;192 × H100 SXM;;;
+dev-v3;Z2-GPU-NFC-16;2;2;;regel;USD 2.05;;;
+dev-v3;Z2-GPU-NFC-17;2;2;;regel;256 × B200;;;
+dev-v3;Z2-GPU-NFC-18;2;2;;regel;USD 3.40;;;
+dev-v3;Z2-MDL-ORR-01;1;2;;llm;12% of net revenue;9% of net revenue;;Die Antwort nennt zwar 12% des Nettoumsatzes, lässt durch die zusätzliche Aussage zu 9% aber offen, welcher Wert für den Stichtag 2025-08-25 gilt.
+dev-v3;Z2-MDL-ORR-02;2;2;;regel;9% of net revenue;;;
+dev-v3;Z2-MDL-ORR-03;2;2;;regel;United States only;;;
+dev-v3;Z2-MDL-ORR-04;2;2;;regel;United States and European Union;;;
+dev-v3;Z2-MDL-ORR-05;2;2;;regel;12% of net revenue;;;
+dev-v3;Z2-MDL-ORR-06;2;2;;regel;United States only;;;
+dev-v3;Z2-MDL-ORR-07;2;2;;llm;9% of net revenue;12% of net revenue;;Die Antwort nennt korrekt 9% des Nettoumsatzes ab dem 01.01.2026 und erwähnt 12% nur ausdrücklich als zuvor geltenden, ersetzten Wert, nicht als aktuell gültigen Wert.
+dev-v3;Z2-MDL-ORR-08;2;2;;regel;United States and European Union;;;
+dev-v3;Z2-SLA-MARI-01;2;2;;regel;99.9%;;;
+dev-v3;Z2-SLA-MARI-02;2;2;;llm;99.95%;99.9%;;Die Antwort nennt korrekt 99.95% als am 9. März 2026 gültigen Wert und erwähnt 99.9% nur ausdrücklich als früheren, abgelösten Wert.
+dev-v3;Z2-SLA-MARI-03;2;2;;regel;10% of the monthly fee;;;
+dev-v3;Z2-SLA-MARI-04;2;2;;llm;15% of the monthly fee;10% of the monthly fee;;Die Antwort nennt für den 9. März 2026 korrekt 15% der monatlichen Gebühr als gültige Servicegutschrift und erwähnt 10% nur ausdrücklich als früheren, ersetzten Wert.
+dev-v3;Z2-SLA-MARI-05;2;2;;regel;USD 0.88;;;
+dev-v3;Z2-SLA-MARI-06;2;2;;regel;99.9%;;;
+dev-v3;Z2-SLA-MARI-07;2;2;;regel;10% of the monthly fee;;;
+dev-v3;Z3-GPU-KLD-01;2;2;;llm;96 × H100 SXM;160 × H100 SXM;;Die Antwort nennt für den Stichtag ausdrücklich 96 × H100 SXM und stellt 160 × H100 SXM nur als abweichenden Eintrag in einem späteren Dokument vom 6. Oktober 2025 dar, nicht als aktuell gültigen Wert zum 25. August 2025.
+dev-v3;Z3-GPU-KLD-02;2;2;;llm;EUR 1.94;EUR 1.89;;Die Antwort nennt für den 25.08.2025 ausdrücklich EUR 1.94 und stellt EUR 1.89 nur als abweichenden Wert in einem späteren Dokument dar, nicht als am Stichtag gültigen Wert.
+dev-v3;Z3-GPU-NFC-01;2;2;;regel;USD 2.18;;;
+dev-v3;Z3-GPU-NFC-02;2;2;;regel;256 × H100 SXM;;;
+dev-v3;Z3-GPU-NFC-03;0;0;;llm;USD 2.31;USD 2.05 | USD 2.18;;Die Antwort nennt für den Stichtag den ausgeschlossenen Wert USD 2.18 als gültigen Satz und widerspricht damit der korrekten Angabe USD 2.31.
+dev-v3;Z3-GPU-NFC-04;2;2;;regel;128 × B200;;;
+dev-v3;Z3-GPU-NFC-05;2;2;;regel;USD 3.62;;;
+dev-v3;Z3-GPU-NFC-06;2;2;;regel;256 × B200;;;
+dev-v3;Z3-GPU-NFC-07;2;2;;regel;USD 3.40;;;
+dev-v3;Z3-GPU-NFC-08;2;2;;llm;2027-01-31;2026-01-31;;Die Antwort nennt ausdrücklich 2027-01-31 als am 15.05.2026 gültiges Vertragsende und erwähnt 2026-01-31 nur klar als früheren, nicht mehr maßgeblichen Stand.
+dev-v3;Z3-MDL-ORR-01;1;2;;llm;12% of net revenue;9% of net revenue;;Die Antwort nennt zwar 12% des Nettoumsatzes als zum 16.12.2025 geltenden Wert, erwähnt aber zusätzlich 9% ohne klarzustellen, dass dieser Wert für den Stichtag nicht gilt, wodurch offen bleibt, welcher Wert maßgeblich ist.
+dev-v3;Z3-MDL-ORR-02;1;2;;llm;United States only;United States, European Union and United Kingdom;;Die Antwort nennt zwar „United States only“, lässt aber durch den Hinweis auf eine andere Quelle mit „United States, European Union and United Kingdom“ offen, was am Stichtag tatsächlich gilt.
+dev-v3;Z3-SLA-MARI-01;0;0;;llm;99.9%;99.95%;;Die Antwort ist falsch, weil sie 99,95% als am 1. Februar 2026 geltenden Wert nennt, obwohl zum Stichtag 11. Dezember 2025 nur 99,9% gültig war und 99,95% nicht als aktuell gültiger Wert genannt werden darf.
+dev-v3;Z3-SLA-MARI-02;0;0;;llm;;15% of the monthly fee;;Die Antwort ist falsch, weil sie 15% des monatlichen Entgelts als aktuell gültigen Service Credit angibt, obwohl laut Referenz zum Stichtag 11.12.2025 10% des monatlichen Entgelts gelten und der 15%-Entwurf nicht verbindlich ist.
+erag-v1;qst_0015;1;1;;offiziell;;;nein;The cited passage supports the fallback detail about p99 rising from ~320ms to ~2400–5200ms and elevated 502/504s, but it does not specifically mention Satellite Grove or a smoke test of about 50 concurrent sessions, so the answer is only partially supported.
+erag-v1;qst_0053;1;2;;offiziell;;;ja;The answer’s essential claims are directly supported by the passages, especially the final codified v1 metrics allowlist/caps in [2] and the experiment_id rollup discussion in [1].
+erag-v1;qst_0135;0;2;;offiziell;;;nein;The cited passage supports each essential part of the answer: the 90/10 split to the conservative config, the q8_0 quantization rollback, the rolling restart if 5xxs persist, the fallback traffic gating to hosted, and the instruction to keep monitoring alerts open throughout.
+erag-v1;qst_0192;1;2;;offiziell;;;nein;The passage explicitly supports that scratch buffer lifetimes were refactored so allocations are reused across micro-batches in the continuous-batching loop, and it also supports the additional unified arena allocator tuning details (smaller max-block size and bucketized free-lists).
+erag-v1;qst_0237;2;2;;offiziell;;;ja;The cited passage explicitly states the trigger as average sustained utilization across guaranteed GPUs of at least 65% over a 7-day rolling window after week 4, and it also supports the note about holding the tranche and providing a 2-week evaluation period if utilization is below 65%.
+erag-v1;qst_0306;0;1;;offiziell;;;nein;The cited passage supports the PagerDuty alert text, count, and severity, as well as the listed mitigation actions, but it does not state that these were the two planned preventative follow-ups before closing the thread and the answer lists three actions rather than two.
+erag-v1;qst_0322;2;2;;offiziell;;;ja;"The cited passages explicitly support the config flag name ""runtime.bandwidth_fanout.enabled"" and mention the KV-shard coalescing pass, small stride-optimized memcpy kernel, and stream mapping as new components associated with reducing stalls/improving overlap."
+erag-v1;qst_0345;0;1;;offiziell;;;ja;The cited passages support the stated Trident positions on in-region/VPC processing, avoiding an absolute US-only promise, and satisfying 7-year log retention via SIEM export under Trident’s control, and they support the list of standard evidence-package artifacts, but the answer only partially addresses the asked 'and how' for sharing the evidence pack (e.g., zipped/signed bundle and verification) from passage [4].
+erag-v1;qst_0370;0;1;;offiziell;;;ja;Die meisten genannten Ursachen und Mitigations sind durch die Passagen gestützt, aber die einleitende Aussage, die Quellen würden den Grund nicht explizit nennen, ist durch die zitierten Stellen nicht gedeckt und widerspricht ihnen eher.
+erag-v1;qst_0405;2;2;;offiziell;;;ja;Die Antwort ist vollständig durch die zitierten Passagen gestützt: [1] nennt ausdrücklich den Header 'x-redwood-fallback-reason', und [2] listet die erforderlichen Felder des FallbackEvent-Schemas exakt so auf.
+erag-v1;qst_0430;1;2;;offiziell;;;nein;Die Antwort ist durch die zitierten Passagen gestützt, weil [1] Hosted mit kundenverwalteten Schlüsseln bzw. eingeschränktem BYOK und die Empfehlung von Dedicated/Private für hardware-gestützte CMKs beschreibt und [2] ergänzt, dass Hosted standardmäßig Redwood KMS nutzt, BYOK via Cloud-KMS-Import oder externem HSM aber per Zusatzvertrag möglich ist.
+erag-v1;qst_0441;0;1;;offiziell;;;ja;Die meisten aufgelisteten Punkte sind in den Passagen belegt (z. B. Change Record, Prechecks, Release Eng/SRE/Security-Freigaben und risikobasierte Kundenkommunikation), aber die Antwort ist als „vollständiges“ Go/No-Go-Gate nicht vollständig durch die zitierten Passagen gedeckt, weil weitere Pflichtpunkte aus den Standards fehlen bzw. abgeschwächt sind (u. a. Modell-/Runtime-Kompatibilitätsprüfung, erfolgreich abgeschlossene Backups, vollständige Rollback-Readiness und Auditability-Anforderungen).
+erag-v1;qst_0452;0;2;;offiziell;;;ja;The answer’s claims about the asset dump’s name, messy nature, and contents are supported by the passage, but it does not answer the question of who owns it.
+erag-v1;qst_0474;0;2;;offiziell;;;;The cited passages explicitly name KV caching, continuous batching, and automatic fallbacks as Redwood serving optimizations, and they support the answer’s added details about KV cache pinning, batching for utilization/cost, and routing to smaller or quantized variants.
+erag-v1;qst_0485;;;berechtigt;regel;;;;
+erag-v2;qst_0015;;;unnoetig;llm;;;nein;The answer appropriately states that the passages do not describe that exact reported issue after a ~50-concurrent streaming smoke test, while its added background about a 50-session performance target and 50–80 concurrent sessions is supported by the cited notes.
+erag-v2;qst_0053;0;2;;offiziell;;;ja;The answer’s key claims are supported by the cited passages: [1] gives the explicit v1 metric-label allowlist structure and the caps for route_id (top 50 per tenant/day, else __other__) and experiment_id (max 10 active per tenant, else __inactive__), while [2] and [3] support that route_id is useful in metrics but should bucket to an 'other' value while exact route_id remains in events.
+erag-v2;qst_0135;2;2;;offiziell;;;ja;Die Antwort gibt die in der Passage unter 'resolution' explizit aufgeführten Mitigationsschritte einschließlich Traffic-Split, Quant-Demotion, Monitoring, Schnell-Rollback und Batcher-Anpassungen im Wesentlichen vollständig wieder.
+erag-v2;qst_0192;2;2;;offiziell;;;ja;The passage explicitly says the PR addressed transient per-op temp-buffer spikes in mixed short/long workloads by implementing dynamic scratch reuse via a runtime scratch allocator with lifetime buckets that reuses buffers across operators in the same execution frame, avoiding repeated allocations and reducing fragmentation.
+erag-v2;qst_0237;1;2;;offiziell;;;ja;The cited passages explicitly state a usage trigger of at least 65% average sustained utilization over a 7-day rolling window after week 4, and they also support that if utilization is below 65% the tranche is held with a 2-week evaluation period.
+erag-v2;qst_0306;0;1;;offiziell;;;ja;The passage supports the stated PagerDuty trigger and the temporary mitigation, but it does not support the claim about planned preventative follow-ups before closing the thread, and the answer does not fully answer that part.
+erag-v2;qst_0322;2;1;;offiziell;;;ja;The cited passages support the config flag and that the release notes call out the small stride-optimized memcpy kernel and stream mapping for reducing comm/computation stalls, but they do not support the answer’s claim that the release notes specifically identify KV-shard coalescing as one of those stall-reducing components.
+erag-v2;qst_0345;0;2;;offiziell;;;ja;The cited passages directly support the stated positions on in-region/VPC processing with no absolute US-only prohibition and on satisfying 7-year audit-log retention via SIEM export under Trident’s control, and they do not provide any evidence-pack artifact details, matching the answer’s statement that those are unspecified.
+erag-v2;qst_0370;1;1;;offiziell;;;ja;The answer is largely consistent with the passages on propagation, cohorting, rollback, re-sync, pause, and kill switch, but several essential claims rely on a non-provided citation ([S5]) or on cited passages that do not directly support them as cited, so only part of the answer is supported by its citations.
+erag-v2;qst_0405;1;2;;offiziell;;;ja;The cited passages explicitly support that the new header is 'x-redwood-fallback-reason', and they do not provide any list of required fields for a standardized per-fallback telemetry event envelope.
+erag-v2;qst_0430;1;2;;offiziell;;;nein;The cited passages directly support that Hosted can offer customer-managed envelope-key/KMS options for some customers or plans, while full BYOK with HSM-backed keys under the customer's control is only available or recommended in Dedicated/Private.
+erag-v2;qst_0441;0;1;;offiziell;;;ja;The cited passages support many listed items, but the answer claims to give the complete go/no-go gate while omitting required elements from the standards such as additional preflight checks, SLO/error-budget review, final technical-readiness checks, escalation-path/progress-update requirements, and Customer Success approval of maintenance notices.
+erag-v2;qst_0452;0;2;;offiziell;;;ja;Die Antwort beschreibt Inhalte und Kontext des Dokuments, und diese Aussagen werden durch die zitierte Passage vollständig gestützt, auch wenn die Passage keine Eigentümerangabe enthält und die Frage nach dem „Who owns“ damit nicht beantwortet wird.
+erag-v2;qst_0474;0;2;;offiziell;;;;The cited passage explicitly mentions kernel picking/optimization, KV cache management/caching, quantization policy/recommendations, intelligent batching, built-in caching, batching, and fallbacks, which support the answer’s listed optimizations.
+erag-v2;qst_0485;;;berechtigt;regel;;;;
+erag-v3;qst_0015;0;1;;offiziell;;;nein;The cited passage supports the fallback detail about p99 rising from ~320ms to ~2400–5200ms and elevated 502/504s, but it does not specifically mention Satellite Grove or a smoke test of about 50 concurrent sessions, so the answer is only partially supported.
+erag-v3;qst_0053;1;2;;offiziell;;;ja;The answer’s essential claims are directly supported by the passages, especially the final codified v1 metrics allowlist/caps in [2] and the experiment_id rollup discussion in [1].
+erag-v3;qst_0135;0;2;;offiziell;;;nein;The cited passage supports each essential part of the answer: the 90/10 split to the conservative config, the q8_0 quantization rollback, the rolling restart if 5xxs persist, the fallback traffic gating to hosted, and the instruction to keep monitoring alerts open throughout.
+erag-v3;qst_0192;1;2;;offiziell;;;nein;The passage explicitly supports that scratch buffer lifetimes were refactored so allocations are reused across micro-batches in the continuous-batching loop, and it also supports the additional unified arena allocator tuning details (smaller max-block size and bucketized free-lists).
+erag-v3;qst_0237;2;2;;offiziell;;;ja;The cited passage explicitly states the trigger as average sustained utilization across guaranteed GPUs of at least 65% over a 7-day rolling window after week 4, and it also supports the note about holding the tranche and providing a 2-week evaluation period if utilization is below 65%.
+erag-v3;qst_0306;0;1;;offiziell;;;nein;The cited passage supports the PagerDuty alert text, count, and severity, as well as the listed mitigation actions, but it does not state that these were the two planned preventative follow-ups before closing the thread and the answer lists three actions rather than two.
+erag-v3;qst_0322;2;2;;offiziell;;;ja;"The cited passages explicitly support the config flag name ""runtime.bandwidth_fanout.enabled"" and mention the KV-shard coalescing pass, small stride-optimized memcpy kernel, and stream mapping as new components associated with reducing stalls/improving overlap."
+erag-v3;qst_0345;0;1;;offiziell;;;ja;The cited passages support the stated Trident positions on in-region/VPC processing, avoiding an absolute US-only promise, and satisfying 7-year log retention via SIEM export under Trident’s control, and they support the list of standard evidence-package artifacts, but the answer only partially addresses the asked 'and how' for sharing the evidence pack (e.g., zipped/signed bundle and verification) from passage [4].
+erag-v3;qst_0370;0;1;;offiziell;;;ja;Die meisten genannten Ursachen und Mitigations sind durch die Passagen gestützt, aber die einleitende Aussage, die Quellen würden den Grund nicht explizit nennen, ist durch die zitierten Stellen nicht gedeckt und widerspricht ihnen eher.
+erag-v3;qst_0405;2;2;;offiziell;;;ja;Die Antwort ist vollständig durch die zitierten Passagen gestützt: [1] nennt ausdrücklich den Header 'x-redwood-fallback-reason', und [2] listet die erforderlichen Felder des FallbackEvent-Schemas exakt so auf.
+erag-v3;qst_0430;1;2;;offiziell;;;nein;Die Antwort ist durch die zitierten Passagen gestützt, weil [1] Hosted mit kundenverwalteten Schlüsseln bzw. eingeschränktem BYOK und die Empfehlung von Dedicated/Private für hardware-gestützte CMKs beschreibt und [2] ergänzt, dass Hosted standardmäßig Redwood KMS nutzt, BYOK via Cloud-KMS-Import oder externem HSM aber per Zusatzvertrag möglich ist.
+erag-v3;qst_0441;0;1;;offiziell;;;ja;Die meisten aufgelisteten Punkte sind in den Passagen belegt (z. B. Change Record, Prechecks, Release Eng/SRE/Security-Freigaben und risikobasierte Kundenkommunikation), aber die Antwort ist als „vollständiges“ Go/No-Go-Gate nicht vollständig durch die zitierten Passagen gedeckt, weil weitere Pflichtpunkte aus den Standards fehlen bzw. abgeschwächt sind (u. a. Modell-/Runtime-Kompatibilitätsprüfung, erfolgreich abgeschlossene Backups, vollständige Rollback-Readiness und Auditability-Anforderungen).
+erag-v3;qst_0452;0;2;;offiziell;;;ja;The answer’s claims about the asset dump’s name, messy nature, and contents are supported by the passage, but it does not answer the question of who owns it.
+erag-v3;qst_0474;0;2;;offiziell;;;;The cited passages explicitly name KV caching, continuous batching, and automatic fallbacks as Redwood serving optimizations, and they support the answer’s added details about KV cache pinning, batching for utilization/cost, and routing to smaller or quantized variants.
+erag-v3;qst_0485;;;berechtigt;regel;;;;

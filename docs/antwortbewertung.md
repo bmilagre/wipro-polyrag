@@ -131,8 +131,8 @@ Commit `d36685e`). Sie wird unverändert verwendet.
 - **Umrechnung auf E27-Korrektheit, vorab festgelegt:** 2 korrekt und alle Fakten gestützt.
   1 korrekt mit fehlenden Fakten oder falsch mit mindestens der Hälfte der Fakten. 0 sonst.
 - **Quellenstützung** deckt die offizielle Bewertung nicht ab, weil sie die Zitate entfernt. Sie
-  wird wie bei Redwood bewertet: zitiertes Dokument unter den Gold-Dokumenten und zitierter Text
-  stützt die Kernaussage. Der zweite Teil ist ein eigenes LLM-Urteil (siehe unten).
+  ist ein eigenes LLM-Urteil über die zitierten Textstellen (siehe unten). Ob ein Gold-Dokument
+  zitiert ist, wird nur als Hinweis (`gold_zitiert`) festgehalten, nicht als Bedingung (Kalibrierung).
 
 ## Eigene LLM-Urteile
 
@@ -149,6 +149,32 @@ Quellenstützung bei EnterpriseRAG.
   damit unkritisch.
 - Eine Gegenprüfung mit einem zweiten Modell entfällt. Die Prüfung leistet die menschliche
   Stichprobe.
+
+## Kalibrierung (08.12.2026)
+
+Auf den 100 Redwood-Entwicklungsantworten (V3) und den 45 Antworten der 15
+EnterpriseRAG-Kalibrierungsfragen, ohne Einsicht in Testantworten. Die Regeln entscheiden 75 der 100
+Entwicklungsfälle (alle 2/2), 25 gehen wegen eines genannten Sperrwerts ans LLM. Angepasst:
+
+- **Normalisierung:** LaTeX aus den Antworten (`$\times$`, `\text{…}`), Datumsformate wie
+  „March 31, 2027“ und „31.03.2027“, Tausendertrennzeichen, `.00`, Währungszeichen.
+- **Unentschiedene Antwort (Redwood):** nennt die Antwort den gültigen Wert, lässt aber offen, ob
+  er oder ein Sperrwert gilt, gibt das LLM 1 statt 0.
+- **`info_not_found`:** beginnt die Antwort mit einer Verneinung, gilt sie als berechtigte
+  Enthaltung, auch wenn danach allgemeiner Hintergrund folgt (vorher wertete die offizielle
+  Bewertung solche Antworten als korrekt, also 2/2 bei einer unbeantwortbaren Frage).
+- **Keine Gold-Bedingung bei EnterpriseRAG:** in 18 der 45 Antworten ist kein Gold-Dokument
+  zitiert, obwohl die zitierten Stellen die Antwort oft vollständig stützen. Die Gold-Mengen sind
+  unvollständig (der Benchmark hat dafür ein eigenes Korrekturverfahren) und enthalten
+  Beinahe-Duplikate nicht. Bei Redwood bleibt die Bedingung Muss- oder Darf-Dokument, weil die
+  Rollen dort zeitlich exakt sind.
+
+Eingefroren mit `answer_rating.py auto` (Konfigurations-ID `699f78514169…`, im Protokoll
+`auto.json` vollständig): Regeln, Prompts, `gpt-5.4` mit Reasoning „medium“, offizielle Bewertung
+`d36685e` mit `--no-correction`. Für den Hauptlauf schätzt der Trockenlauf 223 Redwood-Urteile
+(38 % der Testantworten, mehr als auf der Entwicklung wegen der vielen Sperrwerte der Klasse F)
+und rund 1'330 Urteile zur Quellenstützung bei EnterpriseRAG, dazu die offizielle Bewertung der
+1'500 Antworten.
 
 ## Werkzeug
 

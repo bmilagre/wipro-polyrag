@@ -40,6 +40,8 @@ import json
 import random
 import re
 import sys
+import time
+import urllib.request
 from pathlib import Path
 
 SCORES = ('0', '1', '2')
@@ -68,7 +70,7 @@ def _answer_text(record: dict) -> str | None:
     return text if isinstance(text, str) and text.strip() else None
 
 
-def make_sheet(questions: dict, runs: list[tuple[str, Path]], out: Path, seed: int) -> dict:
+def make_sheet(questions: dict, runs: list[tuple[str, Path]], out: Path, seed: int, only: set | None = None) -> dict:
     items, failures, inputs = [], [], {}
     for label, path in runs:
         inputs[label] = {'path': str(path), 'sha256': _sha(path)}
@@ -79,6 +81,8 @@ def make_sheet(questions: dict, runs: list[tuple[str, Path]], out: Path, seed: i
                 continue                      # summary line
             if qid not in questions:
                 raise ValueError(f'{label}: question {qid} is not in the question file')
+            if only is not None and qid not in only:
+                continue
             seen.add(qid)
             text = _answer_text(record)
             if text is None:
@@ -86,7 +90,7 @@ def make_sheet(questions: dict, runs: list[tuple[str, Path]], out: Path, seed: i
                                  'reason': (record.get('answer') or {}).get('technical_failure') or 'no answer'})
                 continue
             items.append((label, qid, record, text))
-        for qid in sorted(set(questions) - seen):
+        for qid in sorted((set(questions) if only is None else set(only) & set(questions)) - seen):
             failures.append({'run': label, 'query_id': qid, 'reason': 'question missing in run'})
     random.Random(seed).shuffle(items)
     out.mkdir(parents=True, exist_ok=True)
@@ -121,13 +125,14 @@ def make_sheet(questions: dict, runs: list[tuple[str, Path]], out: Path, seed: i
         writer = csv.writer(f, delimiter=';')
         writer.writerow(FIELDS)
         writer.writerows([blind, '', '', '', ''] for blind in key)
-    meta = {'schema_version': 'answer-rating-key-v1', 'seed': seed, 'questions': len(questions),
+    meta = {'schema_version': 'answer-rating-key-v1', 'seed': seed,
+            'questions': len(questions) if only is None else len(set(only) & set(questions)),
             'inputs': inputs, 'items': key, 'technical_failures': failures}
     (out / 'schluessel.json').write_text(json.dumps(meta, indent=2, ensure_ascii=False) + '\n', encoding='utf-8')
     return meta
 
 
-def read_ratings(path: Path, blind_ids) -> dict[str, dict]:
+def read_ratings(path: Path, blind_ids, partial: bool = False) -> dict[str, dict]:
     with open(path, encoding='utf-8-sig', newline='') as f:
         rows = list(csv.DictReader(f, delimiter=';'))
     ratings, errors = {}, []
@@ -148,7 +153,8 @@ def read_ratings(path: Path, blind_ids) -> dict[str, dict]:
         elif r['korrektheit'] not in SCORES or r['quellenstuetzung'] not in SCORES:
             errors.append(f'{blind}: korrektheit und quellenstuetzung müssen 0, 1 oder 2 sein')
         ratings[blind] = r
-    errors += [f'{blind}: fehlt' for blind in sorted(set(blind_ids) - set(ratings))]
+    if not partial:
+        errors += [f'{blind}: fehlt' for blind in sorted(set(blind_ids) - set(ratings))]
     if errors:
         raise ValueError(f'{path}: ' + '; '.join(errors[:20]) + (' …' if len(errors) > 20 else ''))
     return ratings
@@ -310,20 +316,448 @@ def _pool(questions: Path, run: Path) -> list[dict]:
     return [qs[i] for i in sorted(ids)]
 
 
+# --- Automatic rating: Redwood rules (calibrated on the development answers only) --------------
+
+_MONTHS = {m: i for i, m in enumerate(('january', 'february', 'march', 'april', 'may', 'june', 'july', 'august',
+                                       'september', 'october', 'november', 'december'), 1)}
+_MONTH = r'(jan(?:uary)?|feb(?:ruary)?|mar(?:ch)?|apr(?:il)?|may|june?|july?|aug(?:ust)?|sep(?:t(?:ember)?)?|' \
+         r'oct(?:ober)?|nov(?:ember)?|dec(?:ember)?)\.?'
+_CURRENCY = {'$': 'usd', '€': 'eur', '£': 'gbp'}
+
+
+def _month(name: str) -> int:
+    return next(i for m, i in _MONTHS.items() if m.startswith(name[:3]))
+
+
+def dates_in(text: str) -> set[str]:
+    """ISO dates written as 2027-03-31, March 31, 2027, 31 March 2027 or 31.03.2027."""
+    t, out = text.lower(), set(re.findall(r'(?<!\d)(\d{4}-\d{2}-\d{2})(?!\d)', text))
+    for d, mo, y in re.findall(rf'(?<!\d)(\d{{1,2}})(?:st|nd|rd|th)?\s+(?:of\s+)?{_MONTH},?\s+(\d{{4}})', t):
+        out.add(f'{y}-{_month(mo):02d}-{int(d):02d}')
+    for mo, d, y in re.findall(rf'\b{_MONTH}\s+(\d{{1,2}})(?:st|nd|rd|th)?,?\s+(\d{{4}})', t):
+        out.add(f'{y}-{_month(mo):02d}-{int(d):02d}')
+    for d, m, y in re.findall(r'(?<![\d.])(\d{1,2})\.(\d{1,2})\.(\d{4})(?!\d)', t):
+        out.add(f'{y}-{int(m):02d}-{int(d):02d}')
+    return out
+
+
+def normalize(text: str) -> str:
+    s = text.lower()
+    s = re.sub(r'\\text\{([^}]*)\}', r'\1', s).replace('\\times', ' x ').replace('\\_', '_').replace('\\%', '%')
+    s = re.sub(r'\$(?!\d)', '', s)                                   # LaTeX math delimiters, not $12
+    for symbol, code in _CURRENCY.items():
+        s = re.sub(rf'{re.escape(symbol)}\s?(?=\d)', f'{code} ', s)
+    s = s.replace('×', ' x ').replace('’', "'").replace('\u202f', ' ').replace('\xa0', ' ')
+    s = re.sub(r'(?<=\d)[,\'](?=\d{3}(?!\d))', '', s)               # thousands separators
+    s = re.sub(r'(?<=\d)\.00(?!\d)', '', s)                          # CHF 58,344.00 = CHF 58344
+    s = re.sub(r'(?<=\d)\s*%', ' %', s)
+    s = re.sub(r'(?<=\d)\s*m2\b', ' m²', s)
+    s = re.sub(r'(?<=\d)\s*(kw|gbps|mbps|m²)(?!\w)', r' \1', s)
+    s = re.sub(r'(?<=\d)\s*x\s+', ' x ', s)
+    return re.sub(r'\s+', ' ', s).strip()
+
+
+def find_literal(literal: str, text: str) -> bool:
+    """Does the answer state this catalogue literal (dates, amounts, units, percentages, names)?"""
+    if re.fullmatch(r'\d{4}-\d{2}-\d{2}', literal):
+        return literal in dates_in(text)
+    lit, t = normalize(literal), normalize(text)
+    variants = [lit]
+    money = re.match(r'^(chf|eur|usd|nok|sek|gbp) (\d[\d.]*)(.*)$', lit)
+    if money:
+        cur, value, rest = money.groups()
+        variants.append(f'{value} {cur}{rest}')
+    return any(re.search(rf'(?<![\w.]){re.escape(v)}(?!\w|\.\d)', t) for v in variants)
+
+
+_REFUSAL = re.compile(r"^(?:(?:the|these) )?(?:provided |given |available )?(?:sources?|documents?|context|information)"
+                      r"[^.]{0,40}?\b(?:do|does|did) not (?:contain|provide|mention|specify|include|state|say|"
+                      r"indicate|address|describe)|^(?:there is )?no (?:information|mention)", re.I)
+
+
+def refusal(text: str) -> str:
+    """'ja' if the answer only declines, 'unklar' if it declines and then says something, else 'nein'."""
+    sentences = [x for x in re.split(r'(?<=[.!?])\s+', text.strip()) if x]
+    if not sentences or not _REFUSAL.search(sentences[0]):
+        return 'nein'
+    rest = sentences[1:]
+    return 'ja' if all(_REFUSAL.search(x) or not re.search(r'\[S\d+\]|\d', x) and len(x) < 80 for x in rest) \
+        else 'unklar'
+
+
+def _cited_texts(record: dict) -> list[tuple[str, str]]:
+    """(doc_id, chunk_text) of every validly cited source."""
+    answer = record.get('answer') or {}
+    hits = {h['chunk_id']: h for h in record.get('hits', [])}
+    invalid = set(answer.get('invalid_citations') or [])
+    cited = set(answer.get('cited') or []) - invalid
+    return [(s['doc_id'], (hits.get(s['chunk_id']) or {}).get('chunk_text') or '')
+            for s in answer.get('sources') or [] if s['label'] in cited]
+
+
+def redwood_auto(case: dict, record: dict) -> dict:
+    """E27 scores from the test catalogue: korrektheit from the literals, quellenstuetzung from cited
+    muss/darf documents. An excluded literal or an unclear refusal leaves korrektheit to the LLM."""
+    text = _answer_text(record) or ''
+    expected = case['erwartete_antwort']
+    found = [x for x in expected['answer_literals'] if find_literal(x, text)]
+    excluded = [x for x in expected['excluded_literals'] if find_literal(x, text)]
+    allowed = set(case.get('muss') or []) | set(case.get('darf') or [])
+    sources = [t for d, t in _cited_texts(record) if d in allowed]
+    supported = [x for x in found if any(find_literal(x, t) for t in sources)]
+    out = {'korrektheit': None, 'quellenstuetzung': None, 'enthaltung': '', 'status': 'regel',
+           'treffer': found, 'sperrwerte': excluded, 'gestuetzt': supported}
+    declined = refusal(text)
+    if declined == 'ja' and not found:
+        return {**out, 'enthaltung': 'unnoetig'}                  # every Redwood question is answerable
+    out['quellenstuetzung'] = 0 if not found else 2 if len(supported) == len(found) else 1 if supported else 0
+    if excluded or declined == 'unklar':
+        return {**out, 'status': 'unklar'}
+    lits = expected['answer_literals']
+    out['korrektheit'] = 2 if len(found) == len(lits) else 1 if found else 0
+    return out
+
+
+# --- Own LLM judgements (OpenAI Responses API, raw answers cached; E56) -------------------------
+
+JUDGE_MODEL = 'gpt-5.4'
+JUDGE_EFFORT = 'medium'
+PASSAGE_CHARS = 4000
+
+REDWOOD_PROMPT = """You grade one answer of a retrieval-augmented system about company contracts.
+Reference date of the question: {as_of}
+Question: {question}
+Reference answer: {reference}
+Required facts:
+{facts}
+Values that must NOT be given as the currently valid value: {excluded}
+
+Answer to grade:
+<<<
+{answer}
+>>>
+
+Rules:
+- "enthaltung" is true only if the answer declines to answer (says the sources do not contain it) and gives no value as its answer.
+- "korrektheit": 2 = every required fact is stated and no excluded value is presented as the valid value; 1 = some required facts are stated, others are missing, and no excluded value is presented as the valid value; 0 = no required fact, or an excluded value is presented as the valid value, or the answer contradicts the reference.
+- Mentioning an excluded value is fine when the answer clearly marks it as superseded, previous, proposed, not yet effective or not binding.
+- If the answer states the required values but leaves open whether they or an excluded value apply on the reference date, give 1.
+- Judge only the content, not the citations or the style.
+Reply with JSON only: {{"enthaltung": true|false, "korrektheit": 0|1|2, "begruendung": "<one sentence>"}}"""
+
+ERAG_SOURCE_PROMPT = """You check whether an answer is supported by the passages it cites.
+Question: {question}
+
+Answer:
+<<<
+{answer}
+>>>
+
+Cited passages:
+{passages}
+
+Rules:
+- "quellenstuetzung": 2 = every essential statement of the answer is supported by the cited passages; 1 = only some essential statements are supported; 0 = the essential statements are not supported or contradict the passages.
+- "enthaltung" is true only if the answer declines to answer (says the sources do not contain it) and gives no substantive answer to the question. Related background that the answer itself presents as not answering the question does not count as an answer.
+- Do not judge whether the answer is correct, only whether the cited passages support it.
+Reply with JSON only: {{"enthaltung": true|false, "quellenstuetzung": 0|1|2, "begruendung": "<one sentence>"}}"""
+
+
+class MissingJudgement(RuntimeError):
+    pass
+
+
+def openai_call(model: str = JUDGE_MODEL, effort: str = JUDGE_EFFORT, key: str | None = None):
+    """Prompt -> raw text via the OpenAI Responses API (key from OPENAI_API_KEY or LLM_API_KEY)."""
+    import os
+    key = key or os.environ.get('OPENAI_API_KEY') or os.environ.get('LLM_API_KEY')
+    if not key:
+        return None
+
+    def call(prompt: str) -> str:
+        body = json.dumps({'model': model, 'reasoning': {'effort': effort}, 'input': prompt,
+                           'text': {'format': {'type': 'json_object'}}}).encode()
+        for attempt in range(4):
+            try:
+                req = urllib.request.Request('https://api.openai.com/v1/responses', data=body, headers={
+                    'Authorization': f'Bearer {key}', 'Content-Type': 'application/json'})
+                with urllib.request.urlopen(req, timeout=300) as resp:
+                    data = json.loads(resp.read())
+                return ''.join(c.get('text', '') for item in data.get('output', []) if item.get('type') == 'message'
+                               for c in item.get('content', []) if c.get('type') == 'output_text')
+            except Exception:
+                if attempt == 3:
+                    raise
+                time.sleep(5 * (attempt + 1))
+    return call
+
+
+class Judge:
+    """LLM judgements, stored with prompt hash and raw reply; repeated runs read the cache only."""
+
+    def __init__(self, cache: Path, call=None, model: str = JUDGE_MODEL, effort: str = JUDGE_EFFORT):
+        self.cache, self.call, self.model, self.effort = cache, call, model, effort
+        self.stored = {}
+        if cache.exists():
+            for row in _jsonl(cache):
+                self.stored[row['key']] = row
+        self.calls = 0
+
+    def ask(self, prompt: str, required: tuple[str, ...]) -> dict:
+        key = hashlib.sha256(f'{self.model}|{self.effort}\n{prompt}'.encode()).hexdigest()
+        row = self.stored.get(key)
+        if row is None:
+            if self.call is None:
+                raise MissingJudgement(key)
+            raw = self.call(prompt)
+            self.calls += 1
+            row = {'key': key, 'model': self.model, 'effort': self.effort,
+                   'prompt_sha256': hashlib.sha256(prompt.encode()).hexdigest(),
+                   'zeit': time.strftime('%Y-%m-%dT%H:%M:%S'), 'raw': raw}
+            self.cache.parent.mkdir(parents=True, exist_ok=True)
+            with open(self.cache, 'a', encoding='utf-8') as f:
+                f.write(json.dumps(row, ensure_ascii=False) + '\n')
+            self.stored[key] = row
+        parsed = json.loads(re.search(r'\{.*\}', row['raw'], re.S).group(0))
+        missing = [k for k in required if k not in parsed]
+        if missing:
+            raise ValueError(f'judgement {key[:12]} lacks {missing}: {row["raw"][:200]}')
+        for k in ('korrektheit', 'quellenstuetzung'):
+            if k in required and parsed[k] not in (0, 1, 2):
+                raise ValueError(f'judgement {key[:12]}: {k}={parsed[k]!r}')
+        return parsed
+
+
+def redwood_resolve(case: dict, rule: dict, record: dict, judge: Judge) -> dict:
+    """Unclear Redwood cases: correctness (and refusal) from the judge, source support stays rule-based."""
+    if rule['status'] != 'unklar':
+        return rule
+    expected = case['erwartete_antwort']
+    prompt = REDWOOD_PROMPT.format(
+        as_of=case.get('referenzdatum') or '-', question=case['frage'], reference=case['benchmark_antwort'],
+        facts='\n'.join(f'- {f}' for f in case.get('answer_facts') or []),
+        excluded=', '.join(expected['excluded_literals']) or '-', answer=_answer_text(record) or '')
+    j = judge.ask(prompt, ('enthaltung', 'korrektheit'))
+    if j['enthaltung'] is True:
+        return {**rule, 'status': 'llm', 'enthaltung': 'unnoetig', 'korrektheit': None, 'quellenstuetzung': None,
+                'begruendung': j.get('begruendung', '')}
+    return {**rule, 'status': 'llm', 'korrektheit': j['korrektheit'], 'begruendung': j.get('begruendung', '')}
+
+
+# --- EnterpriseRAG: official evaluation (onyx-dot-app/EnterpriseRAG-Bench d36685e) --------------
+
+def erag_export(run: Path, out: Path) -> int:
+    """Answer file for metrics_based_eval: the documents in the context, deduplicated in order."""
+    rows = []
+    for record in _jsonl(run):
+        if not record.get('query_id'):
+            continue
+        text = _answer_text(record)
+        if text is None:
+            continue                                                  # technical failure, counted separately
+        docs = list(dict.fromkeys(s['doc_id'] for s in record['answer'].get('sources') or []))
+        rows.append({'question_id': record['query_id'], 'answer': text, 'document_ids': docs})
+    out.parent.mkdir(parents=True, exist_ok=True)
+    out.write_text(''.join(json.dumps(r, ensure_ascii=False) + '\n' for r in rows), encoding='utf-8')
+    return len(rows)
+
+
+def official_to_e27(correct: bool, completeness_pct: float) -> int:
+    """Fixed in advance: 2 correct with all facts, 1 correct with missing facts or wrong with at least
+    half of the facts, 0 otherwise."""
+    if correct:
+        return 2 if completeness_pct >= 100 else 1
+    return 1 if completeness_pct >= 50 else 0
+
+
+def read_official(path: Path) -> dict[str, dict]:
+    """results.json of metrics_based_eval. An empty correctness_reasoning means the judge call failed
+    (the script then silently scores False), so such rows are flagged, not used."""
+    out = {}
+    for row in json.loads(path.read_text(encoding='utf-8'))['questions']:
+        failed = not (row.get('correctness_reasoning') or '').strip()
+        out[row['question_id']] = {'korrektheit': None if failed else official_to_e27(
+            bool(row['answer_correct']), float(row['completeness_pct'])), 'fehler': failed,
+            'answer_correct': row.get('answer_correct'), 'completeness_pct': row.get('completeness_pct')}
+    return out
+
+
+def erag_auto(question: dict, record: dict, official: dict | None, judge: Judge) -> dict:
+    text = _answer_text(record) or ''
+    out = {'korrektheit': None, 'quellenstuetzung': None, 'enthaltung': '', 'status': 'offiziell'}
+    abstain = 'berechtigt' if question.get('question_type') == 'info_not_found' else 'unnoetig'
+    declined = refusal(text)
+    if declined == 'ja' or (declined == 'unklar' and abstain == 'berechtigt'):
+        return {**out, 'enthaltung': abstain, 'status': 'regel'}   # info_not_found: declining first is enough
+    cited = _cited_texts(record)
+    gold = set(question.get('relevant_doc_ids') or [])
+    out['gold_zitiert'] = 'ja' if gold & {d for d, _ in cited} else 'nein' if gold else ''
+    judgement = {}
+    if cited or declined == 'unklar':
+        passages = '\n\n'.join(f'[{i}] {t[:PASSAGE_CHARS]}' for i, (_, t) in enumerate(cited, 1)) or '(none)'
+        judgement = judge.ask(ERAG_SOURCE_PROMPT.format(question=question['query'], answer=text, passages=passages),
+                              ('enthaltung', 'quellenstuetzung') if declined == 'unklar' else ('quellenstuetzung',))
+        if declined == 'unklar' and judgement['enthaltung'] is True:
+            return {**out, 'enthaltung': abstain, 'status': 'llm', 'begruendung': judgement.get('begruendung', '')}
+    support = judgement.get('quellenstuetzung', 0) if cited else 0  # gold sets are incomplete: no cap
+    if official is None or official['fehler']:
+        return {**out, 'quellenstuetzung': support, 'status': 'fehler'}
+    return {**out, 'korrektheit': official['korrektheit'], 'quellenstuetzung': support,
+            'begruendung': judgement.get('begruendung', '')}
+
+
+# --- auto: configuration, output, validation ----------------------------------------------------
+
+OFFICIAL = {'repository': 'onyx-dot-app/EnterpriseRAG-Bench', 'commit': 'd36685e',
+            'script': 'src/scripts/answer_evaluation/metrics_based_eval.py', 'options': ['--no-correction'],
+            'llm': {'provider': 'openai', 'model': 'gpt-5.4', 'reasoning': 'medium', 'cheap_model': 'gpt-5-mini'}}
+AUTO_FIELDS = ('run', 'query_id', 'korrektheit', 'quellenstuetzung', 'enthaltung', 'status', 'treffer',
+               'sperrwerte', 'gold_zitiert', 'begruendung')
+
+
+def auto_config() -> dict:
+    """Everything that fixes the automatic rating, hashed into one configuration id (like E50)."""
+    import inspect
+    parts = [normalize, dates_in, find_literal, refusal, _cited_texts, redwood_auto, redwood_resolve,
+             official_to_e27, read_official, erag_auto]
+    config = {'rules': hashlib.sha256(''.join(inspect.getsource(f) for f in parts).encode()).hexdigest(),
+              'refusal_pattern': _REFUSAL.pattern,
+              'prompts': {'redwood': hashlib.sha256(REDWOOD_PROMPT.encode()).hexdigest(),
+                          'erag_source': hashlib.sha256(ERAG_SOURCE_PROMPT.encode()).hexdigest()},
+              'judge': {'model': JUDGE_MODEL, 'reasoning': JUDGE_EFFORT, 'passage_chars': PASSAGE_CHARS},
+              'official': OFFICIAL}
+    config['config_id'] = hashlib.sha256(json.dumps(config, sort_keys=True).encode()).hexdigest()
+    return config
+
+
+def _cell(value) -> str:
+    if value is None:
+        return ''
+    if isinstance(value, list):
+        return ' | '.join(value)
+    return str(value)
+
+
+def run_auto(runs: list[tuple[str, Path]], katalog: Path, erag_questions: dict, official: dict[str, dict],
+             judge: Judge, only: set | None = None) -> list[dict]:
+    rows = []
+    for label, path in runs:
+        for record in _jsonl(path):
+            qid = record.get('query_id')
+            if not qid or (only is not None and qid not in only):
+                continue
+            if _answer_text(record) is None:
+                rows.append({'run': label, 'query_id': qid, 'status': 'technischer_ausfall'})
+                continue
+            if qid in erag_questions:
+                r = erag_auto(erag_questions[qid], record, (official.get(label) or {}).get(qid), judge)
+            else:
+                case = json.loads((katalog / f'{qid}.json').read_text(encoding='utf-8'))
+                r = redwood_resolve(case, redwood_auto(case, record), record, judge)
+            rows.append({'run': label, 'query_id': qid, **r})
+    return rows
+
+
+def write_auto(rows: list[dict], out: Path) -> None:
+    out.parent.mkdir(parents=True, exist_ok=True)
+    with open(out, 'w', encoding='utf-8-sig', newline='') as f:
+        writer = csv.writer(f, delimiter=';')
+        writer.writerow(AUTO_FIELDS)
+        writer.writerows([_cell(r.get(k)) for k in AUTO_FIELDS] for r in rows)
+
+
+def read_auto(path: Path) -> dict[tuple[str, str], dict]:
+    with open(path, encoding='utf-8-sig', newline='') as f:
+        return {(r['run'], r['query_id']): r for r in csv.DictReader(f, delimiter=';')}
+
+
+def wilson(k: int, n: int, z: float = 1.96) -> tuple[float, float] | None:
+    if n == 0:
+        return None
+    p = k / n
+    centre, half = p + z * z / (2 * n), z * ((p * (1 - p) + z * z / (4 * n)) / n) ** 0.5
+    return max(0.0, (centre - half) / (1 + z * z / n)), min(1.0, (centre + half) / (1 + z * z / n))
+
+
+def _success(r: dict) -> bool:
+    return not r.get('enthaltung') and str(r.get('korrektheit')) == '2' and str(r.get('quellenstuetzung')) == '2'
+
+
+MAX_FALSE_SUCCESS, MIN_KAPPA = 0.10, 0.6
+
+
+def validate(key: dict, human: dict[str, dict], auto: dict[tuple[str, str], dict]) -> dict:
+    """Automatic rating against the human reference, per data set (VersionRAG-style error rates)."""
+    groups = collections.defaultdict(list)
+    for blind, item in key['items'].items():
+        a = auto.get((item['run'], item['query_id']))
+        if a is None:
+            raise ValueError(f'{blind}: no automatic rating for {item["run"]} {item["query_id"]}')
+        groups['enterpriserag' if item['query_id'].startswith('qst_') else 'redwood'].append((blind, human[blind], a))
+    out = {}
+    for name, rows in sorted(groups.items()):
+        failed = [b for b, _, a in rows if a['status'] in ('fehler', 'technischer_ausfall')]
+        rows = [x for x in rows if x[0] not in failed]
+        auto_ok = [(b, h) for b, h, a in rows if _success(a)]
+        auto_no = [(b, h) for b, h, a in rows if not _success(a)]
+        false_ok = [b for b, h in auto_ok if not _success(h)]
+        false_no = [b for b, h in auto_no if _success(h)]
+        res = {'antworten': len(rows), 'ohne_automatik': failed,
+               'auto_erfolg': len(auto_ok), 'falsche_erfolge': len(false_ok),
+               'fehlerquote_erfolg': len(false_ok) / len(auto_ok) if auto_ok else None,
+               'ki95_erfolg': wilson(len(false_ok), len(auto_ok)),
+               'auto_misserfolg': len(auto_no), 'falsche_misserfolge': len(false_no),
+               'fehlerquote_misserfolg': len(false_no) / len(auto_no) if auto_no else None,
+               'ki95_misserfolg': wilson(len(false_no), len(auto_no)),
+               'erfolg_gleich': sum(_success(h) == _success(a) for _, h, a in rows) / len(rows) if rows else None,
+               'enthaltung_gleich': sum((h['enthaltung'] or '') == (a['enthaltung'] or '') for _, h, a in rows)
+               / len(rows) if rows else None}
+        for field in ('korrektheit', 'quellenstuetzung'):
+            pairs = [(int(h[field]), int(a[field])) for _, h, a in rows
+                     if not h['enthaltung'] and not a['enthaltung'] and str(a[field]) != '']
+            res[field] = {'paare': len(pairs), 'gleich': sum(x == y for x, y in pairs) / len(pairs) if pairs else None,
+                          'kappa_quadratisch': weighted_kappa(pairs)}
+        kappa = res['korrektheit']['kappa_quadratisch']
+        res['schwelle_verletzt'] = bool((res['fehlerquote_erfolg'] or 0) > MAX_FALSE_SUCCESS
+                                        or kappa is None or kappa < MIN_KAPPA)
+        res['abweichungen'] = sorted(set(false_ok + false_no))
+        out[name] = res
+    return out
+
+
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__.split('\n')[0])
     sub = parser.add_subparsers(dest='command', required=True)
     sheet = sub.add_parser('bogen', help='blind rating sheet from runs with answers')
-    sheet.add_argument('--questions', type=Path, required=True)
+    sheet.add_argument('--questions', type=Path, action='append', required=True, help='one or more question files')
     sheet.add_argument('--run', action='append', required=True, help='LABEL=path/to/retrieval.jsonl')
     sheet.add_argument('--out', type=Path, required=True)
     sheet.add_argument('--seed', type=int, default=0)
+    sheet.add_argument('--nur', type=Path, help='stichprobe.json: only its redwood and enterpriserag questions')
     evaluate = sub.add_parser('auswerten', help='rates, distributions and agreement from filled sheets')
     evaluate.add_argument('key', type=Path)
     evaluate.add_argument('--questions', type=Path, required=True)
     evaluate.add_argument('--bewertung', type=Path, action='append', required=True, help='one CSV per rater (max. 2)')
     evaluate.add_argument('--konsens', type=Path, help='CSV after clarifying the disagreements (required with 2 raters)')
     evaluate.add_argument('--out', type=Path)
+    export = sub.add_parser('erag-export', help='answer file for the official EnterpriseRAG evaluation')
+    export.add_argument('run', type=Path)
+    export.add_argument('--out', type=Path, required=True)
+    auto = sub.add_parser('auto', help='automatic E27 rating (Redwood rules, official EnterpriseRAG, LLM judge)')
+    auto.add_argument('--run', action='append', required=True, help='LABEL=path/to/retrieval.jsonl')
+    auto.add_argument('--katalog', type=Path, required=True, help='Redwood build/testkatalog')
+    auto.add_argument('--erag-fragen', type=Path, required=True)
+    auto.add_argument('--offiziell', action='append', default=[], help='LABEL=results.json of metrics_based_eval')
+    auto.add_argument('--cache', type=Path, required=True, help='JSONL with every raw LLM judgement')
+    auto.add_argument('--nur', type=Path, help='file with one query id per line')
+    auto.add_argument('--ohne-llm', action='store_true', help='only the cache; count missing judgements')
+    auto.add_argument('--out', type=Path, required=True)
+    check = sub.add_parser('validieren', help='automatic rating against the human reference')
+    check.add_argument('key', type=Path)
+    check.add_argument('--auto', type=Path, required=True)
+    check.add_argument('--bewertung', type=Path, required=True, help='rater who rated every answer')
+    check.add_argument('--konsens', type=Path, help='consensus for the double-rated answers (replaces those rows)')
+    check.add_argument('--out', type=Path)
     sample = sub.add_parser('stichprobe', help='stratified sample of questions (E56)')
     sample.add_argument('--redwood-fragen', type=Path, required=True)
     sample.add_argument('--redwood-lauf', type=Path, required=True, help='run whose questions form the pool')
@@ -365,9 +799,71 @@ def main(argv=None):
             runs.append((label, Path(path)))
         if len({label for label, _ in runs}) != len(runs):
             parser.error('run labels must be unique')
-        meta = make_sheet(_questions(args.questions), runs, args.out, args.seed)
+        questions = {}
+        for path in args.questions:
+            questions.update(_questions(path))
+        only = None
+        if args.nur:
+            chosen = json.loads(args.nur.read_text(encoding='utf-8'))
+            only = set(chosen['redwood']) | set(chosen['enterpriserag'])
+        meta = make_sheet(questions, runs, args.out, args.seed, only=only)
         print(f'{len(meta["items"])} Antworten im Bogen, {len(meta["technical_failures"])} technische Ausfälle '
               f'-> {args.out}')
+        return 0
+    if args.command == 'erag-export':
+        print(f'{erag_export(args.run, args.out)} Antworten -> {args.out}')
+        return 0
+    if args.command == 'auto':
+        def pairs(values, what):
+            out = []
+            for value in values:
+                label, sep, path = value.partition('=')
+                if not sep or not label or not path:
+                    parser.error(f'{what} needs LABEL=path')
+                out.append((label, Path(path)))
+            return out
+        runs, config = pairs(args.run, '--run'), auto_config()
+        official = {label: read_official(path) for label, path in pairs(args.offiziell, '--offiziell')}
+        only = set(args.nur.read_text(encoding='utf-8').split()) if args.nur else None
+        judge = Judge(args.cache, call=None if args.ohne_llm else openai_call())
+        erag_questions = _questions(args.erag_fragen)
+        if args.ohne_llm:
+            missing = []
+            orig = judge.ask
+
+            def ask(prompt, required):
+                try:
+                    return orig(prompt, required)
+                except MissingJudgement:
+                    missing.append(prompt)
+                    return {'enthaltung': False, 'korrektheit': None, 'quellenstuetzung': None}
+            judge.ask = ask
+        rows = run_auto(runs, args.katalog, erag_questions, official, judge, only)
+        write_auto(rows, args.out)
+        protocol = {'config': config, 'zeit': time.strftime('%Y-%m-%dT%H:%M:%S'),
+                    'eingaben': {label: {'path': str(p), 'sha256': _sha(p)} for label, p in
+                                 runs + pairs(args.offiziell, '--offiziell')},
+                    'cache': str(args.cache), 'neue_llm_aufrufe': judge.calls,
+                    'status': {f'{run} {status}': n for (run, status), n in
+                               sorted(collections.Counter((r['run'], r['status']) for r in rows).items())}}
+        if args.ohne_llm:
+            protocol['fehlende_llm_urteile'] = len(missing)
+        args.out.with_suffix('.json').write_text(json.dumps(protocol, indent=2, ensure_ascii=False) + '\n',
+                                                 encoding='utf-8')
+        print(json.dumps({k: protocol[k] for k in protocol if k not in ('config', 'eingaben')}, indent=2,
+                         ensure_ascii=False))
+        print(f'Konfigurations-ID {config["config_id"][:12]}… -> {args.out}')
+        return 0 if not args.ohne_llm or not missing else 2
+    if args.command == 'validieren':
+        key = json.loads(args.key.read_text(encoding='utf-8'))
+        human = read_ratings(args.bewertung, key['items'])
+        if args.konsens:
+            human.update(read_ratings(args.konsens, key['items'], partial=True))
+        report = validate(key, human, read_auto(args.auto))
+        text = json.dumps(report, indent=2, ensure_ascii=False)
+        if args.out:
+            args.out.write_text(text + '\n', encoding='utf-8')
+        print(text)
         return 0
     key = json.loads(args.key.read_text(encoding='utf-8'))
     questions = _questions(args.questions)

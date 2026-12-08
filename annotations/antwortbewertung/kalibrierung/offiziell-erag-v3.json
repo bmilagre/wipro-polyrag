@@ -1,0 +1,247 @@
+{
+  "aggregate_stats": {
+    "total_questions": 15,
+    "completed_questions": 15,
+    "skipped_rows": 0,
+    "num_corrected_questions": 0,
+    "average_correctness_pct": 46.67,
+    "average_completeness_pct": 47.96,
+    "combined_correctness_completeness_score": 40.24,
+    "average_recall_pct": 63.33,
+    "average_invalid_extra_docs": 2.54
+  },
+  "question_type_stats": {
+    "basic": {
+      "count": 3,
+      "average_correctness_pct": 33.33,
+      "average_completeness_pct": 36.9,
+      "combined_correctness_completeness_score": 28.57,
+      "average_recall_pct": 66.67,
+      "average_invalid_extra_docs": 2.67
+    },
+    "semantic": {
+      "count": 2,
+      "average_correctness_pct": 100.0,
+      "average_completeness_pct": 87.5,
+      "combined_correctness_completeness_score": 87.5,
+      "average_recall_pct": 50.0,
+      "average_invalid_extra_docs": 3.0
+    },
+    "intra_document_reasoning": {
+      "count": 2,
+      "average_correctness_pct": 50.0,
+      "average_completeness_pct": 50.0,
+      "combined_correctness_completeness_score": 50.0,
+      "average_recall_pct": 100.0,
+      "average_invalid_extra_docs": 3.0
+    },
+    "project_related": {
+      "count": 2,
+      "average_correctness_pct": 0.0,
+      "average_completeness_pct": 18.75,
+      "combined_correctness_completeness_score": 0.0,
+      "average_recall_pct": 45.0,
+      "average_invalid_extra_docs": 1.5
+    },
+    "constrained": {
+      "count": 1,
+      "average_correctness_pct": 100.0,
+      "average_completeness_pct": 100.0,
+      "combined_correctness_completeness_score": 100.0,
+      "average_recall_pct": 100.0,
+      "average_invalid_extra_docs": 1.0
+    },
+    "conflicting_info": {
+      "count": 1,
+      "average_correctness_pct": 100.0,
+      "average_completeness_pct": 42.86,
+      "combined_correctness_completeness_score": 42.86,
+      "average_recall_pct": 0.0,
+      "average_invalid_extra_docs": 5.0
+    },
+    "completeness": {
+      "count": 1,
+      "average_correctness_pct": 0.0,
+      "average_completeness_pct": 13.33,
+      "combined_correctness_completeness_score": 0.0,
+      "average_recall_pct": 33.33,
+      "average_invalid_extra_docs": 2.0
+    },
+    "miscellaneous": {
+      "count": 1,
+      "average_correctness_pct": 0.0,
+      "average_completeness_pct": 0.0,
+      "combined_correctness_completeness_score": 0.0,
+      "average_recall_pct": 100.0,
+      "average_invalid_extra_docs": 2.0
+    },
+    "high_level": {
+      "count": 1,
+      "average_correctness_pct": 0.0,
+      "average_completeness_pct": 40.0,
+      "combined_correctness_completeness_score": 0.0,
+      "average_recall_pct": 0.0,
+      "average_invalid_extra_docs": 0.0
+    },
+    "info_not_found": {
+      "count": 1,
+      "average_correctness_pct": 100.0,
+      "average_completeness_pct": 100.0,
+      "combined_correctness_completeness_score": 100.0,
+      "average_recall_pct": 0.0,
+      "average_invalid_extra_docs": 0.0
+    }
+  },
+  "questions": [
+    {
+      "question_id": "qst_0015",
+      "corrected": false,
+      "question_type": "basic",
+      "answer_correct": false,
+      "correctness_reasoning": "The candidate contradicts the gold answer by saying no such concern was mentioned and gives different latency figures instead of the reported ~250ms p99 (~120ms median) tail-latency issue.",
+      "completeness_pct": 25.0,
+      "document_recall_pct": 0.0,
+      "invalid_extra_docs": 3
+    },
+    {
+      "question_id": "qst_0053",
+      "corrected": false,
+      "question_type": "basic",
+      "answer_correct": true,
+      "correctness_reasoning": "The candidate matches the gold answer\u2019s allowlist categories and the key caps, including route_id top 50 per tenant/day and experiment_id max 10 active per tenant, without conflicting details.",
+      "completeness_pct": 85.71,
+      "document_recall_pct": 100.0,
+      "invalid_extra_docs": 2
+    },
+    {
+      "question_id": "qst_0135",
+      "corrected": false,
+      "question_type": "basic",
+      "answer_correct": false,
+      "correctness_reasoning": "The candidate conflicts with key rollback details in the gold answer, including the rollback target and commands, timings, monitoring criteria, gradual PTQ migration steps, and the adaptive-batching mitigation.",
+      "completeness_pct": 0.0,
+      "document_recall_pct": 100.0,
+      "invalid_extra_docs": 3
+    },
+    {
+      "question_id": "qst_0192",
+      "corrected": false,
+      "question_type": "semantic",
+      "answer_correct": true,
+      "correctness_reasoning": "It matches the core idea that scratch/temp device buffers were made reusable to reduce transient memory spikes instead of allocating fresh per-op buffers, even though the implementation details differ from the gold answer.",
+      "completeness_pct": 75.0,
+      "document_recall_pct": 0.0,
+      "invalid_extra_docs": 5
+    },
+    {
+      "question_id": "qst_0237",
+      "corrected": false,
+      "question_type": "semantic",
+      "answer_correct": true,
+      "correctness_reasoning": "It matches the key trigger terms in the gold answer: at least 65% average sustained utilization over a 7-day rolling window after the week-4 gate.",
+      "completeness_pct": 100.0,
+      "document_recall_pct": 100.0,
+      "invalid_extra_docs": 1
+    },
+    {
+      "question_id": "qst_0306",
+      "corrected": false,
+      "question_type": "intra_document_reasoning",
+      "answer_correct": false,
+      "correctness_reasoning": "The candidate gives a different triggering alert and different follow-up actions than the gold answer\u2019s LB TLS failure-rate alert and the two planned preventative fixes.",
+      "completeness_pct": 0.0,
+      "document_recall_pct": 100.0,
+      "invalid_extra_docs": 4
+    },
+    {
+      "question_id": "qst_0322",
+      "corrected": false,
+      "question_type": "intra_document_reasoning",
+      "answer_correct": true,
+      "correctness_reasoning": "The candidate matches the config flag exactly and names the same three components: KV-shard coalescing, a small stride-optimized memcpy kernel, and stream mapping.",
+      "completeness_pct": 100.0,
+      "document_recall_pct": 100.0,
+      "invalid_extra_docs": 2
+    },
+    {
+      "question_id": "qst_0345",
+      "corrected": false,
+      "question_type": "project_related",
+      "answer_correct": false,
+      "correctness_reasoning": "The candidate matches the residency/log-retention stance, but it gives the wrong evidence-pack artifacts and omits the required secure evidence-pack sharing process, which are core parts of the query.",
+      "completeness_pct": 25.0,
+      "document_recall_pct": 50.0,
+      "invalid_extra_docs": 2
+    },
+    {
+      "question_id": "qst_0370",
+      "corrected": false,
+      "question_type": "project_related",
+      "answer_correct": false,
+      "correctness_reasoning": "The candidate includes some overlapping mitigations and causes, but it misses the core explanation that Console shows an intended global step while enforcement is independent per-region in the routing data plane, and it omits key GA fixes like watch-health/resync and version-skew guards.",
+      "completeness_pct": 12.5,
+      "document_recall_pct": 40.0,
+      "invalid_extra_docs": 1
+    },
+    {
+      "question_id": "qst_0405",
+      "corrected": false,
+      "question_type": "constrained",
+      "answer_correct": true,
+      "correctness_reasoning": "The candidate answer exactly matches the gold answer on the header name and all required telemetry envelope fields.",
+      "completeness_pct": 100.0,
+      "document_recall_pct": 100.0,
+      "invalid_extra_docs": 1
+    },
+    {
+      "question_id": "qst_0430",
+      "corrected": false,
+      "question_type": "conflicting_info",
+      "answer_correct": true,
+      "correctness_reasoning": "The candidate matches the gold on the key point that Hosted is provider-managed by default but can support BYOK in some cases, while Dedicated/Private are the better fit when BYOK is a firm requirement.",
+      "completeness_pct": 42.86,
+      "document_recall_pct": 0.0,
+      "invalid_extra_docs": 5
+    },
+    {
+      "question_id": "qst_0441",
+      "corrected": false,
+      "question_type": "completeness",
+      "answer_correct": false,
+      "correctness_reasoning": "It is misaligned because it omits critical go/no-go requirements and approvals from the gold answer and adds unsupported/conflicting risk-tier communication lead times.",
+      "completeness_pct": 13.33,
+      "document_recall_pct": 33.33,
+      "invalid_extra_docs": 2
+    },
+    {
+      "question_id": "qst_0452",
+      "corrected": false,
+      "question_type": "miscellaneous",
+      "answer_correct": false,
+      "correctness_reasoning": "The candidate does not answer who owns the assets dump and omits the gold answer's owner, Priya Nair.",
+      "completeness_pct": 0.0,
+      "document_recall_pct": 100.0,
+      "invalid_extra_docs": 2
+    },
+    {
+      "question_id": "qst_0474",
+      "corrected": false,
+      "question_type": "high_level",
+      "answer_correct": false,
+      "correctness_reasoning": "It includes KV cache and continuous batching but misses several explicitly called out optimizations in the gold answer\u2014modern attention optimizations, quantization-friendly execution paths, and optimized kernel selection\u2014and adds fallbacks, which are not part of the gold list.",
+      "completeness_pct": 40.0,
+      "document_recall_pct": null,
+      "invalid_extra_docs": null
+    },
+    {
+      "question_id": "qst_0485",
+      "corrected": false,
+      "question_type": "info_not_found",
+      "answer_correct": true,
+      "correctness_reasoning": "It clearly states that the exact token format and replay-prevention mechanism for this specific response are not available in the provided sources, which matches the gold answer\u2019s required caveat.",
+      "completeness_pct": 100.0,
+      "document_recall_pct": null,
+      "invalid_extra_docs": null
+    }
+  ]
+}
