@@ -180,7 +180,8 @@ class SearchService:
                     as_of=as_of, v3=v3,
                 )
                 elapsed = time.perf_counter() - started
-                answer_data = answerer.answer(query, as_of, hits) if answerer else None
+                # Same contract as the CLI: V3-G version facts reach the prompt (facts_mode permitting).
+                answer_data = answerer.answer(query, as_of, hits, extra.get("version_facts")) if answerer else None
             except ApiError:
                 raise
             except ValueError as exc:

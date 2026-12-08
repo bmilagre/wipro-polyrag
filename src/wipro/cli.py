@@ -103,7 +103,7 @@ def _make_answerer(cfg, args):
     return answerer
 
 
-def main():
+def main(argv=None):
     parser = argparse.ArgumentParser(description="WIPRO: exact vector (V1) and hybrid BM25/RRF (V2) retrieval")
     parser.add_argument("--config", type=Path, default=Path("wipro.toml"))
     sub = parser.add_subparsers(dest="command", required=True)
@@ -220,7 +220,7 @@ def main():
                              help="hnsw: candidate list size per query (recall vs. speed)")
         command.add_argument("--probes", type=int, default=DEFAULT_IVFFLAT_PROBES,
                              help="ivfflat: lists searched per query (recall vs. speed)")
-    args = parser.parse_args()
+    args = parser.parse_args(argv)
     if args.command == "ingest":
         try:
             validate_batch_size(args.batch_size)
@@ -302,6 +302,7 @@ def main():
     store = None
     v3 = None
     answerer = None
+    service = None
     progress = IngestProgress(enabled=not args.no_progress) if args.command == "ingest" else None
     try:
         if progress:
@@ -318,7 +319,6 @@ def main():
         store = Store(dsn)
         if args.command in ("search", "evaluate", "serve"):
             store.vector_search = VectorSearch(args.vector_index, ef_search=args.ef_search, probes=args.probes)
-        service = None
         if args.command in ("search", "evaluate") and args.variant == "v3":
             v3 = _make_v3(cfg, store, args)
         if args.command in ("search", "evaluate") and args.answer:
@@ -461,9 +461,17 @@ def main():
             store.close()
 
 
-if __name__ == "__main__":
+def run(argv=None):
+    """Console entry point: expected failures end with a short message and exit code 1.
+
+    main() keeps raising, so tests and scripts calling it directly still see the exception.
+    """
     try:
-        main()
+        main(argv)
     except (ValueError, OSError, httpx.HTTPError) as exc:
         print(f"WIPRO stopped: {exc}", file=sys.stderr)
         sys.exit(1)
+
+
+if __name__ == "__main__":
+    run()
