@@ -11,7 +11,7 @@ Bericht, Anhang „Testkatalog fachliche und zeitliche Gültigkeit".
 ## Einrichten
 
 ```powershell
-uv run python scripts/annotation_worklist.py C:\Users\cyril\wipro-data\enterpriserag-full\questions.raw.jsonl C:\Users\cyril\wipro-data\enterpriserag-full\corpus.jsonl
+uv run python scripts/annotation_worklist.py $env:USERPROFILE\wipro-data\enterpriserag-full\questions.raw.jsonl $env:USERPROFILE\wipro-data\enterpriserag-full\corpus.jsonl
 ```
 
 Das Skript legt 20 Z1-Fälle (`conflicting_info`), 30 F-Fälle (`constrained`), die Dokumenttexte unter

@@ -222,8 +222,8 @@
         }
       },
       "inputs": {
-        "predictions": "/home/projectadmin/wipro-runs/gliner/opt-twopass-20261114T101009Z-ea6a4134c10c/redwood-test/candidates.jsonl",
-        "gold": "/home/projectadmin/wipro-rag-datasets/datasets/redwood-contracts-ext/build/extraktion"
+        "predictions": "~/wipro-runs/gliner/opt-twopass-20261114T101009Z-ea6a4134c10c/redwood-test/candidates.jsonl",
+        "gold": "~/wipro-rag-datasets/datasets/redwood-contracts-ext/build/extraktion"
       }
     },
     "slm_reference": {
