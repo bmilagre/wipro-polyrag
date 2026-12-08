@@ -79,7 +79,7 @@ def schema_sql(path: Path, dimension: int) -> str:
     """Render the existing psql schema for psycopg without maintaining a second DDL."""
     if type(dimension) is not int or not 1 <= dimension <= 16000:
         raise ValueError("Unsupported embedding dimension.")
-    source = path.read_text()
+    source = path.read_text(encoding="utf-8")
     source = source[source.index("BEGIN;"):source.index("\nCOMMIT;")]
     source = source.replace("BEGIN;", "", 1)
     start = source.index("-- psql setzt")

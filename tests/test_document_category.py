@@ -204,7 +204,7 @@ def test_category_confirmation_passes_the_jsonb_import_checks(tmp_path):
     path.write_bytes((json.dumps(out) + '\n').encode('utf-8'))
     path.with_suffix('.manifest.json').write_text(json.dumps(
         {'method': 'slm', 'model': 'test-model', 'model_digest': 'rev',
-         'output_sha256': text_hash(path.read_bytes().decode('utf-8'))}))
+         'output_sha256': text_hash(path.read_bytes().decode('utf-8'))}), encoding='utf-8', newline='')
     payload = ExtractionRun.load(path).payload('d1', INVOICE, [{'chunk_id': 'c1', 'char_start': 0,
                                                                 'char_end': len(INVOICE)}])
     [value] = payload['attributes']['values'].values()

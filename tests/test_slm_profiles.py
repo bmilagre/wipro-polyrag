@@ -108,15 +108,15 @@ def test_cli_writes_profile_and_resumes_without_rewriting_manifest(tmp_path, mon
     client, calls = client_and_calls()
     monkeypatch.setattr(module.httpx, 'Client', lambda **kwargs: client)
     corpus = tmp_path / 'corpus.jsonl'
-    corpus.write_text(json.dumps({'doc_id': 'd1', 'text': TEXT}) + '\n')
+    corpus.write_text(json.dumps({'doc_id': 'd1', 'text': TEXT}) + '\n', encoding='utf-8', newline='')
     labels = tmp_path / 'labels.txt'
-    labels.write_text('agreement\n')
+    labels.write_text('agreement\n', encoding='utf-8', newline='')
     output = tmp_path / 'candidates.jsonl'
     args = ['extract_documents_slm.py', str(corpus), '--model', 'test-model', '--doc-id', 'd1',
             '--labels', str(labels), '--labels-pack', SLM_V3_LABELS_PACK, '--output', str(output)]
     monkeypatch.setattr(sys, 'argv', args)
     module.main()
-    row = json.loads(output.read_text())
+    row = json.loads(output.read_text(encoding='utf-8'))
     assert row['labels_pack_sha256'] == labels_pack_sha256(SLM_V3_LABELS_PACK)
     assert calls[0]['options']['num_ctx'] == 8192
     assert calls[0]['options']['num_predict'] == 1024
@@ -133,7 +133,7 @@ def test_cli_writes_profile_and_resumes_without_rewriting_manifest(tmp_path, mon
 
 def test_resume_refuses_unversioned_nine_field_file(tmp_path):
     output = tmp_path / 'candidates.jsonl'
-    output.write_text(json.dumps({'doc_id': 'd1', 'candidates': []}) + '\n')
+    output.write_text(json.dumps({'doc_id': 'd1', 'candidates': []}) + '\n', encoding='utf-8', newline='')
     with pytest.raises(ValueError, match='unversioned'):
         script('extract_documents_slm').resume_ids(output, SLM_V3_LABELS_PACK)
 
@@ -154,12 +154,12 @@ def test_scoring_cli_infers_thirteen_fields_from_run_metadata(tmp_path, monkeypa
     gold_folder.mkdir()
     text_hash = sha256(TEXT.encode()).hexdigest()
     predictions.write_text(json.dumps({'doc_id': 'd1', 'text_sha256': text_hash,
-        'labels_pack': SLM_V3_LABELS_PACK, 'candidates': []}) + '\n')
+        'labels_pack': SLM_V3_LABELS_PACK, 'candidates': []}) + '\n', encoding='utf-8', newline='')
     (gold_folder / 'd1.json').write_text(json.dumps({'doc_id': 'd1', 'text_sha256': text_hash,
-        'fields': {'references_document': {'review_status': 'not_stated', 'values': []}}}))
+        'fields': {'references_document': {'review_status': 'not_stated', 'values': []}}}), encoding='utf-8', newline='')
     output = tmp_path / 'score.json'
     monkeypatch.setattr(sys, 'argv', ['score_extraction.py', str(predictions), str(gold_folder), '--out', str(output)])
     script('score_extraction').main()
-    report = json.loads(output.read_text())
+    report = json.loads(output.read_text(encoding='utf-8'))
     assert report['fields'] == list(SLM_V3_FIELDS)
     assert report['labels_pack'] == SLM_V3_LABELS_PACK

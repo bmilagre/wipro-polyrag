@@ -43,7 +43,7 @@ def test_ingest_progress_keeps_stdout_json_and_never_claims_failed_import_ready(
     from wipro.cli import main
     corpus=tmp_path / "corpus.jsonl"
     corpus.write_text('{"doc_id":"first","text":"Original"}\n'
-                      '{"doc_id":"second","text":"Other"}\n')
+                      '{"doc_id":"second","text":"Other"}\n', encoding='utf-8', newline='')
     calls=[]
     config=SimpleNamespace(manifest=lambda: {})
     monkeypatch.setattr("wipro.cli.Config.load",lambda path: config)

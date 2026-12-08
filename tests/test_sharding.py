@@ -127,15 +127,15 @@ def test_four_attribute_shards_run_in_parallel_and_merge_into_one_importable_run
     module = script('extract_documents_slm')
     corpus = write_corpus(tmp_path / 'corpus.jsonl')
     labels = tmp_path / 'labels.txt'
-    labels.write_text('agreement\n')
+    labels.write_text('agreement\n', encoding='utf-8', newline='')
     outputs = []
     for index in range(1, 5):
         client, state = ollama(attribute_answer)
         output = tmp_path / f's{index}' / 'candidates.jsonl'
         run_attributes(module, monkeypatch, client, corpus, labels, output,
                        '--shard', f'{index}/4', '--workers', '3')
-        manifest = json.loads(output.with_suffix('.manifest.json').read_text())
-        ids = [json.loads(line)['doc_id'] for line in output.read_text().splitlines()]
+        manifest = json.loads(output.with_suffix('.manifest.json').read_text(encoding='utf-8'))
+        ids = [json.loads(line)['doc_id'] for line in output.read_text(encoding='utf-8').splitlines()]
         assert manifest['shard'] == f'{index}/4' and manifest['workers'] == 3
         assert manifest['documents'] == len(ids) == state['calls']
         assert all(in_shard(d, (index, 4)) for d in ids)
@@ -148,17 +148,17 @@ def test_four_attribute_shards_run_in_parallel_and_merge_into_one_importable_run
     assert summary == {'documents': 40, 'shards': 4, 'output': str(merged), 'ollama_versions': ['test-runtime']}
     run = ExtractionRun.load(merged)
     assert sorted(run.rows) == DOC_IDS
-    manifest = json.loads(merged.with_suffix('.manifest.json').read_text())
+    manifest = json.loads(merged.with_suffix('.manifest.json').read_text(encoding='utf-8'))
     assert manifest['shard'] is None and len(manifest['merged_from']) == 4
     assert manifest['stats']['windows'] == 40
-    assert len(merged.with_suffix('.raw.jsonl').read_text().splitlines()) == 40
+    assert len(merged.with_suffix('.raw.jsonl').read_text(encoding='utf-8').splitlines()) == 40
 
 
 def test_attribute_resume_refuses_a_different_shard(tmp_path, monkeypatch):
     module = script('extract_documents_slm')
     corpus = write_corpus(tmp_path / 'corpus.jsonl')
     labels = tmp_path / 'labels.txt'
-    labels.write_text('agreement\n')
+    labels.write_text('agreement\n', encoding='utf-8', newline='')
     output = tmp_path / 'candidates.jsonl'
     client, _ = ollama(attribute_answer)
     run_attributes(module, monkeypatch, client, corpus, labels, output, '--shard', '1/4')
@@ -188,7 +188,7 @@ def test_relation_resume_retries_only_incomplete_documents(tmp_path):
     assert state['calls'] == 1                       # only doc-002 again
     run = RelationRun.load(output)
     assert sorted(run.rows) == DOC_IDS[:6]
-    assert len(output.with_suffix('.raw.jsonl').read_text().splitlines()) == 6
+    assert len(output.with_suffix('.raw.jsonl').read_text(encoding='utf-8').splitlines()) == 6
 
 
 def test_relation_resume_refuses_a_changed_configuration(tmp_path):
@@ -208,8 +208,8 @@ def test_relation_resume_drops_a_truncated_last_line(tmp_path):
     output = tmp_path / 'run' / 'relations.jsonl'
     client, _ = ollama(relation_answer)
     extract_to_file(corpus, output, model='test-model', client=client)
-    lines = output.read_text().splitlines()
-    output.write_text('\n'.join(lines[:3]) + '\n' + lines[3][:20])   # crash mid-write
+    lines = output.read_text(encoding='utf-8').splitlines()
+    output.write_text('\n'.join(lines[:3]) + '\n' + lines[3][:20], encoding='utf-8', newline='')   # crash mid-write
     again, state = ollama(relation_answer)
     extract_to_file(corpus, output, model='test-model', client=again, resume=True)
     assert state['calls'] == 1 and sorted(RelationRun.load(output).rows) == DOC_IDS[:4]
@@ -258,12 +258,12 @@ def interrupt_after(calls, answer):
 
 def labels_file(tmp_path):
     labels = tmp_path / 'labels.txt'
-    labels.write_text('agreement\n')
+    labels.write_text('agreement\n', encoding='utf-8', newline='')
     return labels
 
 
 def segments(output):
-    return [json.loads(l) for l in output.with_suffix('.segments.jsonl').read_text().splitlines()]
+    return [json.loads(l) for l in output.with_suffix('.segments.jsonl').read_text(encoding='utf-8').splitlines()]
 
 
 def test_attribute_run_can_be_interrupted_and_continued(tmp_path, monkeypatch):
@@ -274,7 +274,7 @@ def test_attribute_run_can_be_interrupted_and_continued(tmp_path, monkeypatch):
     with pytest.raises(SystemExit) as stop:
         run_attributes(module, monkeypatch, client, corpus, labels, output)
     assert stop.value.code == 130
-    assert len(output.read_text().splitlines()) == 4
+    assert len(output.read_text(encoding='utf-8').splitlines()) == 4
     assert not output.with_suffix('.manifest.json').exists()       # not finished, merge refuses it
     assert not output.with_suffix('.lock.json').exists()
     assert segments(output)[0]['status'] == 'interrupted'
@@ -282,7 +282,7 @@ def test_attribute_run_can_be_interrupted_and_continued(tmp_path, monkeypatch):
     client, state = ollama(attribute_answer)
     run_attributes(module, monkeypatch, client, corpus, labels, output)
     assert state['calls'] == 6
-    manifest = json.loads(output.with_suffix('.manifest.json').read_text())
+    manifest = json.loads(output.with_suffix('.manifest.json').read_text(encoding='utf-8'))
     assert [s['status'] for s in manifest['segments']] == ['interrupted', 'finished']
     assert [s['documents'] for s in manifest['segments']] == [4, 6]
     assert manifest['stats']['windows'] == 10 and manifest['documents'] == 10
@@ -296,10 +296,10 @@ def test_attribute_resume_repairs_a_crash_during_a_write(tmp_path, monkeypatch):
     client, _ = ollama(attribute_answer)
     run_attributes(module, monkeypatch, client, corpus, labels, output)
     output.with_suffix('.manifest.json').unlink()
-    lines = output.read_text().splitlines()
-    raw = output.with_suffix('.raw.jsonl').read_text().splitlines()
-    output.write_text('\n'.join(lines[:4]) + '\n' + lines[4][:30])          # power loss mid-line
-    output.with_suffix('.raw.jsonl').write_text('\n'.join(raw[:3]) + '\n')   # 4th row has no raw answer
+    lines = output.read_text(encoding='utf-8').splitlines()
+    raw = output.with_suffix('.raw.jsonl').read_text(encoding='utf-8').splitlines()
+    output.write_text('\n'.join(lines[:4]) + '\n' + lines[4][:30], encoding='utf-8', newline='')          # power loss mid-line
+    output.with_suffix('.raw.jsonl').write_text('\n'.join(raw[:3]) + '\n', encoding='utf-8', newline='')   # 4th row has no raw answer
     client, state = ollama(attribute_answer)
     run_attributes(module, monkeypatch, client, corpus, labels, output)
     assert state['calls'] == 2
@@ -315,7 +315,7 @@ def test_shard_moves_to_another_device_only_with_takeover(tmp_path, monkeypatch)
     with pytest.raises(SystemExit):
         run_attributes(module, monkeypatch, client, corpus, labels, output)
     # The laptop crashed hard: its lock stays behind with a process that no longer exists.
-    output.with_suffix('.lock.json').write_text(json.dumps({'host': 'laptop', 'pid': 999999999}))
+    output.with_suffix('.lock.json').write_text(json.dumps({'host': 'laptop', 'pid': 999999999}), encoding='utf-8', newline='')
 
     monkeypatch.setenv('WIPRO_HOST', 'desktop')
     client, state = ollama(attribute_answer)
@@ -323,7 +323,7 @@ def test_shard_moves_to_another_device_only_with_takeover(tmp_path, monkeypatch)
         run_attributes(module, monkeypatch, client, corpus, labels, output)
     assert state['calls'] == 0
     run_attributes(module, monkeypatch, client, corpus, labels, output, '--takeover')
-    manifest = json.loads(output.with_suffix('.manifest.json').read_text())
+    manifest = json.loads(output.with_suffix('.manifest.json').read_text(encoding='utf-8'))
     assert manifest['hosts'] == ['desktop', 'laptop'] and state['calls'] == 5
 
 
@@ -334,7 +334,7 @@ def test_same_device_refuses_a_second_process_on_one_shard(tmp_path, monkeypatch
     labels, output = labels_file(tmp_path), tmp_path / 'shard' / 'candidates.jsonl'
     monkeypatch.setenv('WIPRO_HOST', 'laptop')
     output.parent.mkdir()
-    output.with_suffix('.lock.json').write_text(json.dumps({'host': 'laptop', 'pid': os.getppid()}))
+    output.with_suffix('.lock.json').write_text(json.dumps({'host': 'laptop', 'pid': os.getppid()}), encoding='utf-8', newline='')
     client, state = ollama(attribute_answer)
     with pytest.raises(SystemExit):
         run_attributes(module, monkeypatch, client, corpus, labels, output, '--takeover')
@@ -362,7 +362,7 @@ def test_relation_run_can_be_interrupted_and_taken_over(tmp_path, monkeypatch):
     with pytest.raises(KeyboardInterrupt):
         extract_to_file(corpus, output, model='test-model', client=client)
     assert segments(output)[0]['status'] == 'interrupted'
-    output.with_suffix('.lock.json').write_text(json.dumps({'host': 'laptop', 'pid': 999999999}))
+    output.with_suffix('.lock.json').write_text(json.dumps({'host': 'laptop', 'pid': 999999999}), encoding='utf-8', newline='')
     monkeypatch.setenv('WIPRO_HOST', 'desktop')
     client, state = ollama(relation_answer)
     with pytest.raises(ValueError, match='takeover'):
@@ -371,7 +371,7 @@ def test_relation_run_can_be_interrupted_and_taken_over(tmp_path, monkeypatch):
     assert state['calls'] == 4
     run = RelationRun.load(output)
     assert sorted(run.rows) == DOC_IDS[:6]
-    assert json.loads(output.with_suffix('.manifest.json').read_text())['hosts'] == ['desktop', 'laptop']
+    assert json.loads(output.with_suffix('.manifest.json').read_text(encoding='utf-8'))['hosts'] == ['desktop', 'laptop']
 
 
 # --- the shard runner end to end, with a fake Ollama HTTP server -----------------------------

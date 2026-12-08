@@ -32,11 +32,11 @@ def row(doc_id='d1', text=TEXT):
 def write_run(folder, rows=None, revision='revision-a'):
     folder.mkdir(parents=True, exist_ok=True)
     path = folder / 'candidates.jsonl'
-    path.write_text(''.join(json.dumps(r) + '\n' for r in (rows if rows is not None else [row()])))
+    path.write_text(''.join(json.dumps(r) + '\n' for r in (rows if rows is not None else [row()])), encoding='utf-8', newline='')
     manifest = {'method': 'slm', 'model': 'test-model', 'model_digest': revision,
                 'labels_pack': 'slm-v3-v1', 'labels_pack_sha256': labels_pack_sha256('slm-v3-v1'),
-                'output_sha256': text_hash(path.read_text())}
-    path.with_suffix('.manifest.json').write_text(json.dumps(manifest))
+                'output_sha256': text_hash(path.read_text(encoding='utf-8'))}
+    path.with_suffix('.manifest.json').write_text(json.dumps(manifest), encoding='utf-8', newline='')
     return path
 
 
@@ -90,7 +90,7 @@ def test_invalid_rejected_finding_is_retained_without_chunk_links(tmp_path):
 
 def test_manifest_hash_and_profile_must_match(tmp_path):
     path = write_run(tmp_path)
-    path.write_text(path.read_text() + '\n')
+    path.write_text(path.read_text(encoding='utf-8') + '\n', encoding='utf-8', newline='')
     with pytest.raises(ValueError, match='output_sha256'):
         ExtractionRun.load(path)
     source = row()
@@ -111,14 +111,14 @@ def test_postprocessing_manifest_resolves_downloaded_input_and_preserves_provena
     original = write_run(tmp_path)
     target = tmp_path / 'postprocessed' / 'candidates.jsonl'
     target.parent.mkdir()
-    target.write_text(original.read_text())
+    target.write_text(original.read_text(encoding='utf-8'), encoding='utf-8', newline='')
     target.with_suffix('.manifest.json').write_text(json.dumps({'input': '/vm/run/candidates.jsonl',
-        'input_sha256': text_hash(original.read_text()), 'output_sha256': text_hash(target.read_text()), 'rules': ['role-context-v1']}))
+        'input_sha256': text_hash(original.read_text(encoding='utf-8')), 'output_sha256': text_hash(target.read_text(encoding='utf-8')), 'rules': ['role-context-v1']}), encoding='utf-8', newline='')
     # Different content avoids the output satisfying its own input hash.
-    target.write_text(target.read_text() + '\n')
-    manifest = json.loads(target.with_suffix('.manifest.json').read_text())
-    manifest['output_sha256'] = text_hash(target.read_text())
-    target.with_suffix('.manifest.json').write_text(json.dumps(manifest))
+    target.write_text(target.read_text(encoding='utf-8') + '\n', encoding='utf-8', newline='')
+    manifest = json.loads(target.with_suffix('.manifest.json').read_text(encoding='utf-8'))
+    manifest['output_sha256'] = text_hash(target.read_text(encoding='utf-8'))
+    target.with_suffix('.manifest.json').write_text(json.dumps(manifest), encoding='utf-8', newline='')
     run = ExtractionRun.load(target)
     assert run.provenance['model'] == 'test-model'
     assert len(run.provenance['manifests']) == 2

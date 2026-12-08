@@ -9,6 +9,11 @@ from wipro.tokens import encode
     "👩🏽‍💻🇨🇭e\u0301 汉字🙂\n" * 450,
     " hello" * 500, " hello" * 501, " hello" * 900,
     "<|endoftext|>" * 600,
+], ids=[
+    # Explizite IDs: pytest legt die Test-ID in PYTEST_CURRENT_TEST ab, und
+    # Windows begrenzt Umgebungsvariablen auf 32767 Zeichen.
+    "empty", "short", "umlauts_crlf", "emoji_graphemes", "hello_500",
+    "hello_501", "hello_900", "special_tokens",
 ])
 def test_original_slices_and_coverage(text):
     chunks = chunk_text("benchmark-original", text, "cfg1")
