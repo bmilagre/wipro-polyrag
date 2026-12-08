@@ -1,0 +1,163 @@
+# Antwortbewertung der Hauptmessung (E27)
+
+Stand 08.12.2026, von Bruno freigegeben. Umsetzung auf Branch `docs/antwortbewertung`.
+
+## Zweck
+
+Die Hauptmessung (E51) hat für V1, V2 und V3 Antworten erzeugt, aber noch niemand hat sie bewertet.
+Kapitel 6.4 „Antwortqualität“ der Thesis braucht diese Bewertung. Die verglichenen Arbeiten
+(HybridRAG, VersionRAG, TA-RAG, EnterpriseRAG-Bench) messen Antwortgenauigkeit. Die
+Retrieval-Metriken der Hauptmessung verdecken einen Teil des V3-Nutzens (Einordnung 07.12.2026).
+
+Rahmen: Bruno und Cyrill haben wenig Zeit (Bruno etwa 2 Stunden, Cyrill etwa 45 Minuten). Die
+Thesis schliesst eine alleinige, unvalidierte LLM-Bewertung aus (`hslu_thesis.tex`, Zeile 1028).
+
+## Ziele
+
+- Alle Antworten der Hauptmessung nach der Rubrik aus E27 bewerten: Korrektheit 0–2,
+  Quellenstützung 0–2, Enthaltung `berechtigt`/`unnoetig`, technische Ausfälle getrennt.
+- Die automatische Bewertung an einer verblindeten, von Hand bewerteten Stichprobe prüfen und die
+  Fehlerquoten wie bei VersionRAG berichten.
+- Erfolgsquoten (2/2) je Variante und gepaarte Differenzen V3 − V1 und V3 − V2 mit Unsicherheit,
+  Redwood nach Familien gezogen wie E51.
+
+## Nicht-Ziele
+
+- Keine neue Messung, keine neuen Antworten. Grundlage sind die eingefrorenen Läufe von E51.
+- Keine Änderung an Fragen, Referenzen oder `answer_facts`.
+- V3-T erzeugt keine Antworten (E52). Die Antworten von V3-G (E53) werden später mit demselben,
+  dann eingefrorenen Verfahren bewertet, sind aber nicht Teil dieses Designs.
+
+## Anti-Ziele
+
+- Regeln, Prompt oder Schwellen nach Einsicht in die Testergebnisse anpassen.
+- Das Antwortmodell `gemma4:e4b` bewertet seine eigenen Antworten.
+- Ein LLM-Urteil ohne Prüfung an menschlichem Konsens als Ergebnis berichten.
+- Menschliche Bewertende sehen die Variante oder die automatische Bewertung.
+
+## Datengrundlage
+
+| Bestand | Fragen | Varianten | Antworten | Referenz |
+|---|---:|---|---:|---|
+| Redwood-Test (Split 0.5.0) | 196 | V1, V2, V3 | 588 | `expected_answer`, `answer_facts` mit „must state X“ / „must not state Y as the valid value“, Muss/Darf/Darf-nicht |
+| EnterpriseRAG | 500 | V1, V2, V3 | 1'500 | `expected_answer` (gold_answer), `answer_facts` als freie Aussagen |
+| Redwood-Entwicklung | 100 | nur V3 | 100 | wie Test, nur zur Kalibrierung |
+
+Läufe auf dem Server unter `~/wipro-runs/haupt/test-antworten/gesamt`, `erag/gesamt` und
+`entwicklung`. Sie werden lokal nach `results/hauptmessung/` kopiert, mit SHA-256 im Schlüssel.
+
+## Gewählter Ansatz: Regeln für Redwood, LLM für EnterpriseRAG, beide an Stichprobe geprüft (A)
+
+Bewertet wurden drei Wege, gewählt hat Bruno am 08.12.2026 Weg A.
+
+| Weg | Inhalt | Für | Gegen |
+|---|---|---|---|
+| **A (gewählt)** | Redwood regelbasiert über die Literale des Testkatalogs, unklare Fälle an LLM. EnterpriseRAG per LLM. Beide gegen Stichprobe geprüft | Redwood nachvollziehbar und deterministisch, LLM nur wo nötig, nutzt die Fakten-Logik von EnterpriseRAG-Bench | zwei Verfahren zu beschreiben |
+| B | LLM-Bewerter für alles, gegen Stichprobe geprüft | ein Verfahren, schnell gebaut | weniger nachvollziehbar, obwohl `answer_facts` für Regeln gemacht sind |
+| C | nur Stichprobe von Hand, keine Automatik | methodisch am einfachsten | wenige Fragen je Datensatz, bei 8 Familien sehr breite Intervalle |
+
+## Ablauf
+
+1. **Läufe sichern.** Retrieval-Dateien vom Server kopieren, Konfigurations-ID `c7389945…` je
+   Datensatz prüfen (`scripts/check_answer_config.py`), Hashes festhalten.
+2. **Stichprobe ziehen, vor jeder automatischen Bewertung.** Fester Seed. Redwood 10 Testfragen,
+   geschichtet nach Familie (8) und Klasse. EnterpriseRAG 15 Fragen, geschichtet nach
+   `question_type`. Je Frage alle drei Varianten, zusammen 75 Antworten. EnterpriseRAG bekommt mehr
+   Fragen, weil es ganz vom LLM abhängt, Redwood grösstenteils von Regeln. Zusätzlich 15
+   EnterpriseRAG-Fragen ausserhalb der Stichprobe als Kalibrierungsmenge. Daraus vorab 30 Antworten
+   für die Zweitbewertung ziehen. Fragen-IDs und Seed in `entscheidungen.md` festhalten (E56).
+3. **Automatik kalibrieren und einfrieren, bevor jemand die Stichprobe bewertet.** Regeln und
+   LLM-Prompt werden nur auf den 100 Redwood-Entwicklungsantworten (V3), den fünf Aufwärmfragen und
+   den 15 EnterpriseRAG-Kalibrierungsfragen eingestellt. Dafür braucht es keine menschlichen Labels:
+   Claude liest die Fälle gegen die Referenzen und passt Regeln und Prompt an (Entscheid des
+   Umsetzenden). Danach eingefroren: Commit, Prompt-Hash, Modell und Parameter in einer
+   Konfigurations-ID wie bei E50. Die Testantworten der Stichprobe sieht beim Einstellen niemand.
+4. **Menschliche Bewertung.** Verblindeter Bogen für die 75 Antworten (`answer_rating.py bogen` auf
+   die Stichprobe gefiltert). Bruno bewertet alle 75, Cyrill unabhängig die 30 vorab gezogenen.
+   Bei diesen 30 Abweichungen klären und Konsens bilden, Kappa je Dimension berichten. Referenz für
+   die Validierung: Konsens bei den 30, Brunos Bewertung bei den übrigen 45. Bei 75 Antworten ist die
+   Fehlerquote der Automatik auf etwa ±8 Prozentpunkte bestimmt.
+5. **Automatik auf alle 2'088 Testantworten anwenden** (die 100 Entwicklungsantworten werden nicht
+   berichtet). Ausgabe im Format von `bewertung.csv` plus
+   Spalte `verfahren` (`regel`, `llm`) und Begründung.
+6. **Validieren.** Automatik gegen die menschliche Referenz auf den 75 Stichprobenantworten, je Datensatz:
+   Übereinstimmung und Kappa je Dimension, Fehlerquote bei als Erfolg (2/2) gewerteten und bei
+   als Misserfolg gewerteten Antworten mit 95-%-Intervall (wie VersionRAG).
+7. **Auswerten.** Erfolgsquote je Variante und Klasse aus der Automatik, Stichprobe zusätzlich
+   aus der menschlichen Referenz. Gepaarter Bootstrap mit 2'000 Ziehungen, Redwood nach Familien, EnterpriseRAG
+   nach Fragen (Logik von `scripts/bootstrap_retrieval.py`).
+
+## Redwood-Regeln (Vorschlag, Feinheiten auf Entwicklung)
+
+- **Werte lesen.** Muss-Werte und Sperrwerte kommen aus dem Testkatalog
+  (`build/testkatalog/*.json`: `answer_literals`, `excluded_literals`), Dokumentrollen aus `muss`,
+  `darf`, `darf_nicht`. Der Text der `answer_facts` muss nicht zerlegt werden.
+- **Normalisieren.** Zahlen mit Einheit, Tausendertrennzeichen, Datumsformate, Gross- und
+  Kleinschreibung. Regeln vor dem Test festhalten.
+- **Korrektheit.** 2 alle Muss-Werte genannt und kein Sperrwert. 1 ein Teil der Muss-Werte und kein
+  Sperrwert. 0 kein Muss-Wert. Kommt ein Sperrwert vor, ist der Fall „unklar“ (er kann als
+  abgelöst erklärt sein, `evaluation.md`), dann LLM.
+- **Quellenstützung.** Zitierte Quellen aus `answer.cited`. 2 jeder genannte Muss-Wert steht in
+  einer zitierten Quelle, die Muss- oder Darf-Dokument ist. 1 nur ein Teil. 0 keiner oder nur
+  Darf-nicht-Dokumente. Ungültige Zitate zählen nicht als Beleg.
+- **Enthaltung.** Nach E27: `unanswerable: true` und die Antwort verweigert → `berechtigt`, getrennt
+  gezählt, kein Erfolg. Beantwortbar und verweigert → `unnoetig`. Alle Redwood-Fragen sind
+  beantwortbar. Bei W-Fragen ist „die Abweichung ist ungeklärt“ die Referenzantwort selbst und wird
+  über die Literale bewertet, nicht als Enthaltung. Bei EnterpriseRAG betrifft `berechtigt` nur die
+  20 Fragen `info_not_found`. Ob eine Antwort verweigert, erkennt eine feste Liste von Wendungen
+  aus dem Antwortprompt, sonst LLM.
+
+## LLM-Bewerter
+
+- Bekommt Frage, Stichtag, Referenzantwort, `answer_facts`, Antwort und die zitierten Quellentexte.
+  Bewertet jedes Fakt einzeln (gestützt, widersprochen, fehlt) wie die Completeness von
+  EnterpriseRAG-Bench und leitet daraus die 0–2-Werte nach E27 ab.
+- Ausgabe als JSON mit festem Schema, Begründung je Fakt.
+- Nicht `gemma4:e4b`, weil es die Antworten selbst erzeugt hat.
+- **Hauptbewerter GPT** über das ChatGPT-Abo (`codex exec`), ohne API-Schlüssel. Claude baut die
+  Regeln und liest die Kalibrierungsfälle, deshalb urteilt ein anderes Modell.
+- **Gegenprüfung Claude** über das Claude-Abo (`claude -p`) auf denselben Fällen. Berichtet wird die
+  Übereinstimmung der beiden Bewerter, wie der zweite automatische Bewerter bei VersionRAG.
+- Etwa 10 Antworten je Aufruf, damit die Nutzungsgrenzen der Abos reichen (rund 210 statt 2'100
+  Aufrufe).
+- Temperatur und Modellstand sind über die Abos nicht fest einstellbar. Festgehalten werden deshalb
+  Modellname, Datum, Prompt-Hash und jede Rohantwort. Wiederholbar ist die Bewertung über die
+  gespeicherten Ausgaben, nicht über einen neuen Aufruf.
+- Redwood-Texte sind synthetisch, EnterpriseRAG-Texte öffentlich. Die Weitergabe an GPT und Claude
+  ist damit unkritisch.
+
+## Werkzeug
+
+Erweiterung von `scripts/answer_rating.py`, bestehende Befehle bleiben gleich.
+
+- `stichprobe`: zieht die Fragen geschichtet mit Seed und schreibt die ID-Liste.
+- `bogen --nur <ids>`: Bogen nur für diese Fragen.
+- `auto`: Regel- und LLM-Bewertung, schreibt `auto.csv` und ein Protokoll mit Konfigurations-ID.
+- `validieren`: Automatik gegen die menschliche Referenz, dazu GPT gegen Claude.
+- `auswerten` nimmt zusätzlich `auto.csv` und gibt Quoten und Bootstrap aus.
+
+Tests für Literale, Normalisierung, Regelwerte und Validierungsmasse mit kleinen Beispielen.
+
+## Entscheidung bei schwacher Automatik
+
+Vor der Validierung festgelegt: Liegt die Fehlerquote bei als Erfolg gewerteten Antworten über
+10 % oder das gewichtete Kappa der Korrektheit unter 0.6, wird für diesen Datensatz nur die
+Stichprobe mit der menschlichen Referenz berichtet, die Automatik nur ergänzend.
+
+## Bericht
+
+- `docs/evaluation.md`: neuer Abschnitt „Antwortbewertung der Hauptmessung“.
+- `docs/entscheidungen.md`: E56 mit Stichprobe, Konfigurations-ID und Schwellen, vor der Bewertung.
+- Thesis 6.4: kurze Methode, Tabelle Erfolgsquoten, Validierung, Grenzen.
+
+## Festlegungen vom 08.12.2026
+
+- Bewerter über die Abos von GPT (Haupt) und Claude (Gegenprüfung), siehe oben.
+- Stichprobe 25 Fragen (75 Antworten), Bruno alle, Cyrill 30.
+- Schwellen bei schwacher Automatik: 10 % und Kappa 0.6.
+- Offen: Zusage von Cyrill zur Zweitbewertung (E51 nennt ihn bei der Antwortbewertung).
+
+## Dem Umsetzenden überlassen
+
+Genaue Normalisierungsregeln, Wortliste für Enthaltungen, Prompttext, Struktur der Ausgabedateien.
+Alles davon wird auf der Entwicklung eingestellt und vor dem Test eingefroren.
