@@ -46,13 +46,13 @@ Thesis schliesst eine alleinige, unvalidierte LLM-Bewertung aus (`hslu_thesis.te
 Läufe auf dem Server unter `~/wipro-runs/haupt/test-antworten/gesamt`, `erag/gesamt` und
 `entwicklung`. Sie werden lokal nach `results/hauptmessung/` kopiert, mit SHA-256 im Schlüssel.
 
-## Gewählter Ansatz: Regeln für Redwood, LLM für EnterpriseRAG, beide an Stichprobe geprüft (A)
+## Gewählter Ansatz: Regeln für Redwood, offizielle Bewertung für EnterpriseRAG, beide an Stichprobe geprüft (A)
 
 Bewertet wurden drei Wege, gewählt hat Bruno am 08.12.2026 Weg A.
 
 | Weg | Inhalt | Für | Gegen |
 |---|---|---|---|
-| **A (gewählt)** | Redwood regelbasiert über die Literale des Testkatalogs, unklare Fälle an LLM. EnterpriseRAG per LLM. Beide gegen Stichprobe geprüft | Redwood nachvollziehbar und deterministisch, LLM nur wo nötig, nutzt die Fakten-Logik von EnterpriseRAG-Bench | zwei Verfahren zu beschreiben |
+| **A (gewählt)** | Redwood regelbasiert über die Literale des Testkatalogs, unklare Fälle an LLM. EnterpriseRAG mit der offiziellen Bewertung des Benchmarks. Beide gegen Stichprobe geprüft | Redwood nachvollziehbar und deterministisch, EnterpriseRAG vergleichbar mit dem Paper, LLM nur wo nötig | zwei Verfahren zu beschreiben |
 | B | LLM-Bewerter für alles, gegen Stichprobe geprüft | ein Verfahren, schnell gebaut | weniger nachvollziehbar, obwohl `answer_facts` für Regeln gemacht sind |
 | C | nur Stichprobe von Hand, keine Automatik | methodisch am einfachsten | wenige Fragen je Datensatz, bei 8 Familien sehr breite Intervalle |
 
@@ -67,7 +67,7 @@ Bewertet wurden drei Wege, gewählt hat Bruno am 08.12.2026 Weg A.
    EnterpriseRAG-Fragen ausserhalb der Stichprobe als Kalibrierungsmenge. Daraus vorab 30 Antworten
    für die Zweitbewertung ziehen. Fragen-IDs und Seed in `entscheidungen.md` festhalten (E56).
 3. **Automatik kalibrieren und einfrieren, bevor jemand die Stichprobe bewertet.** Regeln und
-   LLM-Prompt werden nur auf den 100 Redwood-Entwicklungsantworten (V3), den fünf Aufwärmfragen und
+   die eigenen LLM-Prompts werden nur auf den 100 Redwood-Entwicklungsantworten (V3), den fünf Aufwärmfragen und
    den 15 EnterpriseRAG-Kalibrierungsfragen eingestellt. Dafür braucht es keine menschlichen Labels:
    Claude liest die Fälle gegen die Referenzen und passt Regeln und Prompt an (Entscheid des
    Umsetzenden). Danach eingefroren: Commit, Prompt-Hash, Modell und Parameter in einer
@@ -107,24 +107,43 @@ Bewertet wurden drei Wege, gewählt hat Bruno am 08.12.2026 Weg A.
   20 Fragen `info_not_found`. Ob eine Antwort verweigert, erkennt eine feste Liste von Wendungen
   aus dem Antwortprompt, sonst LLM.
 
-## LLM-Bewerter
+## EnterpriseRAG: offizielle Bewertung des Benchmarks
+
+Hinweis von Cyrill im PR #34: Der Benchmark bringt eine eigene Antwortbewertung mit
+(`src/scripts/answer_evaluation/metrics_based_eval.py`, Repository `onyx-dot-app/EnterpriseRAG-Bench`,
+Commit `d36685e`). Sie wird unverändert verwendet.
+
+- **Correctness:** LLM-Urteil richtig/falsch gegen die Referenzantwort, ohne Einsicht in die
+  `answer_facts`. **Completeness:** Anteil der einzeln geprüften `answer_facts`, die die Antwort
+  stützt. Berichtet wird zusätzlich der offizielle Gesamtwert (Completeness, wenn korrekt, sonst 0).
+- **Immer mit `--no-correction`.** Sonst schreiben drei LLM-Urteile Gold-Dokumente, Referenzantwort
+  und Fakten um, und V1, V2 und V3 würden gegen verschiedene Referenzen bewertet.
+- **Modelle wie im Paper:** `gpt-5.4` mit Reasoning „medium“, `gpt-5-mini` für Hilfsaufrufe wie das
+  Entfernen der Zitate. Über die OpenAI-API (`LLM_PROVIDER=openai`, Schlüssel nur als
+  Umgebungsvariable `LLM_API_KEY`, nie im Repository).
+- **Eingabe:** je Variante eine Datei `{"question_id", "answer", "document_ids"}` aus `retrieval.jsonl`.
+  `document_ids` sind die Dokumente im Kontext.
+- **Umrechnung auf E27-Korrektheit, vorab festgelegt:** 2 korrekt und alle Fakten gestützt.
+  1 korrekt mit fehlenden Fakten oder falsch mit mindestens der Hälfte der Fakten. 0 sonst.
+- **Quellenstützung** deckt die offizielle Bewertung nicht ab, weil sie die Zitate entfernt. Sie
+  wird wie bei Redwood bewertet: zitiertes Dokument unter den Gold-Dokumenten und zitierter Text
+  stützt die Kernaussage. Der zweite Teil ist ein eigenes LLM-Urteil (siehe unten).
+
+## Eigene LLM-Urteile
+
+Nur für unklare Redwood-Fälle (Sperrwert genannt, Enthaltung nicht eindeutig) und die
+Quellenstützung bei EnterpriseRAG.
 
 - Bekommt Frage, Stichtag, Referenzantwort, `answer_facts`, Antwort und die zitierten Quellentexte.
-  Bewertet jedes Fakt einzeln (gestützt, widersprochen, fehlt) wie die Completeness von
-  EnterpriseRAG-Bench und leitet daraus die 0–2-Werte nach E27 ab.
-- Ausgabe als JSON mit festem Schema, Begründung je Fakt.
+  Ausgabe als JSON mit festem Schema und Begründung.
+- Ebenfalls `gpt-5.4` über die OpenAI-API, damit ein Schlüssel reicht.
 - Nicht `gemma4:e4b`, weil es die Antworten selbst erzeugt hat.
-- **Hauptbewerter GPT** über das ChatGPT-Abo (`codex exec`), ohne API-Schlüssel. Claude baut die
-  Regeln und liest die Kalibrierungsfälle, deshalb urteilt ein anderes Modell.
-- **Gegenprüfung Claude** über das Claude-Abo (`claude -p`) auf denselben Fällen. Berichtet wird die
-  Übereinstimmung der beiden Bewerter, wie der zweite automatische Bewerter bei VersionRAG.
-- Etwa 10 Antworten je Aufruf, damit die Nutzungsgrenzen der Abos reichen (rund 210 statt 2'100
-  Aufrufe).
-- Temperatur und Modellstand sind über die Abos nicht fest einstellbar. Festgehalten werden deshalb
-  Modellname, Datum, Prompt-Hash und jede Rohantwort. Wiederholbar ist die Bewertung über die
-  gespeicherten Ausgaben, nicht über einen neuen Aufruf.
-- Redwood-Texte sind synthetisch, EnterpriseRAG-Texte öffentlich. Die Weitergabe an GPT und Claude
-  ist damit unkritisch.
+- Festgehalten werden Modellname, Datum, Prompt-Hash und jede Rohantwort. Wiederholbar ist die
+  Bewertung über die gespeicherten Ausgaben, nicht über einen neuen Aufruf.
+- Redwood-Texte sind synthetisch, EnterpriseRAG-Texte öffentlich. Die Weitergabe an OpenAI ist
+  damit unkritisch.
+- Eine Gegenprüfung mit einem zweiten Modell entfällt. Die Prüfung leistet die menschliche
+  Stichprobe.
 
 ## Werkzeug
 
@@ -132,8 +151,10 @@ Erweiterung von `scripts/answer_rating.py`, bestehende Befehle bleiben gleich.
 
 - `stichprobe`: zieht die Fragen geschichtet mit Seed und schreibt die ID-Liste.
 - `bogen --nur <ids>`: Bogen nur für diese Fragen.
-- `auto`: Regel- und LLM-Bewertung, schreibt `auto.csv` und ein Protokoll mit Konfigurations-ID.
-- `validieren`: Automatik gegen die menschliche Referenz, dazu GPT gegen Claude.
+- `auto`: Redwood-Regeln, eigene LLM-Urteile und Einlesen der offiziellen EnterpriseRAG-Ergebnisse.
+  Schreibt `auto.csv` und ein Protokoll mit Konfigurations-ID.
+- `erag-export`: wandelt `retrieval.jsonl` in das Antwortformat des Benchmarks.
+- `validieren`: Automatik gegen die menschliche Referenz.
 - `auswerten` nimmt zusätzlich `auto.csv` und gibt Quoten und Bootstrap aus.
 
 Tests für Literale, Normalisierung, Regelwerte und Validierungsmasse mit kleinen Beispielen.
@@ -152,7 +173,8 @@ Stichprobe mit der menschlichen Referenz berichtet, die Automatik nur ergänzend
 
 ## Festlegungen vom 08.12.2026
 
-- Bewerter über die Abos von GPT (Haupt) und Claude (Gegenprüfung), siehe oben.
+- EnterpriseRAG mit der offiziellen Bewertung (`--no-correction`), Hinweis von Cyrill.
+- LLM über die OpenAI-API (`gpt-5.4`, `gpt-5-mini`), ein Schlüssel von Bruno.
 - Stichprobe 25 Fragen (75 Antworten), Bruno alle, Cyrill 30.
 - Schwellen bei schwacher Automatik: 10 % und Kappa 0.6.
 - Offen: Zusage von Cyrill zur Zweitbewertung (E51 nennt ihn bei der Antwortbewertung).
