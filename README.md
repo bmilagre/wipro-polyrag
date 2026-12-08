@@ -1,40 +1,85 @@
 # WIPRO PolyRAG
 
-Lokales Retrieval für Business-Dokumente mit PostgreSQL, pgvector und
-embeddinggemma. Ein Wirtschaftsprojekt an der Hochschule Luzern von Cyrill Ettlin
-und Bruno Ricardo Milagre.
+Lokales Retrieval für Business-Dokumente mit PostgreSQL, pgvector, ParadeDB `pg_search`,
+Apache AGE und lokalen Modellen über Ollama. Ein Wirtschaftsprojekt an der Hochschule Luzern
+von Cyrill Ettlin und Bruno Ricardo Milagre.
 
-Aktuell implementiert: V1 mit Dokumentimport, Vektorsuche und Retrieval-Evaluation;
-V2 mit BM25 (ParadeDB `pg_search`) + Vektorsuche und RRF sowie BM25-only als Kontrolle.
+## Überblick
 
-V1: reine Vektorsuche mit pgvector als Hauptbaseline. V2: BM25 + Vektorsuche mit RRF als ergänzende starke Baseline. V3: strukturierte Dokumentattribute aus JSONB + Apache AGE + Vektorsuche als untersuchter Ansatz. Der primäre wissenschaftliche Vergleich ist V1 vs V3; V2 wird ergänzend ausgewertet.
+Drei Retrievalvarianten laufen auf demselben Bestand mit identischen Chunks und Embeddings
+(embeddinggemma) und liefern je fünf Text-Chunks als Kontext:
 
-Für V3 wird gemäss E37 ein SLM für Entitäten/Dokumentattribute und Relationen eingesetzt. JSONB-Import und AGE-Synchronisierung sind implementiert; V3-Retrieval steht noch aus. GLiNER bleibt als TF1-Vergleich dokumentiert.
+- **V1:** reine Vektorsuche mit pgvector (exakte Cosine-Suche), Hauptbaseline.
+- **V2:** BM25 (ParadeDB `pg_search`) + Vektorsuche mit RRF als ergänzende starke Baseline;
+  BM25-only als Kontrolle.
+- **V3:** bestätigte Dokumentattribute aus JSONB, Beziehungen in Apache AGE und Vektorsuche;
+  ein SLM (`gemma4:e4b`) interpretiert die Anfrage. Untersuchter Ansatz.
+
+Der primäre wissenschaftliche Vergleich ist V1 vs V3; V2 wird ergänzend ausgewertet. Alle drei
+Varianten erzeugen auf Wunsch eine Antwort mit derselben eingefrorenen Antwortkonfiguration (E50).
+
+Stand:
+
+- **Extraktion (TF1):** Für Entitäten/Dokumentattribute und Relationen wird gemäss E37 das SLM
+  `gemma4:e4b` eingesetzt. GLiNER ist umgesetzt und als TF1-Vergleich ausgewertet, wird aber
+  nicht eingesetzt.
+- **Hauptmessung (E51):** V1, V2 und V3 auf Redwood (Split 0.5.0: 100 Entwicklungs-, 196
+  Testfragen) und den 500 EnterpriseRAG-Fragen gemessen, abgeschlossen am 05.12.2026.
+- **Ablation V3-T (E52):** Typfilter mit Vertragsfamilie, nur Retrieval, gemessen.
+- **Ablation V3-G (E53):** Graph als Kontextquelle; Messung läuft, Ergebnisse ausstehend.
+- **Offen:** Antwortbewertung der Hauptmessung nach E27.
 
 ## Dokumentation
 
-- [Einrichtung und Schnellstart](docs/v1-start.md)
+Einrichtung und Ablauf:
+
+- [Reproduktion: von Null zum gemessenen Stand](docs/reproduktion.md)
+- [Einrichtung und Schnellstart (V1)](docs/v1-start.md)
 - [V2: BM25 + Vektor mit RRF](docs/v2-start.md)
-- [V3: Entwicklungsumgebung und Infrastrukturtest](docs/v3-start.md)
+- [V3: Datenbanken `wipro` und `wipro_v3`, Infrastrukturtest](docs/v3-start.md)
 - [Benchmark herunterladen und importieren](docs/benchmark.md)
-- [Architektur und Entscheidungen](docs/entscheidungen.md)
-- [Retrievalvarianten](docs/baseline.md) und [Evaluation](docs/evaluation.md)
+- [Zusatzdatensatz Redwood importieren und auswerten](docs/erweiterung.md)
 - [HTTP-API für Such-Agenten (`wipro serve`)](docs/api.md)
-- [Zusatzdatensatz importieren und auswerten](docs/erweiterung.md)
+- [Abweichende Tokenzahlen beim Import](docs/troubleshooting-token-counts.md)
+
+Konzept und Entscheidungen:
+
+- [Architektur und Entscheidungen](docs/entscheidungen.md)
 - [Projektkontext und Quellen](docs/projekt.md)
+- [Ingestion und Informationsextraktion](docs/ingestion.md)
+- [Retrievalvarianten](docs/baseline.md)
+- [Design V3-Retrieval](docs/v3-retrieval.md) und [V3-Entwicklungsdurchläufe](docs/v3-entwicklung.md)
+- [Graphen erstellen](docs/graph-erstellung.md)
+
+Evaluation und Betrieb:
+
+- [Evaluation](docs/evaluation.md), darin [Hauptmessung](docs/evaluation.md#hauptmessung-ablauf-02122026),
+  [Ablation V3-T](docs/evaluation.md#ablation-v3-t-typfilter-mit-vertragsfamilie-e52-05122026) und
+  [Ablation V3-G](docs/evaluation.md#einordnung-gegenüber-der-literatur-und-ablation-v3-g-e53-07122026)
+- [Performance der Datenbankzugriffe](docs/performance.md) (E54)
+- [Pflege der Datenbank im Betrieb](docs/pflege.md) (E55)
 
 ## Installation
 
-Python 3.11+, uv, Docker und Ollama werden vorausgesetzt.
+Python 3.11+, uv, Docker (Linux-Container) und Ollama werden vorausgesetzt. Die Hauptmessung
+lief mit Ollama 0.40.13; Versionen und Modell-Digests stehen in der
+[Reproduktionsanleitung](docs/reproduktion.md#1-voraussetzungen).
 
 ```sh
 uv sync --frozen --extra benchmark --extra dev
 cp wipro.example.toml wipro.toml
 ```
 
+Das Extra `extraction` installiert GLiNER2 und einen CPU-Build von PyTorch. Es wird nur für den
+GLiNER-Vergleich (`scripts/extract_documents.py`) benötigt:
+
+```sh
+uv sync --frozen --extra benchmark --extra dev --extra extraction
+```
+
 ## Verwendung
 
-Modell und Datenbank gemäss [Startanleitung](docs/v1-start.md) einrichten, danach:
+Modell, Tokenizer und Datenbank gemäss [Startanleitung](docs/v1-start.md) einrichten, danach:
 
 ```sh
 uv run wipro preflight
@@ -45,60 +90,79 @@ uv run wipro init-bm25                                   # V2: einmalig nach dem
 uv run wipro search --variant v2 "Wann findet die Wartung statt?"
 ```
 
-## Tests
+V3 setzt Attribute, Projektion und Graph voraus (`import-extractions`, `project-attributes`,
+`init-graph`, `sync-graph`); der Ablauf steht in der [Reproduktionsanleitung](docs/reproduktion.md).
+Danach z. B.:
 
 ```sh
-uv run pytest -q
+uv run wipro search --variant v3 --as-of <JJJJ-MM-TT> "<Frage>"
+uv run wipro evaluate --variant v3 --answer <fragen.jsonl> > retrieval.jsonl
 ```
 
-## Lizenz
-
-Nutzung innerhalb der HSLU. Siehe [Lizenz und Herkunft](NOTICE.md).
-
-## Extraktionsschema
-
-Das [Annotationsschema 1.0.0](docs/annotationsschema.md) definiert 34 Felder,
-Belegpflicht und Entwicklungs-/Testtrennung. Maschinenlesbare Definitionen liegen
-im Python-Paket; Zugriff über `wipro.extraction_schema`. Die GLiNER-Anbindung folgt
-separat.
-
-Der Goldstandard (Testkatalog Z1/F und Extraktions-Kernfelder) liegt in
-[annotations/](annotations/ANLEITUNG.md):
-
-```sh
-uv run python scripts/annotation_worklist.py <questions.raw.jsonl> <corpus.jsonl>
-uv run python scripts/check_annotations.py --write
-```
-
-## Evaluationsläufe
-
-Plattformunabhängig mit Provenienz in `runs/<variante>-<zeit>/`, siehe
+Evaluationsläufe mit Provenienz in `runs/<variante>-<zeit>/`, siehe
 [V2-Anleitung](docs/v2-start.md#suche-und-evaluation):
 
 ```sh
 uv run python scripts/run_evaluation.py data/enterpriserag-full/questions.jsonl --variants v1 v2 bm25
 ```
 
-## Erster V1-Benchmark
+## Tests
 
-[Durchführung, Resultate und Berichtseinordnung](docs/v1-baseline.md), einschliesslich
-Fragetyp-Auswertung, Datenabgleich und dokumentierten Einschränkungen.
+```sh
+uv run pytest -q
+```
 
-## Baselines auf dem gemeinsamen Suchkorpus
+Integrationstests brauchen eine separate, entbehrliche Datenbank in
+`WIPRO_TEST_DATABASE_URL` und werden sonst übersprungen, siehe [V1 starten](docs/v1-start.md#4-tests).
+
+## Reproduktion
+
+[docs/reproduktion.md](docs/reproduktion.md) führt in der tatsächlichen Reihenfolge von einer
+leeren Umgebung bis zur Hauptmessung und ihren Ablationen: Voraussetzungen, Datenbank, Modelle,
+Datensätze, Suchkorpus E24-v2, Import, Extraktion, Attribute und Graph, Messskripte
+(`scripts/hauptmessung/`) und Auswertung. Laufordner (`runs/`), Extraktionsergebnisse
+(`modal-results/`) und Datenexporte (`data/`) liegen nicht im Repo.
+
+## Detaildokumentation
+
+### Erster V1-Benchmark
+
+[Durchführung, Resultate und Berichtseinordnung](docs/v1-baseline.md) auf dem Vollkorpus,
+einschliesslich Fragetyp-Auswertung, Datenabgleich und dokumentierten Einschränkungen.
+
+### Baselines auf dem gemeinsamen Suchkorpus (Vorstudie)
 
 [V1, V2 und BM25 auf E24-v2](docs/baseline-e24-v2.md) (11.11.2026): Originalbenchmark,
-Redwood 0.4.0 und Testkatalog pro Klasse, getrennt nach Entwicklung und Test.
+Redwood 0.4.0 und Testkatalog pro Klasse, getrennt nach Entwicklung und Test. Vorstudie vor
+der Hauptmessung: Die Hauptmessung (E51) verwendet den Redwood-Split 0.5.0; die Testergebnisse
+beider Splits sind nicht direkt vergleichbar.
 
-## Extraktion (TF1)
+### Extraktion (TF1)
 
-Die SLM-Extraktion unterstützt zusätzlich ein optionales [Profil mit 13 Attributen](docs/extraktion-slm-13.md). Die bisherigen TF1-Profile behalten ihre neun Kernfelder.
+- [Annotationsschema 1.0.0](docs/annotationsschema.md): 34 Felder, Belegpflicht und
+  Entwicklungs-/Testtrennung; maschinenlesbar über `wipro.extraction_schema`. Der Goldstandard
+  (Testkatalog Z1/F und Extraktions-Kernfelder) liegt in [annotations/](annotations/ANLEITUNG.md).
+- [SLM-Extraktion mit gemma4:e4b](docs/extraktion-slm-e4b.md): Modellwahl, Ergebnis auf Redwood-Test,
+  Fehleranalyse; optional ein [Profil mit 13 Attributen](docs/extraktion-slm-13.md).
+- [GLiNER-Extraktion](docs/extraktion-gliner.md) mit [VM-Ergebnissen](docs/extraktion-gliner-optimized-twopass-vm.md)
+  und [Fazit GLiNER gegen SLM](docs/extraktion-gliner-massnahmen.md) (Grundlage für E37).
+- Extraktion des Suchkorpus: [Modal-Hauptlauf](docs/extraktion-modal.md),
+  [mehrere Geräte](docs/extraktion-verteilt.md), [Nacharbeit](docs/extraktion-nacharbeit.md) und
+  [Zusammenführung](docs/extraktion-zusammenfuehrung.md).
+- [JSONB-Import](docs/extraktion-jsonb-import.md): Extraktionen mit `wipro ingest --extractions`
+  oder nachträglich mit `wipro import-extractions` übernehmen.
+- Bestätigung und Regeln: [Attribute bestätigen](docs/extraktion-bestaetigung.md),
+  [Dokumentform und Fachtyp](docs/extraktion-dokumentform-fachtyp.md),
+  [Kunde aus Rechnungen](docs/extraktion-kunde-rechnung.md),
+  [Rechnungen und Vertragsfamilien](docs/extraktion-rechnungen-vertragsfamilien.md),
+  [Versionskanten](docs/extraktion-versionskanten.md).
 
-[JSONB-Import](docs/extraktion-jsonb-import.md): Extraktionen beim Dokument-/Embedding-Import mit `wipro ingest --extractions` speichern oder mit `wipro import-extractions` nachträglich übernehmen.
+```sh
+uv run python scripts/annotation_worklist.py <questions.raw.jsonl> <corpus.jsonl>
+uv run python scripts/check_annotations.py --write
+```
 
-[Graphen erstellen](docs/graph-erstellung.md): Relationen separat mit dem SLM extrahieren, prüfen und nach JSONB sowie Apache AGE synchronisieren.
+## Lizenz
 
-[SLM-Extraktion mit gemma4:e4b](docs/extraktion-slm-e4b.md) (11.11.2026): Modellwahl auf Entwicklung,
-Ergebnis auf dem Redwood-Test (Gold 0.4.1), Fehleranalyse; CUAD separat.
-[GLiNER-Extraktion](docs/extraktion-gliner.md) (12.11.2026): Checkpoint, Klassifikation von
-`document_type`, Schwelle auf Entwicklung; VM-Test `optimized-twopass` Redwood+CUAD abgeschlossen
-([VM-Ergebnisse](docs/extraktion-gliner-optimized-twopass-vm.md)).
+Nutzung innerhalb der HSLU. Herkunft, Fremdlizenzen (u. a. `pg_search` unter AGPL-3.0),
+Modelle und Datensätze: [NOTICE.md](NOTICE.md).
