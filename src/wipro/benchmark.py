@@ -223,7 +223,7 @@ def export_snapshot(snapshot: Path, out: Path, *, revision: str, sample_size: in
             "dependencies": {"pyarrow": version("pyarrow"), "huggingface-hub": version("huggingface-hub")},
         }
         (temp / "manifest.json").write_text(
-            json.dumps(manifest, ensure_ascii=False, indent=2, allow_nan=False) + "\n", encoding="utf-8")
+            json.dumps(manifest, ensure_ascii=False, indent=2, allow_nan=False) + "\n", encoding="utf-8", newline="")
         if out.exists():
             raise FileExistsError(f"Output appeared while exporting: {out}")
         temp.rename(out)

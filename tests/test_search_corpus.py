@@ -43,7 +43,7 @@ def test_build_is_reproducible_and_checks_coverage_and_source_hashes(tmp_path):
         directory = tmp_path / name
         directory.mkdir()
         for filename, data in [('corpus.jsonl', documents), ('questions.jsonl', questions)]:
-            (directory / filename).write_text(''.join(json.dumps(row) + '\n' for row in data))
+            (directory / filename).write_text(''.join(json.dumps(row) + '\n' for row in data), encoding='utf-8', newline='')
         corpus.write_json(directory / 'manifest.json', {hash_key: {
             name: corpus.digest(directory / name) for name in ('corpus.jsonl', 'questions.jsonl')}})
         return directory
@@ -76,7 +76,7 @@ def test_redwood_count_is_checked_and_versioned(tmp_path):
         directory = tmp_path / name
         directory.mkdir()
         for filename, data in [('corpus.jsonl', documents), ('questions.jsonl', questions)]:
-            (directory / filename).write_text(''.join(json.dumps(row) + '\n' for row in data))
+            (directory / filename).write_text(''.join(json.dumps(row) + '\n' for row in data), encoding='utf-8', newline='')
         corpus.write_json(directory / 'manifest.json', {hash_key: {
             name: corpus.digest(directory / name) for name in ('corpus.jsonl', 'questions.jsonl')}})
         return directory

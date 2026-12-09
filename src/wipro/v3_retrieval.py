@@ -96,6 +96,9 @@ class V3Retriever:
         if self.fill_graph_only or self.version_context:    # only then, so V3 and V3-T keep their IDs
             config['graph_rule'] = {'name': 'V3-G', 'fill_graph_only': self.fill_graph_only,
                                     'version_context': self.version_context}
+        vector_index = getattr(self.store, 'vector_search_config', lambda: None)()
+        if vector_index:    # only with an ANN index, so the exact V3 variants keep their IDs
+            config['vector_index'] = vector_index
         return config
 
     def config_id(self) -> str:

@@ -47,7 +47,8 @@ job() {   # name variant questions answer(0|1)
   echo "exit=$rc duration_seconds=$(( $(date +%s) - t0 ))" > $dir/time.txt
   if [ $rc != 0 ]; then log "FEHLER $PHASE/$1 exit=$rc"; tail -5 $dir/evaluation.log | tee -a $H/progress.log; exit 1; fi
   if [ $answer = 1 ]; then
-    $PY $SRC/scripts/check_answer_config.py $dir/retrieval.jsonl > $dir/answer-config.txt 2>&1 \
+    local own=""; case "${EVAL_EXTRA:-}" in *--version-context*) own=--own-config;; esac
+    $PY $SRC/scripts/check_answer_config.py $own $dir/retrieval.jsonl > $dir/answer-config.txt 2>&1 \
       || { log "FEHLER $PHASE/$1 Antwortkonfiguration"; cat $dir/answer-config.txt | tee -a $H/progress.log; exit 2; }
   fi
   touch $dir/DONE

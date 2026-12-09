@@ -110,6 +110,7 @@ class FakeV3:
     def __init__(self, *, graph=None, error=None):
         self.graph = graph
         self.error = error
+        self.facts = None
         self.calls = []
 
     def retrieve(self, query, as_of, embedder, manifest):
@@ -129,6 +130,7 @@ class FakeV3:
                     "exclusions": {"count": 2, "by_reason": {"interval": 2}, "documents": {"old_1": ["interval"]}},
                     "fallback": [],
                 },
+                **({"version_facts": self.facts} if self.facts is not None else {}),
             },
         )
 
@@ -136,9 +138,11 @@ class FakeV3:
 class FakeAnswerer:
     def __init__(self):
         self.calls = []
+        self.facts = []
 
-    def answer(self, query, as_of, hits):
+    def answer(self, query, as_of, hits, facts=None):
         self.calls.append((query, as_of, [h["chunk_id"] for h in hits]))
+        self.facts.append(facts)
         return {"answer": "42 racks [S1]", "cited": ["S1"], "invalid_citations": [], "without_citation": False}
 
 
@@ -227,6 +231,7 @@ def test_search_v3_lazy_init_summary_details_and_answer(api_client):
     assert data["answer"]["answer"] == "42 racks [S1]"
     assert v3.calls == [("Current racks?", "2026-05-07")]
     assert answerer.calls == [("Current racks?", "2026-05-07", ["c-v3"])]
+    assert answerer.facts == [None]
     assert lazy_calls == {"v3": 1, "answerer": 1}
 
     # Cached instances are reused; include_details exposes full V3 log.
@@ -234,6 +239,15 @@ def test_search_v3_lazy_init_summary_details_and_answer(api_client):
     assert res2.status_code == 200
     assert res2.json()["v3"]["exclusions"]["documents"] == {"old_1": ["interval"]}
     assert lazy_calls == {"v3": 1, "answerer": 1}
+
+
+def test_search_answer_receives_version_facts_like_cli(api_client):
+    # serve --version-context: V3-G returns version facts; they must reach the answerer as in the CLI.
+    client, _, v3, answerer, _, _, _ = api_client
+    v3.facts = ["wipro_doc_2 amends wipro_doc_1 (valid from 2026-05-01)."]
+    res = client.post("/search", json={"query": "Current racks?", "answer": True})
+    assert res.status_code == 200
+    assert answerer.facts == [["wipro_doc_2 amends wipro_doc_1 (valid from 2026-05-01)."]]
 
 
 @pytest.mark.parametrize("variant,chunk_id", [("v1", "c-v1"), ("v2", "c-v2"), ("bm25", "c-bm25")])

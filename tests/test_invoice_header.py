@@ -96,7 +96,7 @@ def test_derived_candidates_pass_the_jsonb_import_checks(tmp_path):
     path.write_bytes((json.dumps(out) + '\n').encode('utf-8'))
     path.with_suffix('.manifest.json').write_text(json.dumps(
         {'method': 'slm', 'model': 'test-model', 'model_digest': 'rev',
-         'output_sha256': text_hash(path.read_bytes().decode('utf-8'))}))
+         'output_sha256': text_hash(path.read_bytes().decode('utf-8'))}), encoding='utf-8', newline='')
     payload = ExtractionRun.load(path).payload('d1', text, [{'chunk_id': 'c1', 'char_start': 0, 'char_end': len(text)}])
     fields = sorted(c['field'] for c in payload['attributes']['values'].values())
     assert fields == ['document_type', 'service_period', 'supplier_name']

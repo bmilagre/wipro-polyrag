@@ -246,8 +246,8 @@
         }
       },
       "inputs": {
-        "predictions": "/home/projectadmin/wipro-runs/gliner/opt-twopass-20261114T101009Z-ea6a4134c10c/cuad-test/candidates.jsonl",
-        "gold": "/home/projectadmin/wipro-rag-datasets/datasets/cuad/build/extraktion"
+        "predictions": "~/wipro-runs/gliner/opt-twopass-20261114T101009Z-ea6a4134c10c/cuad-test/candidates.jsonl",
+        "gold": "~/wipro-rag-datasets/datasets/cuad/build/extraktion"
       }
     },
     "slm_reference": {

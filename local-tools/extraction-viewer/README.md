@@ -21,7 +21,7 @@ In der App absolute Pfade eintragen. Fundorte relativ zum Projektverzeichnis:
 | GLiNER-Run (einzelner Run-Ordner) | Beliebiger lokaler Ordner mit GLiNER-Ergebnissen, z. B. unter `runs/gliner/` |
 | SLM-Run (einzelner Run-Ordner) | Beliebiger lokaler Ordner mit SLM-Ergebnissen, z. B. unter `runs/slm/` |
 
-Auf der VM liegen Runs getrennt unter `/home/projectadmin/wipro-runs/gliner/` und `/home/projectadmin/wipro-runs/slm/`. Korpus und Gold liegen separat im Datensatzprojekt. `GLINER_RUN` im SLM-Run verweist, falls vorhanden, auf den zugehörigen GLiNER-Run.
+Auf der VM liegen Runs getrennt unter `~/wipro-runs/gliner/` und `~/wipro-runs/slm/`. Korpus und Gold liegen separat im Datensatzprojekt. `GLINER_RUN` im SLM-Run verweist, falls vorhanden, auf den zugehörigen GLiNER-Run.
 
 ## Bedienung
 

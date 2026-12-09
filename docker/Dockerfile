@@ -1,6 +1,6 @@
-# WIPRO-Datenbankimage: PostgreSQL 18.4 + pgvector 0.8.2 + pg_search + Apache AGE.
+# WIPRO-Datenbankimage: PostgreSQL 18.4 + pgvector 0.8.2 + pg_search + Apache AGE + pg_cron.
 # Gleiches Basisimage wie V1, daher bleibt das bestehende Daten-Volume nutzbar.
-# pg_search und AGE werden über shared_preload_libraries geladen (compose.yaml).
+# pg_search, AGE und pg_cron werden über shared_preload_libraries geladen (compose.yaml).
 # Linux-Container: native Builds für amd64 (Intel/AMD) und arm64 (z. B. Apple Silicon).
 FROM pgvector/pgvector:0.8.2-pg18 AS retrieval
 
@@ -25,23 +25,38 @@ RUN set -eux; \
     apt-get purge -y --auto-remove curl; \
     rm -rf /var/lib/apt/lists/*
 
-# AGE wird für die jeweilige Zielarchitektur gegen PostgreSQL 18 gebaut.
-FROM retrieval AS age-build
+# AGE und pg_cron werden für die jeweilige Zielarchitektur gegen PostgreSQL 18 gebaut.
+FROM retrieval AS ext-build
 
 ARG AGE_VERSION=1.7.0
 ARG AGE_SHA512=129e64d70ec82e0fb47202145af45915b335048472c9a869129c31e4cb59f15a271a929a36a7abb2822272591e6476786c36908cb35a10cd73f2ecd0a617d3bb
+ARG PG_CRON_VERSION=1.6.7
+ARG PG_CRON_SHA256=d950bc29155f31017567e23a31d268ff672e98276c0e9d062512fb7870351f03
 
+# Header exakt auf die Serverversion des Basisimages pinnen: neuere postgresql-server-dev-18
+# (z. B. 18.7) erzeugen Bibliotheken mit Symbolen, die der 18.4-Server nicht kennt
+# (AGE: undefined symbol heap_datum_check). Ältere Versionen liegen nur noch im pgdg-Archiv.
 RUN set -eux; \
+    pg_version="$(dpkg-query -W -f='${Version}' postgresql-18)"; \
+    echo "deb [ signed-by=/usr/local/share/keyrings/postgres.gpg.asc ] http://apt-archive.postgresql.org/pub/repos/apt bookworm-pgdg-archive main" \
+      > /etc/apt/sources.list.d/pgdg-archive.list; \
     apt-get update; \
     apt-get install -y --no-install-recommends \
-      build-essential bison flex curl postgresql-server-dev-18; \
+      build-essential bison flex curl "postgresql-server-dev-18=${pg_version}"; \
     curl -fsSL --connect-timeout 20 --max-time 180 -o /tmp/age.tar.gz \
       "https://archive.apache.org/dist/age/PG18/${AGE_VERSION}/apache-age-${AGE_VERSION}-src.tar.gz"; \
     echo "${AGE_SHA512}  /tmp/age.tar.gz" | sha512sum -c -; \
     mkdir /tmp/age; \
     tar -xzf /tmp/age.tar.gz -C /tmp/age --strip-components=1; \
     make -C /tmp/age PG_CONFIG=/usr/lib/postgresql/18/bin/pg_config -j2; \
-    make -C /tmp/age PG_CONFIG=/usr/lib/postgresql/18/bin/pg_config DESTDIR=/opt/age-install install
+    make -C /tmp/age PG_CONFIG=/usr/lib/postgresql/18/bin/pg_config DESTDIR=/opt/ext-install install; \
+    curl -fsSL --connect-timeout 20 --max-time 180 -o /tmp/pg_cron.tar.gz \
+      "https://github.com/citusdata/pg_cron/archive/refs/tags/v${PG_CRON_VERSION}.tar.gz"; \
+    echo "${PG_CRON_SHA256}  /tmp/pg_cron.tar.gz" | sha256sum -c -; \
+    mkdir /tmp/pg_cron; \
+    tar -xzf /tmp/pg_cron.tar.gz -C /tmp/pg_cron --strip-components=1; \
+    make -C /tmp/pg_cron PG_CONFIG=/usr/lib/postgresql/18/bin/pg_config -j2; \
+    make -C /tmp/pg_cron PG_CONFIG=/usr/lib/postgresql/18/bin/pg_config DESTDIR=/opt/ext-install install
 
 FROM retrieval AS v3
-COPY --from=age-build /opt/age-install/ /
+COPY --from=ext-build /opt/ext-install/ /

@@ -259,7 +259,8 @@ def extract_to_file(corpus, output, *, model, ollama_url='http://localhost:11434
             started = time.perf_counter()
             written, incomplete, error = 0, 0, None
             try:
-                with output.open('a', encoding='utf-8') as stream, raw_path.open('a', encoding='utf-8') as raw_stream:
+                with output.open('a', encoding='utf-8', newline='') as stream, \
+                        raw_path.open('a', encoding='utf-8', newline='') as raw_stream:
                     for number, (doc, (row, raw)) in enumerate(run_parallel(todo, extractor.extract, workers), 1):
                         stream.write(json.dumps(row, ensure_ascii=False, allow_nan=False) + '\n')
                         stream.flush()
@@ -296,7 +297,7 @@ def extract_to_file(corpus, output, *, model, ollama_url='http://localhost:11434
                     'ollama_version': ollama_version, 'seconds_total': summary['seconds_total'],
                     'hosts': summary['hosts'], 'segments': summary['segments'],
                     'output_sha256': text_hash(output.read_bytes().decode('utf-8'))}
-        manifest_path.write_text(json.dumps(manifest, indent=2) + '\n', encoding='utf-8')
+        manifest_path.write_text(json.dumps(manifest, indent=2) + '\n', encoding='utf-8', newline='')
         if not complete:
             raise ValueError(f"Relation run is incomplete ({sum(not r['complete'] for r in rows)} documents); "
                              'its manifest blocks graph synchronization. Rerun with --resume to retry them.')

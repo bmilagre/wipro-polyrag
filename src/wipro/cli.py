@@ -13,11 +13,21 @@ from .corpus import read_jsonl
 from .embedding import DEFAULT_BATCH_SIZE, OllamaEmbedder, validate_batch_size
 from .evaluation import retrieval_metrics
 from .progress import IngestProgress
-from .store import DEFAULT_DOCUMENT_BATCH_SIZE, IngestStats, Store
+from .store import (DEFAULT_DOCUMENT_BATCH_SIZE, DEFAULT_HNSW_EF_SEARCH, DEFAULT_IVFFLAT_PROBES,
+                    VECTOR_INDEX_MODES, IngestStats, Store, VectorSearch)
 
 
 def emit(value):
     print(json.dumps(value, ensure_ascii=False, allow_nan=False))
+
+
+def with_maintenance(store, result, *, dry_run=False):
+    """After a completed import, run the in-database maintenance and report it (docs/pflege.md)."""
+    maintain = getattr(store, "maintain", None)
+    if dry_run or maintain is None or not isinstance(result, dict):
+        return result
+    maintenance = maintain("import")
+    return {**result, "maintenance": maintenance} if maintenance else result
 
 
 def report_ingest_stats(progress, timings, *, label="Importzeiten"):
@@ -41,7 +51,11 @@ def retrieve(variant, query, store, embedder, manifest, *, as_of=None, v3=None):
     vector = embedder.embed(query, query=True).vector
     embedding_seconds = time.perf_counter() - started
     if variant == "v1":
-        return store.search(vector, manifest), {}
+        hits = store.search(vector, manifest)
+        vector_index = getattr(store, "vector_search_config", lambda: None)()
+        # The exact V1 keeps its record without retrieval_config_id; an ANN run is marked.
+        return hits, ({"retrieval_config_id": digest({"v1": {"top_k": 5}, "vector_index": vector_index})}
+                      if vector_index else {})
     hits, details = store.search_hybrid(vector, query, manifest)
     return hits, {"retrieval_config_id": digest(details.pop("retrieval_config")),
                   "timings": {"embedding_seconds": embedding_seconds, **details.pop("timings")},
@@ -89,7 +103,7 @@ def _make_answerer(cfg, args):
     return answerer
 
 
-def main():
+def main(argv=None):
     parser = argparse.ArgumentParser(description="WIPRO: exact vector (V1) and hybrid BM25/RRF (V2) retrieval")
     parser.add_argument("--config", type=Path, default=Path("wipro.toml"))
     sub = parser.add_subparsers(dest="command", required=True)
@@ -199,7 +213,14 @@ def main():
                                   "context go to the answer prompt (with --answer; own answer configuration)")
         command.add_argument("--graph", default="wipro_knowledge", help="V3: AGE graph name")
         command.add_argument("--answer-model", default="gemma4:e4b", help="Local answer model (Ollama)")
-    args = parser.parse_args()
+        command.add_argument("--vector-index", choices=VECTOR_INDEX_MODES, default="exact",
+                             help="Vector search path: exact (default, reference of all measurements) or the "
+                                  "approximate hnsw/ivfflat index from database/vector-<mode>.sql")
+        command.add_argument("--ef-search", type=int, default=DEFAULT_HNSW_EF_SEARCH,
+                             help="hnsw: candidate list size per query (recall vs. speed)")
+        command.add_argument("--probes", type=int, default=DEFAULT_IVFFLAT_PROBES,
+                             help="ivfflat: lists searched per query (recall vs. speed)")
+    args = parser.parse_args(argv)
     if args.command == "ingest":
         try:
             validate_batch_size(args.batch_size)
@@ -216,7 +237,8 @@ def main():
             raise ValueError('Set DATABASE_URL to the target experiment database.')
         store = Store(dsn)
         try:
-            emit(store.import_extractions(run, replace=args.replace, dry_run=args.dry_run))
+            emit(with_maintenance(store, store.import_extractions(run, replace=args.replace, dry_run=args.dry_run),
+                                 dry_run=args.dry_run))
         finally:
             store.close()
         return
@@ -226,7 +248,7 @@ def main():
             raise ValueError('Set DATABASE_URL to the target experiment database.')
         store = Store(dsn)
         try:
-            emit(store.project_attributes(dry_run=args.dry_run))
+            emit(with_maintenance(store, store.project_attributes(dry_run=args.dry_run), dry_run=args.dry_run))
         finally:
             store.close()
         return
@@ -254,8 +276,11 @@ def main():
         store = Store(dsn)
         try:
             graph = GraphStore(store.conn, args.graph)
-            emit(graph.initialize(args.migration) if args.command == 'init-graph' else
-                 graph.sync(run, dry_run=args.dry_run, namespace=args.entity_namespace, rules=tuple(args.rule)))
+            if args.command == 'init-graph':
+                emit(graph.initialize(args.migration))
+            else:
+                emit(with_maintenance(store, graph.sync(run, dry_run=args.dry_run, namespace=args.entity_namespace,
+                                                        rules=tuple(args.rule)), dry_run=args.dry_run))
         finally:
             store.close()
         return
@@ -277,6 +302,7 @@ def main():
     store = None
     v3 = None
     answerer = None
+    service = None
     progress = IngestProgress(enabled=not args.no_progress) if args.command == "ingest" else None
     try:
         if progress:
@@ -291,7 +317,8 @@ def main():
         if progress:
             progress.message("Import: PostgreSQL-Verbindung herstellen ...")
         store = Store(dsn)
-        service = None
+        if args.command in ("search", "evaluate", "serve"):
+            store.vector_search = VectorSearch(args.vector_index, ef_search=args.ef_search, probes=args.probes)
         if args.command in ("search", "evaluate") and args.variant == "v3":
             v3 = _make_v3(cfg, store, args)
         if args.command in ("search", "evaluate") and args.answer:
@@ -336,11 +363,12 @@ def main():
                 raise ValueError("Corpus changed during import; retrieval remains disabled.")
             store.finish_corpus()
             progress.message("Import abgeschlossen. Retrieval ist freigegeben.")
-            emit({**counts, "corpus_sha256": corpus_hash, "extension": args.extend, "ready": True,
-                  "embedding_batch_size": args.batch_size,
-                  "document_batch_size": args.document_batch_size,
-                  "ingestion_stats": timings,
-                  "embedding_token_diagnostics": getattr(embedder, "token_diagnostics", {})})
+            emit(with_maintenance(store, {
+                **counts, "corpus_sha256": corpus_hash, "extension": args.extend, "ready": True,
+                "embedding_batch_size": args.batch_size,
+                "document_batch_size": args.document_batch_size,
+                "ingestion_stats": timings,
+                "embedding_token_diagnostics": getattr(embedder, "token_diagnostics", {})}))
         elif args.command == "init-bm25":
             if args.repin:
                 emit({"repinned": True, **store.repin_bm25(manifest)})
@@ -433,9 +461,17 @@ def main():
             store.close()
 
 
-if __name__ == "__main__":
+def run(argv=None):
+    """Console entry point: expected failures end with a short message and exit code 1.
+
+    main() keeps raising, so tests and scripts calling it directly still see the exception.
+    """
     try:
-        main()
+        main(argv)
     except (ValueError, OSError, httpx.HTTPError) as exc:
         print(f"WIPRO stopped: {exc}", file=sys.stderr)
         sys.exit(1)
+
+
+if __name__ == "__main__":
+    run()

@@ -131,9 +131,9 @@ def test_v2_confirmations_pass_the_jsonb_import_checks(tmp_path):
     out = run(CONTRACT, {'document_identifier': [ent(CONTRACT, 'RWC-MSA-2025-0731')],
                          'effective_date': [ent(CONTRACT, '2025-08-01')]})
     path = tmp_path / 'candidates.jsonl'
-    path.write_text(json.dumps(out) + '\n')
+    path.write_text(json.dumps(out) + '\n', encoding='utf-8', newline='')
     path.with_suffix('.manifest.json').write_text(json.dumps(
-        {'method': 'slm', 'model': 'test-model', 'model_digest': 'rev', 'output_sha256': text_hash(path.read_text())}))
+        {'method': 'slm', 'model': 'test-model', 'model_digest': 'rev', 'output_sha256': text_hash(path.read_text(encoding='utf-8'))}), encoding='utf-8', newline='')
     payload = ExtractionRun.load(path).payload('d1', CONTRACT, [{'chunk_id': 'c1', 'char_start': 0,
                                                                  'char_end': len(CONTRACT)}])
     assert {c['field'] for c in payload['attributes']['values'].values()} == {'document_identifier', 'effective_date'}
