@@ -1,6 +1,7 @@
 # Antwortbewertung der Hauptmessung (E27)
 
-Stand 08.12.2026, von Bruno freigegeben. Umsetzung auf Branch `docs/antwortbewertung`.
+Stand 09.12.2026, von Bruno freigegeben. Umsetzung auf Branch `docs/antwortbewertung`. Abgeschlossen
+am 09.12.2026 (E57). Ergebnisse: [Antwortbewertung der Hauptmessung](evaluation.md#antwortbewertung-der-hauptmessung-e27-e56-09122026).
 
 ## Zweck
 
@@ -186,7 +187,9 @@ Erweiterung von `scripts/answer_rating.py`, bestehende Befehle bleiben gleich.
   Schreibt `auto.csv` und ein Protokoll mit Konfigurations-ID.
 - `erag-export`: wandelt `retrieval.jsonl` in das Antwortformat des Benchmarks.
 - `validieren`: Automatik gegen die menschliche Referenz.
-- `auswerten` nimmt zusätzlich `auto.csv` und gibt Quoten und Bootstrap aus.
+- `auswerten --auto auto.csv`: Validierung gegen die menschliche Referenz, Erfolgsquoten der
+  Automatik je Variante und Klasse, gepaarter Bootstrap (Redwood nach Familien, EnterpriseRAG nach
+  Fragen). Die zweite Bewertung darf nur einen Teil abdecken, der Konsens ersetzt genau diese Zeilen.
 
 Tests für Literale, Normalisierung, Regelwerte und Validierungsmasse mit kleinen Beispielen.
 
@@ -208,7 +211,7 @@ Stichprobe mit der menschlichen Referenz berichtet, die Automatik nur ergänzend
 - LLM über die OpenAI-API (`gpt-5.4`, `gpt-5-mini`), ein Schlüssel von Bruno.
 - Stichprobe 25 Fragen (75 Antworten), Bruno alle, Cyrill 30.
 - Schwellen bei schwacher Automatik: 10 % und Kappa 0.6.
-- Offen: Zusage von Cyrill zur Zweitbewertung (E51 nennt ihn bei der Antwortbewertung).
+- Zweitbewertung durch Cyrill erledigt (09.12.2026), Konsens in E57.
 
 ## Dem Umsetzenden überlassen
 

@@ -62,7 +62,7 @@ def percentile(xs: list[float], p: float) -> float:
 
 
 def bootstrap(runs: dict[str, dict], cluster: str, reference: str, resamples: int = 2000,
-              level: float = 0.95, seed: int = 0) -> dict:
+              level: float = 0.95, seed: int = 0, metrics: tuple[str, ...] = METRICS) -> dict:
     questions = sorted(next(iter(runs.values())))
     for name, values in runs.items():
         if sorted(values) != questions:
@@ -76,7 +76,7 @@ def bootstrap(runs: dict[str, dict], cluster: str, reference: str, resamples: in
     lo, hi = (1 - level) / 2, 1 - (1 - level) / 2
     result = {'cluster': cluster, 'clusters': len(keys), 'questions': len(questions), 'resamples': resamples,
               'level': level, 'seed': seed, 'reference': reference, 'metrics': {}}
-    for metric in METRICS:
+    for metric in metrics:
         point = {name: mean(values, questions, metric) for name, values in runs.items()}
         if all(v is None for v in point.values()):
             continue

@@ -393,3 +393,69 @@ def test_prefetch_fills_the_cache_in_parallel(tmp_path):
     assert judge.prefetch(['a', 'b', 'a'], workers=2) == 2
     assert sorted(calls) == ['a', 'b']
     assert ar.Judge(tmp_path / 'c.jsonl', model='m').ask('b', ('quellenstuetzung',))['quellenstuetzung'] == 1
+
+
+def test_second_rater_may_cover_a_part_and_consensus_replaces_those_rows(sheet):
+    root, q, out, meta = sheet
+    base = {('v1', 'Z1-01'): ('0', '2', ''), ('v3', 'Z1-01'): ('2', '1', ''), ('v3', 'W-01'): ('', '', 'unnoetig')}
+    fill(root / 'a.csv', ratings_for(meta, base))
+    part = [r for r in ratings_for(meta, {**base, ('v3', 'Z1-01'): ('2', '2', '')}) if meta['items'][r[0]]['run'] == 'v3'
+            and meta['items'][r[0]]['query_id'] == 'Z1-01']
+    fill(root / 'b.csv', part)
+    args = ['auswerten', str(out / 'schluessel.json'), '--questions', str(q),
+            '--bewertung', str(root / 'a.csv'), '--bewertung', str(root / 'b.csv')]
+    assert ar.main(args) == 1
+    assert ar.main(args + ['--konsens', str(root / 'b.csv'), '--out', str(root / 'e.json')]) == 0
+    report = json.loads((root / 'e.json').read_text(encoding='utf-8'))
+    assert report['uebereinstimmung']['antworten'] == 1
+    assert report['ergebnis']['v3']['alle']['erfolg'] == 1          # consensus replaced the first rater's 2/1
+    with pytest.raises(SystemExit):                                  # consensus must match the second rater's answers
+        ar.main(args + ['--konsens', str(root / 'a.csv')])
+
+
+def test_rates_refer_to_the_questions_of_the_key_not_the_whole_file(sheet, tmp_path):
+    root, q, out, meta = sheet
+    extra = tmp_path / 'mehr.jsonl'
+    extra.write_text(q.read_text(encoding='utf-8') + '\n' + json.dumps({'query_id': 'Z1-02', 'klasse': 'Z1'}),
+                     encoding='utf-8')
+    fill(root / 'a.csv', ratings_for(meta, {('v1', 'Z1-01'): ('2', '2', ''), ('v3', 'Z1-01'): ('2', '2', ''),
+                                            ('v3', 'W-01'): ('2', '2', '')}))
+    assert ar.main(['auswerten', str(out / 'schluessel.json'), '--questions', str(extra),
+                    '--bewertung', str(root / 'a.csv'), '--out', str(root / 'e.json')]) == 0
+    result = json.loads((root / 'e.json').read_text(encoding='utf-8'))['ergebnis']
+    assert result['v3']['alle']['fragen'] == 2 and result['v3']['Z1']['fragen'] == 1
+    assert result['v1']['alle']['fragen'] == 2 and result['v1']['alle']['erfolgsquote'] == 0.5
+
+
+def test_auto_summary_rates_classes_and_paired_differences():
+    def row(run, qid, k, s, e='', status='regel'):
+        return (run, qid), {'run': run, 'query_id': qid, 'korrektheit': k, 'quellenstuetzung': s,
+                            'enthaltung': e, 'status': status}
+    qids = ['Z1-AAA-BBB-01', 'Z1-AAA-BBB-02', 'W-CCC-DDD-01', 'W-CCC-DDD-02']
+    questions = {qid: {'klasse': qid.split('-')[0]} for qid in qids}
+    auto = dict([row('rw-v1', qid, '2', '2') if i == 0 else row('rw-v1', qid, '1', '2') for i, qid in enumerate(qids)]
+                + [row('rw-v3', qid, '2', '2') for qid in qids[:3]] + [row('rw-v3', qids[3], '', '', 'unnoetig')])
+    result = ar.auto_summary(auto, questions, resamples=200)['rw']
+    assert result['varianten']['v1']['alle']['erfolgsquote'] == 0.25
+    assert result['varianten']['v3']['Z1']['erfolgsquote'] == 1 and result['varianten']['v3']['W']['enthaltung_unnoetig'] == 1
+    assert result['bootstrap']['v3 - v1']['difference'] == 0.5
+    assert result['bootstrap']['einstellungen']['cluster'] == 'family' and result['bootstrap']['einstellungen']['clusters'] == 2
+
+
+def test_evaluation_rejects_bad_input(sheet):
+    root, q, out, meta = sheet
+    fill(root / 'a.csv', ratings_for(meta, {('v1', 'Z1-01'): ('2', '2', ''), ('v3', 'Z1-01'): ('2', '2', ''),
+                                            ('v3', 'W-01'): ('2', '2', '')}))
+    fill(root / 'leer.csv', [])
+    base = ['auswerten', str(out / 'schluessel.json'), '--questions', str(q), '--bewertung', str(root / 'a.csv')]
+    for extra in (['--bewertung', str(root / 'leer.csv')], ['--resamples', '0']):
+        with pytest.raises(SystemExit):
+            ar.main(base + extra)
+    with pytest.raises(ValueError):                                  # one rater: a consensus must be complete
+        ar.main(base + ['--konsens', str(root / 'leer.csv')])
+
+
+def test_auto_summary_with_one_variant_has_no_bootstrap():
+    auto = {('rw-v1', 'Z1-AAA-BBB-01'): {'korrektheit': '2', 'quellenstuetzung': '2', 'enthaltung': '', 'status': 'regel'}}
+    result = ar.auto_summary(auto, {'Z1-AAA-BBB-01': {'klasse': 'Z1'}}, resamples=10)['rw']
+    assert result['bootstrap'] == {} and result['varianten']['v1']['alle']['erfolgsquote'] == 1

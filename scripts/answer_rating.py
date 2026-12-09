@@ -13,7 +13,11 @@
    disagreements) is required for the final numbers:
 
     python scripts/answer_rating.py auswerten bewertung/schluessel.json --questions fragen.jsonl \\
-        --bewertung a.csv [--bewertung b.csv --konsens konsens.csv] [--out ergebnis.json]
+        --bewertung a.csv [--bewertung b.csv --konsens konsens.csv] [--auto auto.csv] [--out ergebnis.json]
+
+   The second rater may cover only a part of the answers; the consensus then replaces exactly
+   those rows of the first rater. With --auto the report adds the validation against this human
+   reference and the success rates of the automatic rating with paired bootstrap.
 
 3) Stratified sample for the main measurement (E56), drawn before any automatic rating:
 
@@ -36,6 +40,7 @@ import argparse
 import collections
 import csv
 import hashlib
+import importlib.util
 import json
 import random
 import re
@@ -200,7 +205,9 @@ def weighted_kappa(pairs: list[tuple[int, int]], k: int = 3) -> float | None:
 
 
 def agreement(first: dict, second: dict) -> dict:
-    out = {}
+    """Agreement over the answers both raters rated (the second rater may cover only a part)."""
+    first = {b: first[b] for b in second if b in first}
+    out = {'antworten': len(first)}
     for field in ('korrektheit', 'quellenstuetzung'):
         both = [b for b in first if not first[b]['enthaltung'] and not second[b]['enthaltung']]
         pairs = [(int(first[b][field]), int(second[b][field])) for b in both]
@@ -212,11 +219,22 @@ def agreement(first: dict, second: dict) -> dict:
     return out
 
 
+def _group(question: dict) -> str:
+    """Redwood class (`klasse`) or EnterpriseRAG `question_type`."""
+    return question.get('klasse') or question.get('question_type') or '–'
+
+
 def summarize(key: dict, ratings: dict, questions: dict) -> dict:
+    """Rates per run over the questions the key holds for that run (rated or technical failure)."""
     per_run = collections.defaultdict(lambda: collections.defaultdict(collections.Counter))
+    intended = collections.defaultdict(collections.Counter)
+    for item in list(key['items'].values()) + key['technical_failures']:
+        group = _group(questions.get(item['query_id'], {}))
+        intended[item['run']][group] += 1
+        intended[item['run']]['alle'] += 1
     for blind, item in key['items'].items():
         r = ratings[blind]
-        klasse = questions[item['query_id']].get('klasse') or '–'
+        klasse = _group(questions[item['query_id']])
         for group in ('alle', klasse):
             c = per_run[item['run']][group]
             c['bewertet'] += 1
@@ -227,16 +245,14 @@ def summarize(key: dict, ratings: dict, questions: dict) -> dict:
             c[f'quellenstuetzung_{r["quellenstuetzung"]}'] += 1
             c['erfolg'] += r['korrektheit'] == '2' and r['quellenstuetzung'] == '2'
     for failure in key['technical_failures']:
-        klasse = questions.get(failure['query_id'], {}).get('klasse') or '–'
+        klasse = _group(questions.get(failure['query_id'], {}))
         for group in ('alle', klasse):
             per_run[failure['run']][group]['technischer_ausfall'] += 1
-    intended = collections.Counter(q.get('klasse') or '–' for q in questions.values())
-    intended['alle'] = len(questions)
     result = {}
     for run, groups in sorted(per_run.items()):
         result[run] = {}
         for group, c in sorted(groups.items()):
-            n = intended[group]
+            n = intended[run][group]
             result[run][group] = {'fragen': n, **dict(sorted(c.items())),
                                   'erfolgsquote': c['erfolg'] / n if n else None,
                                   'quote_unnoetige_enthaltung': c['enthaltung_unnoetig'] / n if n else None}
@@ -779,6 +795,63 @@ def validate(key: dict, human: dict[str, dict], auto: dict[tuple[str, str], dict
     return out
 
 
+def _bootstrap_module():
+    spec = importlib.util.spec_from_file_location('bootstrap_retrieval', Path(__file__).with_name('bootstrap_retrieval.py'))
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
+
+
+def auto_summary(auto: dict[tuple[str, str], dict], questions: dict, resamples: int = 2000,
+                 seed: int = 0) -> dict:
+    """Success rates of the automatic rating per data set, run and class, with paired bootstrap.
+
+    Runs are labelled `<data set>-<variant>` (rw-v1, erag-v3 …). Redwood is clustered by contract
+    family, EnterpriseRAG by question (as E51). A run's rate refers to all its rows; rows with status
+    `fehler` or `technischer_ausfall` count as no success.
+    """
+    boot = _bootstrap_module()
+    by_set = collections.defaultdict(dict)
+    for (run, qid), row in auto.items():
+        data_set, _, variant = run.rpartition('-')
+        by_set[data_set].setdefault(variant, {})[qid] = row
+    result = {}
+    for data_set, variants in sorted(by_set.items()):
+        block = {'varianten': {}}
+        for variant, rows in sorted(variants.items()):
+            groups = collections.defaultdict(collections.Counter)
+            for qid, row in rows.items():
+                for group in ('alle', _group(questions.get(qid, {}))):
+                    c = groups[group]
+                    c['fragen'] += 1
+                    c['erfolg'] += _success(row)
+                    if row['status'] in ('fehler', 'technischer_ausfall'):
+                        c['technischer_ausfall'] += 1
+                    elif row['enthaltung']:
+                        c[f'enthaltung_{row["enthaltung"]}'] += 1
+                    else:
+                        c[f'korrektheit_{row["korrektheit"]}'] += 1
+                        c[f'quellenstuetzung_{row["quellenstuetzung"]}'] += 1
+            block['varianten'][variant] = {g: {**dict(sorted(c.items())), 'erfolgsquote': c['erfolg'] / c['fragen']}
+                                           for g, c in sorted(groups.items())}
+        runs = {v: {qid: {'erfolg': float(_success(r))} for qid, r in rows.items()} for v, rows in variants.items()}
+        cluster = 'question' if data_set == 'erag' else 'family'
+        block['bootstrap'] = {}
+        if len(runs) < 2:
+            result[data_set] = block
+            continue
+        for reference in sorted(runs)[:-1]:
+            b = boot.bootstrap(runs, cluster, reference, resamples=resamples, seed=seed, metrics=('erfolg',))
+            info = {k: b[k] for k in ('cluster', 'clusters', 'questions', 'resamples', 'level', 'seed')}
+            block['bootstrap'].setdefault('_', info)
+            for name, d in b['metrics']['erfolg']['differences'].items():
+                if name.split(' - ')[0] > reference:
+                    block['bootstrap'][name] = d
+        block['bootstrap']['einstellungen'] = block['bootstrap'].pop('_')
+        result[data_set] = block
+    return result
+
+
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__.split('\n')[0])
     sub = parser.add_subparsers(dest='command', required=True)
@@ -791,9 +864,14 @@ def main(argv=None):
     sheet.add_argument('--zweit', type=Path, help='with --nur: partial sheet for the second rater (same blind ids)')
     evaluate = sub.add_parser('auswerten', help='rates, distributions and agreement from filled sheets')
     evaluate.add_argument('key', type=Path)
-    evaluate.add_argument('--questions', type=Path, required=True)
-    evaluate.add_argument('--bewertung', type=Path, action='append', required=True, help='one CSV per rater (max. 2)')
-    evaluate.add_argument('--konsens', type=Path, help='CSV after clarifying the disagreements (required with 2 raters)')
+    evaluate.add_argument('--questions', type=Path, action='append', required=True, help='one or more question files')
+    evaluate.add_argument('--bewertung', type=Path, action='append', required=True,
+                          help='one CSV per rater (max. 2); the first covers every answer, the second may cover a part')
+    evaluate.add_argument('--konsens', type=Path,
+                          help='consensus for the answers both rated (required with 2 raters; replaces those rows)')
+    evaluate.add_argument('--auto', type=Path, help='auto.csv: add rates and paired bootstrap of the automatic rating')
+    evaluate.add_argument('--resamples', type=int, default=2000)
+    evaluate.add_argument('--seed', type=int, default=0)
     evaluate.add_argument('--out', type=Path)
     export = sub.add_parser('erag-export', help='answer file for the official EnterpriseRAG evaluation')
     export.add_argument('run', type=Path)
@@ -943,10 +1021,16 @@ def main(argv=None):
         print(text)
         return 0
     key = json.loads(args.key.read_text(encoding='utf-8'))
-    questions = _questions(args.questions)
+    questions = {}
+    for path in args.questions:
+        questions.update(_questions(path))
     if len(args.bewertung) > 2:
         parser.error('at most two raters')
-    ratings = [read_ratings(path, key['items']) for path in args.bewertung]
+    if args.resamples < 1:
+        parser.error('--resamples must be at least 1')
+    ratings = [read_ratings(path, key['items'], partial=i > 0) for i, path in enumerate(args.bewertung)]
+    if len(ratings) == 2 and not ratings[1]:
+        parser.error('the second rating file is empty')
     report = {}
     if len(ratings) == 2:
         report['uebereinstimmung'] = agreement(*ratings)
@@ -955,9 +1039,19 @@ def main(argv=None):
             print('Zwei Bewertungen ohne --konsens: Abweichungen klären, dann mit --konsens auswerten.',
                   file=sys.stderr)
             return 1
-    final = read_ratings(args.konsens, key['items']) if args.konsens else ratings[0]
+    final = dict(ratings[0])
+    if args.konsens:
+        consensus = read_ratings(args.konsens, key['items'], partial=len(ratings) == 2)
+        if len(ratings) == 2 and set(consensus) != set(ratings[1]):
+            parser.error('--konsens must cover exactly the answers of the second rater')
+        final.update(consensus)
     report['ergebnis'] = summarize(key, final, questions)
     report['technische_ausfaelle'] = key['technical_failures']
+    if args.auto:
+        auto = read_auto(args.auto)
+        report['validierung'] = validate(key, final, auto)
+        report['automatik'] = auto_summary(auto, questions, args.resamples, args.seed)
+        report['automatik_eingabe'] = {'path': str(args.auto), 'sha256': _sha(args.auto)}
     text = json.dumps(report, indent=2, ensure_ascii=False)
     if args.out:
         args.out.write_text(text + '\n', encoding='utf-8')
