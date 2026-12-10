@@ -807,6 +807,62 @@ V3-T Muss-Dokumente und verliert optionale Dokumente. Der Vorteil bei Ranking un
 kommt aus dem eingefrorenen V3 und zeigt sich bei Top 3 deutlicher als bei Top 5. Auf
 EnterpriseRAG ist keine Aussage möglich, weil die Regel dort nie greift.
 
+#### Nachtrag: Antworten zu V3-T auf den Testfragen (E58, gemessen 09.12.2026)
+
+Damit der Effekt von V3-T auch auf die Antworten messbar ist, wurden die 196 Testfragen mit V3-T
+und Antworten gerechnet. Gleicher Ordner und Quellstand wie E52 (`11ae65497ddb`, Tree wie
+`99310c8f1dc4`), Antwortkonfiguration E50 (`c7389945…`, wie V3 und V3-G ohne Versionskontext).
+Phase `v3t-antworten` in `scripts/hauptmessung/haupt.sh` (fünf Aufwärmfragen mit Antworten, dann
+`test-01` bis `test-04`). Der Server-Wrapper `lauf-antworten.sh` pausierte während des Laufs die
+pg_cron-Jobs (E55) und aktivierte sie danach wieder. Vorher wurden die 81 Dateien der früheren
+V3-T-Phasen mit SHA-256 erfasst (`SHA256-vor-antworten.txt`); nach dem Lauf unverändert.
+Lauf 09.12. 15:26–20:48 ohne Abbruch, 4'584–4'883 s je 49 Fragen.
+
+- **Technik.** 196 Fragen, keine technischen Fehler, nichts abgeschnitten, keine ungültigen Zitate,
+  zwei Antworten ohne Zitat (Z2-LSE-ZRH-10, Z2-VEN-NET-07). Das Retrieval ist identisch mit dem
+  Testlauf aus E52 (Top 5 bei allen 196 Fragen gleich).
+- **Gleiche Antworten.** Gegenüber V3 haben 126 Fragen dieselben Top 5. Bei allen 126 ist auch die
+  Antwort wörtlich gleich. Unterschiede gibt es also nur dort, wo die Regel den Kontext ändert
+  (70 Fragen).
+
+*Redwood-Test, 196 Fragen (Antwortläufe; V1–V3 aus `test-antworten`, V3-G aus E53).*
+
+| Variante | Recall@5 | MRR@5 | Muss-Recall@5 | „darf nicht“ | Chunks | Kontexttokens | Zitate je Antwort | ohne Zitat | Retrieval Median | Antwort Median | Antwort p95 |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| V1 | 0.696 | 0.717 | 0.857 | 0.847 | 5.00 | 1'480 | 1.87 | 3 | 1.1 s | 40.5 s | 51.6 s |
+| V2 | 0.681 | 0.642 | 0.793 | 0.770 | 5.00 | 1'432 | 2.04 | 1 | 1.2 s | 35.6 s | 48.9 s |
+| V3 | 0.481 | 0.711 | 0.737 | 0.735 | 5.00 | 1'761 | 1.75 | 1 | 42.4 s | 56.6 s | 69.0 s |
+| V3-T | 0.625 | 0.793 | 0.936 | 0.765 | 5.00 | 1'687 | 1.71 | 2 | 41.0 s | 54.5 s | 64.1 s |
+| V3-G ohne Versionskontext | 0.607 | 0.793 | 0.936 | 0.510 | 3.84 | 1'296 | 1.60 | 1 | 42.1 s | 49.8 s | 65.0 s |
+| V3-G mit Versionskontext | 0.607 | 0.793 | 0.936 | 0.510 | 3.84 | 1'296 | 1.60 | 0 | 40.4 s | 47.5 s | 62.8 s |
+
+*Grobe Wortprüfung gegen `answer_facts`* (`scripts/compare_v3_runs.py`; Zeichenkettenvergleich,
+keine Bewertung nach E27). „Voll korrekt“ heisst: alle Muss-Werte genannt, kein ungültiger Wert.
+
+| Variante | erwartete Werte genannt | ungültige Werte genannt | voll korrekt |
+|---|---:|---:|---:|
+| V1 | 190 / 203 | 83 / 454 | 112 / 196 |
+| V2 | 186 / 203 | 70 / 454 | – |
+| V3 | 173 / 203 | 88 / 454 | 117 / 196 |
+| V3-T | 189 / 203 | 61 / 454 | 134 / 196 |
+| V3-G ohne Versionskontext | 191 / 203 | 59 / 454 | 138 / 196 |
+| V3-G mit Versionskontext | 189 / 203 | 61 / 454 | – |
+
+Je Frage („voll korrekt“, besser / schlechter): V3-T gegen V3 19 / 2, V3-T gegen V1 45 / 23,
+V3-G ohne Versionskontext gegen V3-T 14 / 10. Muss-Recall@5 je Klasse (V1 / V3 / V3-T): Z1
+0.80 / 0.68 / 0.92, Z2 0.88 / 0.67 / 0.94, Z3 0.86 / 0.82 / 0.93, F 0.89 / 0.84 / 0.95, K 1.0 bei
+allen, W 0.25 / 0.67 / 0.67.
+
+**Einordnung.** Die Wortprüfung zeigt dieselbe Richtung wie das Retrieval: V3-T nennt deutlich
+mehr erwartete und weniger ungültige Werte als V3, gegenüber V1 etwa gleich viele erwartete und
+weniger ungültige. Die Prüfung ist grob: Ein alter Wert, der korrekt als Vorgeschichte genannt
+wird, zählt als Fehler, Umschreibungen werden nicht erkannt. Kein Bootstrap, keine Aussage über
+Richtigkeit. Weil die Regel aus Testfehlern stammt, gilt auch hier nur ein Hinweis. Offen: dieselbe
+Antwortbewertung nach E27 wie für V1–V3 auf die V3-T-Antworten anwenden.
+
+Auswertung: `zusammenfassen.sh v3t-antworten test` im Ablationsordner (Ergebnis in
+`v3t-antworten/gesamt/v3t`, SHA-256 von `retrieval.jsonl` beginnt mit `48690df904c1`).
+
 ### Einordnung gegenüber der Literatur und Ablation V3-G (E53, 07.12.2026, gemessen 08.12.2026)
 
 Anlass: Der Vorsprung von V3 gegenüber V1 ist kleiner als nach HybridRAG (Sarmah et al. 2024),
