@@ -856,8 +856,8 @@ allen, W 0.25 / 0.67 / 0.67.
 mehr erwartete und weniger ungültige Werte als V3, gegenüber V1 etwa gleich viele erwartete und
 weniger ungültige. Die Prüfung ist grob: Ein alter Wert, der korrekt als Vorgeschichte genannt
 wird, zählt als Fehler, Umschreibungen werden nicht erkannt. Kein Bootstrap, keine Aussage über
-Richtigkeit. Weil die Regel aus Testfehlern stammt, gilt auch hier nur ein Hinweis. Offen: dieselbe
-Antwortbewertung nach E27 wie für V1–V3 auf die V3-T-Antworten anwenden.
+Richtigkeit. Weil die Regel aus Testfehlern stammt, gilt auch hier nur ein Hinweis. Die Bewertung
+nach E27 steht unter [Antwortbewertung der Ablationen](#antwortbewertung-der-ablationen-v3-t-und-v3-g-e59-11122026).
 
 Auswertung: `zusammenfassen.sh v3t-antworten test` im Ablationsordner (Ergebnis in
 `v3t-antworten/gesamt/v3t`, SHA-256 von `retrieval.jsonl` beginnt mit `48690df904c1`).
@@ -944,8 +944,8 @@ nicht.
 
 **Einordnung V3-G.** Der Gewinn liegt in weniger ungültigen Dokumenten im Kontext, ohne dass Ranking
 und Muss-Recall leiden. Der Preis ist ein kleinerer Kontext und etwas weniger Recall@5. Ob der
-Versionskontext die Antworten verbessert, zeigt erst die Antwortbewertung nach E27; sie ist für beide
-Antwortläufe noch nicht erfolgt. Auswertungen: `zusammenfassen.sh v3g-test test`,
+Versionskontext die Antworten verbessert, zeigt die Antwortbewertung nach E27 (siehe
+[Antwortbewertung der Ablationen](#antwortbewertung-der-ablationen-v3-t-und-v3-g-e59-11122026)). Auswertungen: `zusammenfassen.sh v3g-test test`,
 `v3g-antworten-ohne test`, `v3g-antworten test`, `v3g-erag erag`; Bootstrap mit
 `scripts/bootstrap_retrieval.py` (`--reference v1` bzw. `--reference v3t`); Ergebnisse als
 `ci.json` in `v3g-test` und `v3g-erag` auf dem Server.
@@ -1075,6 +1075,53 @@ python scripts/answer_rating.py auswerten $A/schluessel/schluessel.json \
   --bewertung $A/bogen-bruno/bewertung.csv --bewertung $A/bogen-cyrill/bewertung.csv \
   --konsens $A/konsens.csv --auto $A/auto/auto.csv --out $A/ergebnis.json
 ```
+
+### Antwortbewertung der Ablationen V3-T und V3-G (E59, 11.12.2026)
+
+Vor der Bewertung festgelegt (E59). Bewertet wurden die drei Antwortläufe auf den 196 Redwood-Testfragen:
+V3-T (E58), V3-G ohne und V3-G mit Versionskontext (E53). Nur die eingefrorene Automatik
+(`699f78514169…`, unverändert), keine Handbewertung. V1–V3 aus der Hauptmessung kommen vollständig
+aus dem Cache. 83 neue LLM-Urteile, keine technischen Fehler. Erfolg heisst K 2 und Q 2.
+
+*Erfolgsquote der Automatik in %, Redwood-Test (196 Fragen).*
+
+| Klasse | n | V1 | V2 | V3 | V3-T | V3-G ohne | V3-G mit |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| Z1 | 25 | 56.0 | 72.0 | 76.0 | 92.0 | 92.0 | 88.0 |
+| Z2 | 100 | 89.0 | 82.0 | 61.0 | 85.0 | 88.0 | 90.0 |
+| Z3 | 28 | 39.3 | 50.0 | 75.0 | 75.0 | 75.0 | 71.4 |
+| F | 19 | 73.7 | 68.4 | 84.2 | 94.7 | 94.7 | 89.5 |
+| K | 18 | 88.9 | 88.9 | 94.4 | 94.4 | 88.9 | 88.9 |
+| W | 6 | 33.3 | 50.0 | 83.3 | 83.3 | 83.3 | 83.3 |
+| **alle** | 196 | 74.5 | 74.5 | 70.9 | 86.2 | 87.2 | 86.7 |
+
+*Gepaarter Bootstrap über die acht Familien (2'000 Ziehungen, Seed 0, 95 %-Intervall, Prozentpunkte)
+und Fragen besser / schlechter.*
+
+| Vergleich | Differenz | Intervall | besser / schlechter |
+|---|---:|---|---:|
+| V3-T − V3 | +15.3 | [+6.2, +24.1] | 31 / 1 |
+| V3-T − V1 | +11.7 | [+3.4, +20.6] | 36 / 13 |
+| V3-G ohne − V3-T | +1.0 | [0.0, +2.2] | 5 / 3 |
+| V3-G mit − V3-G ohne | −0.5 | [−3.3, +1.9] | 2 / 3 |
+| V3-G mit − V1 | +12.2 | [+5.4, +19.5] | – |
+
+- **Der Typfilter war der Hauptfehler von V3.** V3-T holt in Z2 24 Punkte auf (61 → 85) und verliert
+  nur eine Frage gegenüber V3. Gegenüber V1 ist V3-T insgesamt besser, vor allem in Z1, Z3, F und W.
+  In Z2 bleibt V1 knapp vorne (89 gegen 85).
+- **V3-G bringt bei den Antworten kaum etwas.** Weniger ungültige Dokumente im Kontext (E53) ändern
+  die Erfolgsquote nur um +1.0 Punkt. Der Versionskontext ändert 112 Antworttexte, die Erfolgsquote
+  aber nicht (−0.5, Intervall über 0).
+- **Einordnung.** Nachanalyse, keine Bestätigung von H1: Die Regel von V3-T stammt aus Fehlern auf
+  denselben Testfragen. Die Intervalle beruhen auf nur acht Familien.
+- **Grenzen.** Die Automatik ist nur an V1–V3 validiert (Redwood 4.5 % falsche Erfolge, E57). Für
+  Antworten mit Versionskontext ist sie nicht eigens geprüft. Eine Zufallsstichprobe von Hand wäre zu
+  klein gewesen, um die 10 %-Grenze zu prüfen (E59).
+
+Ergebnisse in `results/ablationen/antwortbewertung/` (`auto.csv`, `auto.json`, `ergebnis.json`, Cache
+`llm-urteile.jsonl`). Eingaben: SHA-256 V3-T `48690df904c1…`, V3-G ohne `4cc898d69139…`, V3-G mit
+`5e73dc1e6b54…`. Befehl wie in der Hauptmessung (`answer_rating.py auto` mit den Labels `rw-v1` bis
+`rw-v3`, `rw-v3t`, `rw-v3g`, `rw-v3gv`), Zusammenfassung mit `auto_summary`.
 
 ## Arbeitsstand Messumgebung und Akzeptanzgrenzen (09.11.2026)
 

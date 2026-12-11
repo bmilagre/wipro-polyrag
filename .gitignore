@@ -26,3 +26,4 @@ dump.sql.gz
 
 # Rohantworten der Hauptmessung vom Server (~48 MB); Hashes in docs/entscheidungen.md (E56)
 /results/hauptmessung/
+/results/ablationen/
