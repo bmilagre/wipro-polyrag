@@ -734,3 +734,98 @@ def test_version_context_without_graph_has_no_facts_and_fill_only_applies_with_g
     hits, extra = V3Retriever(FakeStore(), FakeInterpreter(output), fill_graph_only=True,
                               version_context=True).retrieve(Q, None, FakeEmbedder(), {})
     assert len(hits) == 5 and extra['version_facts'] == []             # no graph candidates: the fill stays
+
+
+# --- performance: vector index modes and index-served filters (docs/performance.md) -------------
+
+def _performance_statements() -> list[str]:
+    """SQL statements of database/performance.sql without comments and psql meta-commands."""
+    lines = [line for line in Path('database/performance.sql').read_text(encoding='utf-8').splitlines()
+             if line.strip() and not line.lstrip().startswith(('--', '\\'))]
+    return [statement.strip() for statement in '\n'.join(lines).split(';') if statement.strip()]
+
+
+def test_vector_search_validates_mode_and_parameters():
+    from wipro.store import VectorSearch
+    assert VectorSearch().mode == 'exact'
+    for bad in ({'mode': 'annoy'}, {'mode': 'hnsw', 'ef_search': 0}, {'mode': 'ivfflat', 'probes': 1.5}):
+        with pytest.raises(ValueError):
+            VectorSearch(**bad)
+
+
+def test_v3_config_marks_only_an_ann_vector_index():
+    output = raw(times=[{'text': '7 May 2026', 'role': 'validity'}])
+    store = FakeStore()
+    exact_config = V3Retriever(store, FakeInterpreter(output)).config()
+    assert 'vector_index' not in exact_config                          # frozen V3 keeps its configuration ID
+    store.vector_search_config = lambda: None
+    assert V3Retriever(store, FakeInterpreter(output)).config() == exact_config
+    store.vector_search_config = lambda: {'mode': 'hnsw', 'ef_search': 200}
+    assert V3Retriever(store, FakeInterpreter(output)).config()['vector_index'] == {'mode': 'hnsw', 'ef_search': 200}
+
+
+def test_ann_modes_need_their_index_and_rank_like_exact(db, monkeypatch):
+    from wipro.store import VectorSearch
+    store, manifest = db
+    monkeypatch.setattr(store, '_verify_ready', lambda manifest: None)
+    for doc_id, vector in (('a', (1.0, 0.0)), ('b', (0.9, 0.1)), ('c', (0.5, 0.5)), ('d', (0.0, 1.0))):
+        _doc(store, doc_id, vector=vector)
+    exact = store.search_scoped([1.0, 0.0], manifest, exclude=['b'])
+    assert [h['doc_id'] for h in exact] == ['a', 'c', 'd'] and store.vector_search_config() is None
+
+    store.vector_search = VectorSearch('hnsw', ef_search=40)
+    with pytest.raises(ValueError, match='hnsw index'):
+        store.search_scoped([1.0, 0.0], manifest)
+    store.conn.execute('CREATE INDEX chunks_embedding_hnsw ON chunks USING hnsw (embedding vector_cosine_ops)')
+    store._vector_index_definition = None
+    assert store.search_scoped([1.0, 0.0], manifest, exclude=['b']) == exact
+    assert [h['doc_id'] for h in store.search_scoped([1.0, 0.0], manifest, include=['d', 'c'])] == ['c', 'd']
+    config = store.vector_search_config()
+    assert config['mode'] == 'hnsw' and config['ef_search'] == 40 and 'USING hnsw' in config['index']
+
+    # exact mode ignores an existing ANN index
+    store.vector_search = VectorSearch()
+    assert store.search_scoped([1.0, 0.0], manifest, exclude=['b']) == exact
+
+    # a second ANN index makes the mode ambiguous
+    store.conn.execute('CREATE INDEX chunks_embedding_ivfflat ON chunks USING ivfflat (embedding vector_cosine_ops) '
+                       'WITH (lists = 1)')
+    store.vector_search, store._vector_index_definition = VectorSearch('ivfflat', probes=1), None
+    with pytest.raises(ValueError, match='no other ANN index'):
+        store.search_scoped([1.0, 0.0], manifest)
+    store.conn.execute('DROP INDEX chunks_embedding_hnsw')
+    store._vector_index_definition = None
+    assert store.search_scoped([1.0, 0.0], manifest, exclude=['b']) == exact
+
+
+def test_exclusions_and_customer_filter_are_unchanged_through_the_indexes(db):
+    store, _ = db
+    _doc(store, 'old', valid=(date(2025, 1, 1), date(2026, 4, 1)), customer='Redwood Inference, Inc.')
+    _doc(store, 'other', customer='Other Corp', doc_type='invoice', service_period='2026-04-01/2026-05-01',
+         supplier='Fjordhall Data Centers AS')
+    _doc(store, 'unknown')
+    args = {'validity': (date(2026, 5, 7), date(2026, 5, 8)), 'customers': ['Redwood Inference, Inc.'],
+            'document_type': 'colocation_agreement'}
+    before = (store.v3_exclusions(**args), store.v3_parties(), sorted(store.v3_catalog_rows()['customers']),
+              store.list_documents(customer='Other Corp')['total'])
+    assert before[0] == {'old': ['interval'], 'other': ['service_period', 'customer', 'document_type']}
+    for statement in _performance_statements():
+        if statement.startswith('CREATE INDEX'):
+            store.conn.execute(statement)
+    with store.conn.transaction():
+        store.conn.execute('SET LOCAL enable_seqscan = off')            # force the index paths
+        after = (store.v3_exclusions(**args), store.v3_parties(), sorted(store.v3_catalog_rows()['customers']),
+                 store.list_documents(customer='Other Corp')['total'])
+    assert after == before
+
+
+def test_performance_sql_keeps_every_chunk_column_but_the_text_inline(db):
+    """With the 3 KB vector inline the row stays above the TOAST threshold; any column left
+    EXTENDED (e.g. doc_id) would then be moved out and read from TOAST on every doc_id filter."""
+    store, _ = db
+    store.conn.execute(next(s for s in _performance_statements() if s.startswith('ALTER TABLE chunks')))
+    storage = {row['attname']: row['attstorage'] for row in store.conn.execute(
+        "SELECT attname, attstorage FROM pg_attribute WHERE attrelid = 'chunks'::regclass "
+        "AND attnum > 0 AND NOT attisdropped AND attlen = -1")}
+    assert storage.pop('chunk_text') == 'x'
+    assert storage and set(storage.values()) == {'p'}, storage

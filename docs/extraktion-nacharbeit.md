@@ -39,7 +39,7 @@ Unter Windows kann derselbe Prüfbefehl mit `python` ausgeführt und das ZIP per
 
 Das ZIP reicht für Prüfung und Vorbereitung gezielter Wiederholungen der markierten Fenster. Es enthält **nicht** den vollständigen Bestand aller 50.281 Dokumente und 512 Ausgabedateien. `artifacts_relative_to_runs` verweist auf den vollständigen Originaldownload unter `runs/full-e24-v2b/`; diese Verweise sind ohne zusätzlichen Download nicht auflösbar. Die betroffenen Ergebniszeilen und fehlgeschlagenen Rohantworten sind bereits im Paket enthalten.
 
-Der Vollbestand liegt zusätzlich im Modal-Workspace `ettlincyrill`, Volume `wipro-e24`, unter `/runs/full-e24-v2b/`. Für ein späteres Zusammenführen des gesamten Bestands wird dieser separate Originaldownload benötigt. Zugangsdaten werden nicht über das Repository verteilt.
+Der Vollbestand liegt zusätzlich im Modal-Workspace des Projekts (`<workspace>`), Volume `wipro-e24`, unter `/runs/full-e24-v2b/`. Für ein späteres Zusammenführen des gesamten Bestands wird dieser separate Originaldownload benötigt. Zugangsdaten werden nicht über das Repository verteilt.
 
 Das im ZIP enthaltene `vorbereiten.py` dokumentiert die ursprüngliche Erstellung auf Brunos Mac. Es benötigt den vollständigen Korpus, den Originaldownload und die dortige eingefrorene Codekopie. Für die Übernahme durch den Kollegen ist ausschließlich `scripts/verify_nacharbeit.py` der Einstieg.
 

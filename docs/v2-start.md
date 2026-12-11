@@ -137,7 +137,7 @@ Bei manuellem Aufruf unter Windows (PowerShell 5.1; `run_evaluation.py` erledigt
 - Ausgabe über `cmd /c "... > retrieval.jsonl 2> evaluation.log"` umleiten; das
   PowerShell-`>` schreibt UTF-16.
 - Der lokale Fragebestand liegt ausserhalb von OneDrive, z. B.
-  `C:\Users\cyril\wipro-data\enterpriserag-full\questions.jsonl`
+  `%USERPROFILE%\wipro-data\enterpriserag-full\questions.jsonl`
   (SHA-256 `c48061f0…7070f`, gleich dem Exportmanifest).
 
 `scripts/summarize_retrieval.py` wertet V2-Läufe unverändert aus (Recall@5, MRR@5,

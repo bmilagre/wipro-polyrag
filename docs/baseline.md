@@ -211,8 +211,9 @@ Referenzdatumsinformation. Die strukturierte Interpretation wird ausschliesslich
 von V3 verwendet. Laufzeit, strukturierte Ausgabe, Prüfung, Entitätszuordnung
 und mögliche Rückfallauslöser werden protokolliert. Modellrevision, Prompt,
 Ausgabeschema und Generierungsparameter werden vor der Hauptmessung festgelegt.
-Das konkrete Modell und die detaillierten Zuordnungsregeln sind noch offen;
-diese Festlegung ist keine Behauptung einer bereits implementierten Funktion.
+Umgesetzt mit `gemma4:e4b` (dasselbe Modell wie für die Antworten, E17, E50); Prompt,
+Ausgabeschema und Zuordnungsregeln stehen in [V3-Retrieval](v3-retrieval.md#1-anfrageinterpretation-e17)
+und sind mit der Hauptmessung eingefroren (E51).
 
 ### Unsicherheit, Widersprüche und Rückfallverhalten
 

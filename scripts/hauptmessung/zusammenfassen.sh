@@ -9,7 +9,9 @@ export DATABASE_URL="postgresql://wipro:$P@localhost:55432/wipro_v3" PYTHONPATH=
 export PGOPTIONS="-c default_transaction_read_only=on"
 PY=.venv/bin/python; PHASE=$1; Q=$H/fragen/$2.jsonl; OUT=$H/$PHASE/gesamt
 TK="$SRC/annotations/testkatalog $DS/testkatalog"
-for v in v1 v2 v3 v3t; do
+# V3-G mit --version-context (Phase v3g-antworten) trägt eine eigene, einheitliche Antwortkonfiguration (E53).
+OWN=""; [ "$PHASE" = v3g-antworten ] && OWN=--own-config
+for v in v1 v2 v3 v3t v3g; do
   parts=$(ls -d $H/$PHASE/$v $H/$PHASE/$v-[0-9][0-9] 2>/dev/null | sort || true)
   [ -n "$parts" ] || continue
   for d in $parts; do [ -f $d/DONE ] || { echo "nicht fertig: $d"; exit 1; }; done
@@ -29,7 +31,7 @@ PY2
   $PY $SRC/scripts/summarize_retrieval.py $OUT/$v/retrieval.jsonl $Q --out $OUT/$v/summary > $OUT/$v/summary.log 2>&1
   $PY $SRC/scripts/evaluate_testkatalog.py $OUT/$v/retrieval.jsonl $TK --out $OUT/$v/testkatalog.json > /dev/null 2>> $OUT/$v/summary.log || true
   if grep -q '"answer_config_id"' $OUT/$v/retrieval.jsonl; then
-    $PY $SRC/scripts/check_answer_config.py $OUT/$v/retrieval.jsonl | tee $OUT/$v/answer-config.txt
+    $PY $SRC/scripts/check_answer_config.py $OWN $OUT/$v/retrieval.jsonl | tee $OUT/$v/answer-config.txt
   fi
   echo "$v: $n Fragen zusammengeführt"
 done

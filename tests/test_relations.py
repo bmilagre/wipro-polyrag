@@ -63,13 +63,13 @@ def write_run(folder, rows=None, complete=True):
     folder.mkdir(parents=True, exist_ok=True)
     path = folder / 'relations.jsonl'
     rows = [relation_row()] if rows is None else rows
-    path.write_text(''.join(json.dumps(row) + '\n' for row in rows))
+    path.write_text(''.join(json.dumps(row) + '\n' for row in rows), encoding='utf-8', newline='')
     manifest = {'schema_version': 'relation-run-v1', 'method': 'slm', 'model': 'test-model',
                 'model_digest': 'test-revision', 'complete': complete, 'documents': len(rows),
                 'word_window': 384, 'word_overlap': 64,
                 'relation_schema_sha256': schema_sha256(), 'rule_version': RULE_VERSION,
-                'relation_types': list(RELATION_TYPES), 'output_sha256': text_hash(path.read_text())}
-    path.with_suffix('.manifest.json').write_text(json.dumps(manifest))
+                'relation_types': list(RELATION_TYPES), 'output_sha256': text_hash(path.read_text(encoding='utf-8'))}
+    path.with_suffix('.manifest.json').write_text(json.dumps(manifest), encoding='utf-8', newline='')
     return RelationRun.load(path)
 
 
@@ -344,7 +344,7 @@ def test_inconsistent_model_endpoints_block_a_complete_run(tmp_path, change):
 def test_failed_or_truncated_model_output_blocks_graph_loading(tmp_path, content, reason):
     client, _ = mock_client(content, reason)
     corpus = tmp_path / 'corpus.jsonl'
-    corpus.write_text(json.dumps({'doc_id': 'D-new', 'text': TEXT}) + '\n')
+    corpus.write_text(json.dumps({'doc_id': 'D-new', 'text': TEXT}) + '\n', encoding='utf-8', newline='')
     output = tmp_path / 'run/relations.jsonl'
     with pytest.raises(ValueError, match='incomplete'):
         extract_to_file(corpus, output, model='test-model', client=client)
@@ -355,16 +355,16 @@ def test_failed_or_truncated_model_output_blocks_graph_loading(tmp_path, content
 def test_complete_empty_run_is_distinct_from_a_failed_run(tmp_path):
     client, _ = mock_client({'relations': []})
     corpus = tmp_path / 'corpus.jsonl'
-    corpus.write_text(json.dumps({'doc_id': 'D-new', 'text': TEXT}) + '\n')
+    corpus.write_text(json.dumps({'doc_id': 'D-new', 'text': TEXT}) + '\n', encoding='utf-8', newline='')
     output = tmp_path / 'run/relations.jsonl'
     assert extract_to_file(corpus, output, model='test-model', client=client)['complete']
     assert RelationRun.load(output).rows['D-new']['candidates'] == []
     manifest_path = output.with_suffix('.manifest.json')
-    manifest = json.loads(manifest_path.read_text())
+    manifest = json.loads(manifest_path.read_text(encoding='utf-8'))
     assert manifest['response_schema_version'] == RESPONSE_VERSION
     assert manifest['response_schema_sha256'] == response_schema_sha256()
     manifest['response_schema_sha256'] = 'different-decoding-contract'
-    manifest_path.write_text(json.dumps(manifest))
+    manifest_path.write_text(json.dumps(manifest), encoding='utf-8', newline='')
     with pytest.raises(ValueError, match='response schema differs'):
         RelationRun.load(output)
 

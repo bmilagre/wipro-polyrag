@@ -6,7 +6,7 @@
     "supersedes-trigger-v1"
   ],
   "chosen_on": "redwood-contracts-ext 0.5.0 development (99 docs: NFC, KLD, HALV, MARI, ORR), stage A, after post-processing rules",
-  "run": "/home/projectadmin/wipro-runs/gliner/measures-20261114T134444Z/split-0.5.0",
+  "run": "~/wipro-runs/gliner/measures-20261114T134444Z/split-0.5.0",
   "thresholds": {
     "document_type": 0.55,
     "document_identifier": 0.8,

@@ -1,6 +1,6 @@
 # Design: V3-Retrieval (Kern)
 
-Stand: 25.11.2026 · Basis: `origin/main` @ `ced9043` (mit E43–E47) · Status: Entwurf zur Freigabe
+Stand: 25.11.2026 · Basis: `origin/main` @ `ced9043` (mit E43–E47) · Status (08.12.2026): umgesetzt und für die Hauptmessung eingefroren (Commit `d4659f6`, E51); Ablationen V3-T und V3-G nur über eigene Schalter (E52, E53)
 
 Entwicklungsdurchläufe und Messungen: [v3-entwicklung.md](v3-entwicklung.md).
 
@@ -599,7 +599,7 @@ stop
 - Entwicklungsdurchlauf auf Redwood-Entwicklung (Nimbusforge, Kaldera): Retrieval-Metriken
   V1/V2/V3 und Durchsicht der Protokolle. Testsplit unangetastet.
 
-## Festlegungen nach Builder-Check (Vorschläge von Claude, zur Prüfung)
+## Festlegungen nach Builder-Check (umgesetzt)
 
 - **Beurteilungszeitpunkt:** Es gibt kein bestätigtes Unterzeichnungs- oder Ausstellungsdatum.
   Die Regel „nach dem Beurteilungszeitpunkt noch nicht bekannt“ entfällt deshalb im Kern;
@@ -618,7 +618,7 @@ stop
 - **Frageabsicht Widerspruch (Klasse W):** Keine kantenbasierten Ausschlüsse, da die
   fehlerhafte Quelle als Beleg benötigt wird (E16). Intervallfilter bleibt.
 
-## Builder-Entscheide (offen gelassen bzw. als Vorschlag markiert)
+## Builder-Entscheide (in der Umsetzung entschieden)
 
 - Genaues Prompt- und JSON-Schema der Interpretation.
 - Schnittmengenregel bei mehreren genannten Entitäten (Vorschlag oben).

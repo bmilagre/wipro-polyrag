@@ -16,7 +16,7 @@ EVAL_DOC = DOCS / "evaluation.md"
 
 
 def test_cuad_manifest_exact_stage_a_arithmetic():
-    data = json.loads(CUAD.read_text())
+    data = json.loads(CUAD.read_text(encoding='utf-8'))
     assert data["completed_at"] == "2026-11-14T12:04:22Z"
     assert data["executed_commit_immutable"].startswith("ea6a4134c10c")
     assert data["status"] == {"phase": "done", "exit_code": 0, "score_exit_code": 0}
@@ -67,8 +67,8 @@ def test_cuad_manifest_exact_stage_a_arithmetic():
 
 
 def test_redwood_manifest_macro_and_provenance_aligned():
-    redwood = json.loads(REDWOOD.read_text())
-    cuad = json.loads(CUAD.read_text())
+    redwood = json.loads(REDWOOD.read_text(encoding='utf-8'))
+    cuad = json.loads(CUAD.read_text(encoding='utf-8'))
     assert redwood["executed_commit_immutable"] == cuad["executed_commit_immutable"]
     assert redwood["vm_run_dir"] == cuad["vm_run_dir"]
     assert redwood["checkpoint_revision"] == cuad["checkpoint_revision"]
@@ -78,17 +78,17 @@ def test_redwood_manifest_macro_and_provenance_aligned():
 
 
 def test_docs_link_manifests_and_mark_cuad_complete():
-    vm = VM_DOC.read_text()
+    vm = VM_DOC.read_text(encoding='utf-8')
     assert "manifeste/gliner-optimized-twopass-cuad-test-stage-a.json" in vm
     assert "manifeste/gliner-optimized-twopass-redwood-test-stage-a.json" in vm
     assert "2026-11-14T12:04:22Z" in vm
     assert "Kein gemischtes Macro" in vm or "kein gemischtes Macro" in vm
     assert re.search(r"0\.422916.*0\.514936.*0\.630977", vm, re.S)
 
-    gliner = GLINER_DOC.read_text()
+    gliner = GLINER_DOC.read_text(encoding='utf-8')
     assert "Redwood + CUAD abgeschlossen" in gliner
     assert "gliner-optimized-twopass-cuad-test-stage-a.json" in gliner
 
-    evaluation = EVAL_DOC.read_text()
+    evaluation = EVAL_DOC.read_text(encoding='utf-8')
     assert "gliner-optimized-twopass-cuad-test-stage-a.json" in evaluation
     assert "es wurde noch kein CUAD-Test ausgeführt" not in evaluation

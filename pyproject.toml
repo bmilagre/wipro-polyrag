@@ -22,7 +22,7 @@ benchmark = ["huggingface-hub>=1,<3", "pyarrow>=20,<24"]
 extraction = ["gliner2[local]==2.1.0", "torch>=2.1,<3"]
 
 [project.scripts]
-wipro = "wipro.cli:main"
+wipro = "wipro.cli:run"
 
 [[tool.uv.index]]
 name = "pytorch-cpu"

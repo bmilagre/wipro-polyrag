@@ -31,7 +31,7 @@ class Config:
 
     @classmethod
     def load(cls, path: Path) -> "Config":
-        data = tomllib.loads(path.read_text())
+        data = tomllib.loads(path.read_text(encoding="utf-8"))
         data["tokenizer_path"] = str((path.resolve().parent / data["tokenizer_path"]).resolve())
         cfg = cls(**data)
         parsed = urlparse(cfg.ollama_url)

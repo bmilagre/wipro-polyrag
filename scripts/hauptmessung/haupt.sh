@@ -3,6 +3,7 @@
 # und gilt erst mit DONE als erledigt; ein abgebrochener Auftrag wird beim nächsten Start neu gerechnet.
 #   haupt.sh probe | entwicklung | test-antworten | test-latenz-1 | test-latenz-2 | test-latenz-3 | erag
 #   WIPRO_RUN=~/wipro-runs/ablation-v3t haupt.sh v3t-entwicklung | v3t-test | v3t-erag   (Ablation V3-T, E52)
+#   WIPRO_RUN=~/wipro-runs/ablation-v3t haupt.sh v3t-antworten   (Antworten zu V3-T auf den Testfragen, E58)
 #   WIPRO_RUN=~/wipro-runs/ablation-v3g haupt.sh v3g-entwicklung | v3g-test | v3g-erag | v3g-antworten-ohne | v3g-antworten
 #     (Ablation V3-G, E53: v3g-* = V3-T + --fill-graph-only; Antworten: ohne / mit --version-context)
 # Optional: NO_NEW_JOB_AFTER=HH:MM (keinen neuen Auftrag mehr nach dieser Uhrzeit beginnen).
@@ -47,7 +48,8 @@ job() {   # name variant questions answer(0|1)
   echo "exit=$rc duration_seconds=$(( $(date +%s) - t0 ))" > $dir/time.txt
   if [ $rc != 0 ]; then log "FEHLER $PHASE/$1 exit=$rc"; tail -5 $dir/evaluation.log | tee -a $H/progress.log; exit 1; fi
   if [ $answer = 1 ]; then
-    $PY $SRC/scripts/check_answer_config.py $dir/retrieval.jsonl > $dir/answer-config.txt 2>&1 \
+    local own=""; case "${EVAL_EXTRA:-}" in *--version-context*) own=--own-config;; esac
+    $PY $SRC/scripts/check_answer_config.py $own $dir/retrieval.jsonl > $dir/answer-config.txt 2>&1 \
       || { log "FEHLER $PHASE/$1 Antwortkonfiguration"; cat $dir/answer-config.txt | tee -a $H/progress.log; exit 2; }
   fi
   touch $dir/DONE
@@ -77,15 +79,17 @@ case $PHASE in
   erag)
     warm 1
     for i in 01 02 03 04 05; do for v in v1 v2 v3; do job $v-$i $v erag-$i 1; done; done ;;
-  # Ablation V3-T (E52), nur Retrieval; läuft im eigenen Ordner (WIPRO_RUN, siehe ablation-einrichten.sh)
-  v3t-entwicklung|v3t-test|v3t-erag)
+  # Ablation V3-T (E52) bzw. Antworten dazu (E58); läuft im eigenen Ordner (WIPRO_RUN, siehe ablation-einrichten.sh)
+  v3t-entwicklung|v3t-test|v3t-erag|v3t-antworten)
     [ "$H" != ~/wipro-runs/haupt ] || { log "FEHLER V3-T gehört nicht in den Ordner der Hauptmessung"; exit 1; }
     EVAL_EXTRA="${EVAL_EXTRA:-} --type-family"
-    job aufwaermen-v3t v3 aufwaermen 0
+    case $PHASE in v3t-antworten) warm_v3t=1 ;; *) warm_v3t=0 ;; esac
+    job aufwaermen-v3t v3 aufwaermen $warm_v3t
     case $PHASE in
       v3t-entwicklung) job v3t v3 entwicklung 0 ;;
       v3t-test) job v3t v3 test 0 ;;
       v3t-erag) for i in 01 02 03 04 05; do job v3t-$i v3 erag-$i 0; done ;;
+      v3t-antworten) for i in 01 02 03 04; do job v3t-$i v3 test-$i 1; done ;;   # E58, Antwortkonfiguration E50
     esac ;;
   # Ablation V3-G (E53): V3-T plus Auffüllen nur aus dem Graphen; eigener Ordner (ablation-einrichten.sh <sha> <tar> v3g)
   v3g-entwicklung|v3g-test|v3g-erag|v3g-antworten-ohne|v3g-antworten)

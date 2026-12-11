@@ -13,7 +13,7 @@ from wipro.store import Store
 @pytest.fixture
 def manifest(tmp_path):
     tokenizer = tmp_path / "tokenizer.json"
-    tokenizer.write_text("{}")
+    tokenizer.write_text("{}", encoding='utf-8', newline='')
     config = Config("http://localhost", "embeddinggemma", "pinned", str(tokenizer),
                     2048, True, "document: ", "query: ")
     return {**config.manifest(), "ollama_version": "old", "dimension": 3,

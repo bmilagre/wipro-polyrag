@@ -806,7 +806,63 @@ V3-T Muss-Dokumente und verliert optionale Dokumente. Der Vorteil bei Ranking un
 kommt aus dem eingefrorenen V3 und zeigt sich bei Top 3 deutlicher als bei Top 5. Auf
 EnterpriseRAG ist keine Aussage möglich, weil die Regel dort nie greift.
 
-### Einordnung gegenüber der Literatur und Ablation V3-G (E53, 07.12.2026)
+#### Nachtrag: Antworten zu V3-T auf den Testfragen (E58, gemessen 09.12.2026)
+
+Damit der Effekt von V3-T auch auf die Antworten messbar ist, wurden die 196 Testfragen mit V3-T
+und Antworten gerechnet. Gleicher Ordner und Quellstand wie E52 (`11ae65497ddb`, Tree wie
+`99310c8f1dc4`), Antwortkonfiguration E50 (`c7389945…`, wie V3 und V3-G ohne Versionskontext).
+Phase `v3t-antworten` in `scripts/hauptmessung/haupt.sh` (fünf Aufwärmfragen mit Antworten, dann
+`test-01` bis `test-04`). Der Server-Wrapper `lauf-antworten.sh` pausierte während des Laufs die
+pg_cron-Jobs (E55) und aktivierte sie danach wieder. Vorher wurden die 81 Dateien der früheren
+V3-T-Phasen mit SHA-256 erfasst (`SHA256-vor-antworten.txt`); nach dem Lauf unverändert.
+Lauf 09.12. 15:26–20:48 ohne Abbruch, 4'584–4'883 s je 49 Fragen.
+
+- **Technik.** 196 Fragen, keine technischen Fehler, nichts abgeschnitten, keine ungültigen Zitate,
+  zwei Antworten ohne Zitat (Z2-LSE-ZRH-10, Z2-VEN-NET-07). Das Retrieval ist identisch mit dem
+  Testlauf aus E52 (Top 5 bei allen 196 Fragen gleich).
+- **Gleiche Antworten.** Gegenüber V3 haben 126 Fragen dieselben Top 5. Bei allen 126 ist auch die
+  Antwort wörtlich gleich. Unterschiede gibt es also nur dort, wo die Regel den Kontext ändert
+  (70 Fragen).
+
+*Redwood-Test, 196 Fragen (Antwortläufe; V1–V3 aus `test-antworten`, V3-G aus E53).*
+
+| Variante | Recall@5 | MRR@5 | Muss-Recall@5 | „darf nicht“ | Chunks | Kontexttokens | Zitate je Antwort | ohne Zitat | Retrieval Median | Antwort Median | Antwort p95 |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| V1 | 0.696 | 0.717 | 0.857 | 0.847 | 5.00 | 1'480 | 1.87 | 3 | 1.1 s | 40.5 s | 51.6 s |
+| V2 | 0.681 | 0.642 | 0.793 | 0.770 | 5.00 | 1'432 | 2.04 | 1 | 1.2 s | 35.6 s | 48.9 s |
+| V3 | 0.481 | 0.711 | 0.737 | 0.735 | 5.00 | 1'761 | 1.75 | 1 | 42.4 s | 56.6 s | 69.0 s |
+| V3-T | 0.625 | 0.793 | 0.936 | 0.765 | 5.00 | 1'687 | 1.71 | 2 | 41.0 s | 54.5 s | 64.1 s |
+| V3-G ohne Versionskontext | 0.607 | 0.793 | 0.936 | 0.510 | 3.84 | 1'296 | 1.60 | 1 | 42.1 s | 49.8 s | 65.0 s |
+| V3-G mit Versionskontext | 0.607 | 0.793 | 0.936 | 0.510 | 3.84 | 1'296 | 1.60 | 0 | 40.4 s | 47.5 s | 62.8 s |
+
+*Grobe Wortprüfung gegen `answer_facts`* (`scripts/compare_v3_runs.py`; Zeichenkettenvergleich,
+keine Bewertung nach E27). „Voll korrekt“ heisst: alle Muss-Werte genannt, kein ungültiger Wert.
+
+| Variante | erwartete Werte genannt | ungültige Werte genannt | voll korrekt |
+|---|---:|---:|---:|
+| V1 | 190 / 203 | 83 / 454 | 112 / 196 |
+| V2 | 186 / 203 | 70 / 454 | – |
+| V3 | 173 / 203 | 88 / 454 | 117 / 196 |
+| V3-T | 189 / 203 | 61 / 454 | 134 / 196 |
+| V3-G ohne Versionskontext | 191 / 203 | 59 / 454 | 138 / 196 |
+| V3-G mit Versionskontext | 189 / 203 | 61 / 454 | – |
+
+Je Frage („voll korrekt“, besser / schlechter): V3-T gegen V3 19 / 2, V3-T gegen V1 45 / 23,
+V3-G ohne Versionskontext gegen V3-T 14 / 10. Muss-Recall@5 je Klasse (V1 / V3 / V3-T): Z1
+0.80 / 0.68 / 0.92, Z2 0.88 / 0.67 / 0.94, Z3 0.86 / 0.82 / 0.93, F 0.89 / 0.84 / 0.95, K 1.0 bei
+allen, W 0.25 / 0.67 / 0.67.
+
+**Einordnung.** Die Wortprüfung zeigt dieselbe Richtung wie das Retrieval: V3-T nennt deutlich
+mehr erwartete und weniger ungültige Werte als V3, gegenüber V1 etwa gleich viele erwartete und
+weniger ungültige. Die Prüfung ist grob: Ein alter Wert, der korrekt als Vorgeschichte genannt
+wird, zählt als Fehler, Umschreibungen werden nicht erkannt. Kein Bootstrap, keine Aussage über
+Richtigkeit. Weil die Regel aus Testfehlern stammt, gilt auch hier nur ein Hinweis. Offen: dieselbe
+Antwortbewertung nach E27 wie für V1–V3 auf die V3-T-Antworten anwenden.
+
+Auswertung: `zusammenfassen.sh v3t-antworten test` im Ablationsordner (Ergebnis in
+`v3t-antworten/gesamt/v3t`, SHA-256 von `retrieval.jsonl` beginnt mit `48690df904c1`).
+
+### Einordnung gegenüber der Literatur und Ablation V3-G (E53, 07.12.2026, gemessen 08.12.2026)
 
 Anlass: Der Vorsprung von V3 gegenüber V1 ist kleiner als nach HybridRAG (Sarmah et al. 2024),
 VersionRAG (Huwiler et al. 2025) und TA-RAG (Lau et al. 2025) erwartet. Die Vergleiche stützen
@@ -827,13 +883,72 @@ sich auf die Kurzfassungen der Arbeiten, nicht auf eine Volltextprüfung.
   (E27) ist der vergleichbare Massstab.
 - **Restfehler stammen aus dem Auffüllen** (Entwicklung nach E48: 40 von 44 ungültigen Dokumenten).
 
-**Ablation V3-G (E53, Vorschlag, nicht gemessen).** Zwei Schalter, beide aus im eingefrorenen V3 und in
+**Ablation V3-G (E53, gemessen 08.12.2026).** Zwei Schalter, beide aus im eingefrorenen V3 und in
 V3-T: `--fill-graph-only` (kein Auffüllen von ausserhalb, sobald die Graphsuche zulässige Dokumente
 erreicht) und `--version-context` (bestätigte `AMENDS`/`SUPERSEDES`-Kanten der Kontextdokumente als
 Zusatzblock im Antwortprompt, eigene Antwortkonfiguration). Ablauf: V3-G = V3-T + `--fill-graph-only`,
 Retrieval auf Entwicklung, Test und EnterpriseRAG; Antworten auf den 196 Testfragen ohne und mit
-`--version-context`, danach Bewertung nach E27. Phasen `v3g-*` in `scripts/hauptmessung/haupt.sh`,
-Einrichtung `ablation-einrichten.sh <commit> <tar> v3g`. Bericht neben V3 und V3-T, nicht als Ersatz.
+`--version-context`. Phasen `v3g-*` in `scripts/hauptmessung/haupt.sh`, Einrichtung
+`ablation-einrichten.sh <commit> <tar> v3g`. Bericht neben V3 und V3-T, nicht als Ersatz. Die Regel
+wurde vor dem Lauf festgelegt und nach den Ergebnissen nicht angepasst.
+
+*Durchführung.* Ordner `ablation-v3g` auf dem Server, Quellstand Commit `ba6cd166e3a6` (gleicher
+Tree wie `27e7294`, Diff leer). Hauptmessung und V3-T-Ordner blieben unverändert (SHA-256-Liste vor
+der Ablation). Phasen: Entwicklung 3'077 s, Test 5'874 s, Antworten ohne Versionskontext vier Teile
+zu 4'415 bis 4'722 s, Antworten mit Versionskontext vier Teile zu 4'276 bis 4'585 s, EnterpriseRAG
+fünf Teile zu je rund 2'150 bis 2'500 s. Die Kette lief am 07.12.2026 ab 10:08 und stoppte am
+07.12.2026 um 18:53 beim Aufwärmen von `v3g-antworten`: `check_answer_config.py` verlangte die
+Konfigurations-ID von E50, V3-G mit `--version-context` hat aber absichtlich eine eigene. Das war
+ein Fehler der Prüfung, nicht des Laufs. Die Prüfung erhielt den Schalter `--own-config` (eine
+einheitliche ID, verschieden von E50; Systemprompt-Hash bleibt eingefroren), `haupt.sh` setzt ihn
+bei `--version-context`. Danach lief die Kette am 08.12.2026 ab 09:23 durch (fertig 17:45), ohne
+technische Fehler. Der Fix kam nach dem Commit der Messung ins Repository (`4ac3e66`,
+`ffe7f32`); der Server-Lauf nutzte dieselben Änderungen als lokale Kopie (`haupt.sh.vor-fix` als
+Sicherung). Die Läufe vor dem Stopp (Entwicklung, Test, Antworten ohne Versionskontext) waren nicht
+betroffen.
+
+*Retrieval Redwood-Test (196 Fragen, Bootstrap über acht Familien, 95 %-Intervall).*
+
+| Metrik | V1 | V3 | V3-T | V3-G | V3-G − V3-T | V3-G − V1 |
+|---|---|---|---|---|---|---|
+| Recall@5 | 0.696 | 0.481 | 0.625 | 0.607 | −0.018 [−0.035, −0.004] | −0.089 [−0.134, −0.051] |
+| MRR@5 | 0.717 | 0.711 | 0.793 | 0.793 | ±0.000 | +0.076 [+0.013, +0.146] |
+| Muss-Recall@5 | 0.857 | 0.737 | 0.936 | 0.936 | ±0.000 | +0.079 [+0.044, +0.109] |
+| „darf nicht“ | 0.847 | 0.735 | 0.765 | 0.510 | −0.255 [−0.470, −0.081] | −0.337 [−0.577, −0.130] |
+
+- **Ungültige Dokumente.** Der Anteil Fragen mit mindestens einem „darf nicht“-Dokument in den Top 5
+  sinkt gegenüber V3-T um 0.255. Das bestätigt den Befund aus E53 (Auffüllen als Hauptquelle). Mit
+  0.51 bleibt er hoch. Die Intervalle sind breit (acht Familien).
+- **Ranking und Muss-Dokumente** sind identisch zu V3-T. Gegenüber V1 bleiben MRR und Muss-Recall
+  besser, Recall@5 schlechter.
+- **Kleinerer Kontext.** In 113 von 196 Fragen stehen weniger als fünf Chunks im Kontext
+  (Mittel 3.84 Chunks). Recall@5 wird mit weniger Plätzen erreicht; deshalb sinkt er
+  leicht gegenüber V3-T. Die Zahl der Chunks im Kontext ist als eigene Kennzahl zu berichten.
+- **Entwicklung (100 Fragen, Kontrolle vor dem Testlauf).** Recall@5 0.652 (V3 und V3-T 0.698),
+  MRR 0.890 (wie V3-T), 338 Graphtreffer, 0 aufgefüllt; Anteil ungültiger Dokumente in den Klassen
+  F und Z1 etwa 0 (V3 und V3-T: 0.6 bzw. 0.85). Keine technischen Fehler, keine Rückfälle.
+- **Antwortläufe (196 Fragen).** Beide Läufe: keine technischen Fehler, nichts abgeschnitten,
+  keine ungültigen Zitate; eine Antwort ohne Zitat im Lauf ohne Versionskontext, keine im Lauf mit.
+  Das Retrieval ist in beiden Läufen identisch (gleiche Kennzahlen).
+- **Wirkung des Versionskontexts auf die Antworttexte.** Bei 132 von 196 Fragen gibt es bestätigte
+  Versionskanten der Kontextdokumente (im Mittel 1.04 Sätze je Frage); bei den übrigen 64 sind beide
+  Antworten wörtlich gleich. Von den 132 Antworten mit Zusatzblock unterscheiden sich 112 im Text,
+  20 sind gleich geblieben. Zitate (Mittel 1.60 je Antwort) und Kontexttokens der Chunks (Mittel
+  1'296) sind gleich, die mediane Antwortzeit ist 47.5 s gegenüber 49.8 s. Ob die geänderten
+  Antworten richtiger oder falscher sind, ist damit nicht gesagt.
+
+*EnterpriseRAG (500 Fragen, Bootstrap über Fragen).* V1, V3, V3-T und V3-G sind in allen vier
+Kennzahlen identisch (Recall@5 0.658, MRR@5 0.621, Muss-Recall@5 0.806, „darf nicht“ 0.469). Wie bei
+V3-T ist dort keine Aussage über den Graphen möglich, weil die Regeln nie greifen; V3-G schadet
+nicht.
+
+**Einordnung V3-G.** Der Gewinn liegt in weniger ungültigen Dokumenten im Kontext, ohne dass Ranking
+und Muss-Recall leiden. Der Preis ist ein kleinerer Kontext und etwas weniger Recall@5. Ob der
+Versionskontext die Antworten verbessert, zeigt erst die Antwortbewertung nach E27; sie ist für beide
+Antwortläufe noch nicht erfolgt. Auswertungen: `zusammenfassen.sh v3g-test test`,
+`v3g-antworten-ohne test`, `v3g-antworten test`, `v3g-erag erag`; Bootstrap mit
+`scripts/bootstrap_retrieval.py` (`--reference v1` bzw. `--reference v3t`); Ergebnisse als
+`ci.json` in `v3g-test` und `v3g-erag` auf dem Server.
 
 **Offen:** Fragetypen, die den Graphen fordern
 (Versionslisten, Änderungsfragen, Fragen über mehrere Verträge) bräuchten einen neuen, getrennt

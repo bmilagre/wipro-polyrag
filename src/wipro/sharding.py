@@ -57,7 +57,7 @@ def write_jsonl_atomic(path: Path, rows) -> None:
     path = Path(path)
     tmp = path.with_name(path.name + '.tmp')
     tmp.write_text(''.join(json.dumps(row, ensure_ascii=False, allow_nan=False) + '\n' for row in rows),
-                   encoding='utf-8')
+                   encoding='utf-8', newline='')
     tmp.replace(path)
 
 
@@ -93,7 +93,7 @@ def check_run_config(path: Path, config: dict, *, exists: bool) -> None:
         if exists:
             print(f'Note: {path.name} missing for an existing output; recording the current configuration.',
                   file=sys.stderr)
-        path.write_text(json.dumps(config, indent=2, ensure_ascii=False) + '\n', encoding='utf-8')
+        path.write_text(json.dumps(config, indent=2, ensure_ascii=False) + '\n', encoding='utf-8', newline='')
         return
     previous = json.loads(path.read_text(encoding='utf-8'))
     differing = sorted(k for k in config.keys() | previous.keys() if config.get(k) != previous.get(k))
@@ -148,7 +148,7 @@ class DeviceLock:
                                  'run again with --takeover.')
         self.path.parent.mkdir(parents=True, exist_ok=True)
         self.path.write_text(json.dumps({'host': me, 'pid': os.getpid(), 'started_at': now_iso()}) + '\n',
-                             encoding='utf-8')
+                             encoding='utf-8', newline='')
         return self
 
     def __exit__(self, *exc):
@@ -163,7 +163,7 @@ class DeviceLock:
 
 def append_segment(path: Path, record: dict) -> None:
     """One line per session (also interrupted ones): device, duration, documents, stats."""
-    with Path(path).open('a', encoding='utf-8') as stream:
+    with Path(path).open('a', encoding='utf-8', newline='') as stream:
         stream.write(json.dumps(record, ensure_ascii=False) + '\n')
 
 
@@ -327,10 +327,10 @@ def merge_runs(inputs: list[Path], output: Path) -> dict:
 
     output.parent.mkdir(parents=True, exist_ok=True)
     order = sorted(rows)
-    with output.open('x', encoding='utf-8') as stream:
+    with output.open('x', encoding='utf-8', newline='') as stream:
         for doc_id in order:
             stream.write(json.dumps(rows[doc_id], ensure_ascii=False, allow_nan=False) + '\n')
-    with targets[1].open('x', encoding='utf-8') as stream:
+    with targets[1].open('x', encoding='utf-8', newline='') as stream:
         for doc_id in order:
             if doc_id in raws:
                 stream.write(json.dumps(raws[doc_id], ensure_ascii=False) + '\n')
@@ -364,6 +364,6 @@ def merge_runs(inputs: list[Path], output: Path) -> dict:
                                 'seconds_total': s['manifest'].get('seconds_total')}
                                for s in sorted(shards, key=lambda s: s['shard'][0])]
     manifest['output_sha256'] = file_sha256(output)
-    targets[2].write_text(json.dumps(manifest, indent=2, ensure_ascii=False) + '\n', encoding='utf-8')
+    targets[2].write_text(json.dumps(manifest, indent=2, ensure_ascii=False) + '\n', encoding='utf-8', newline='')
     return {'documents': len(rows), 'shards': count, 'output': str(output),
             'ollama_versions': versions}

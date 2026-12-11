@@ -3,8 +3,15 @@ services:
     build:
       context: docker
       target: v3
-    image: wipro-db:pg18-pgvector0.8.2-pgsearch0.26.3-age1.7.0
-    command: ["postgres", "-c", "shared_preload_libraries=pg_search,age"]
+    image: wipro-db:pg18-pgvector0.8.2-pgsearch0.26.3-age1.7.0-pgcron1.6.7
+    # Speicher für einen Host mit ca. 16 GB RAM (docs/performance.md); der aktive Datenbestand
+    # (chunks inkl. Embeddings, documents) passt so in shared_buffers.
+    # pg_cron steuert die Pflege in wipro_v3 (docs/pflege.md, database/maintenance-jobs.sql).
+    command: ["postgres", "-c", "shared_preload_libraries=pg_search,age,pg_cron",
+              "-c", "cron.database_name=wipro_v3", "-c", "cron.timezone=Europe/Zurich",
+              "-c", "shared_buffers=2GB", "-c", "effective_cache_size=8GB",
+              "-c", "random_page_cost=1.1", "-c", "maintenance_work_mem=1GB"]
+    shm_size: 2g    # parallele Abfragen und Indexaufbauten nutzen /dev/shm (Docker-Default 64 MB)
     environment:
       POSTGRES_DB: wipro
       POSTGRES_USER: wipro

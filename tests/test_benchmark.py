@@ -27,7 +27,7 @@ def make_snapshot(tmp_path, documents=None, questions=None):
     ]
     pq.write_table(pa.Table.from_pylist(documents), snapshot / DOCUMENTS)
     pq.write_table(pa.Table.from_pylist(questions), snapshot / QUESTIONS)
-    (snapshot / "README.md").write_text("Dataset licence and description\n")
+    (snapshot / "README.md").write_text("Dataset licence and description\n", encoding='utf-8', newline='')
     return snapshot
 
 
@@ -42,7 +42,7 @@ def test_export_preserves_sources_questions_and_provenance(tmp_path):
     assert docs[0].source_metadata["source_type"] == "gmail"
     assert docs[0].source_metadata["wipro_provenance"]["revision"] == "pinned"
     assert docs[1].text == ""
-    questions = [json.loads(line) for line in (out / "questions.jsonl").read_text().splitlines()]
+    questions = [json.loads(line) for line in (out / "questions.jsonl").read_text(encoding='utf-8').splitlines()]
     assert questions[0]["query"] == "  Which?  "
     assert questions[0]["relevant_doc_ids"] == ["gold","second"]
     assert questions[1]["unanswerable"] is True
@@ -133,7 +133,7 @@ def test_explicit_keep_first_preserves_original_and_audits_conflicting_variant(t
     assert manifest["conflicting_document_ids"] == 1
     assert manifest["sampling"]["full_corpus"] is False
     assert manifest["sampling"]["full_unique_id_selection"] is True
-    reports = [json.loads(line) for line in (out / "duplicate-conflicts.jsonl").read_text().splitlines()]
+    reports = [json.loads(line) for line in (out / "duplicate-conflicts.jsonl").read_text(encoding='utf-8').splitlines()]
     assert reports[0]["excluded_record"] == conflicting
     assert reports[0]["kept_source_row"] == 1
     assert reports[0]["excluded_source_row"] == 4
@@ -149,7 +149,7 @@ def test_conflict_report_marks_ids_excluded_from_sample(tmp_path,monkeypatch):
     monkeypatch.setattr("wipro.benchmark.keep_document",lambda *args:False)
     out = tmp_path / "out"
     export_snapshot(snapshot,out,revision="pinned",sample_size=1,duplicate_policy="keep-first")
-    report=json.loads((out / "duplicate-conflicts.jsonl").read_text())
+    report=json.loads((out / "duplicate-conflicts.jsonl").read_text(encoding='utf-8'))
     assert report["selected_for_export"] is False
     assert {doc.doc_id for doc in read_jsonl(out / "corpus.jsonl")} == {"gold","second"}
 
@@ -164,7 +164,7 @@ def test_nul_text_is_not_modified_or_silently_dropped(tmp_path):
     out = tmp_path / "quarantine"
     manifest = export_snapshot(snapshot,out,revision="pinned",nul_policy="quarantine")
     assert {d.doc_id for d in read_jsonl(out / "corpus.jsonl")} == {"gold","second"}
-    excluded=json.loads((out / "quarantined-documents.jsonl").read_text())
+    excluded=json.loads((out / "quarantined-documents.jsonl").read_text(encoding='utf-8'))
     assert excluded["source_record"] == rows[-1]
     assert manifest["quarantined_documents"] == 1
     assert manifest["sampling"]["full_corpus"] is False
