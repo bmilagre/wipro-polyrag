@@ -440,18 +440,17 @@ protokolliert.
    bewertet ist, und berichtet je Lauf und Klasse: Verteilung beider Dimensionen,
    vollständige Erfolge (2/2), berechtigte und unnötige Enthaltungen, technische
    Ausfälle. Erfolgsquote und Quote unnötiger Enthaltungen beziehen sich auf alle
-   vorgesehenen Fragen der Fragedatei.
+   Fragen, die der Schlüssel für den Lauf vorsieht (bewertet oder technischer Ausfall).
 5. **Zwei Prüfende.** Mit zwei Bewertungsdateien berichtet `auswerten`
    Übereinstimmung (Anteil gleicher Werte, quadratisch gewichtetes Kappa je
    Dimension, gleiche Enthaltung) und listet die Abweichungen. Endergebnisse gibt es
    erst mit einer Konsensdatei (`--konsens`) nach Klärung; die Klärung wird in der
    Spalte `bemerkung` festgehalten.
 
-Offen und gemeinsam festzulegen vor der Hauptmessung: ob beide Prüfenden alle
-Antworten bewerten oder die zweite Person nur eine vorab gezogene Teilmenge (das
-Werkzeug unterstützt derzeit die vollständige Doppelbewertung), und welche Läufe in
-einen gemeinsamen Bogen kommen (Vorschlag: alle Varianten einer Fragedatei, damit
-gleiche Fragen nebeneinander verblindet bewertet werden).
+In der Hauptmessung bewertet die zweite Person nur eine vorab gezogene Teilmenge (E56).
+Der Konsens ersetzt dann genau diese Zeilen der ersten Person. Mit `--auto` ergänzt
+`auswerten` die Validierung der Automatik und deren Erfolgsquoten mit Bootstrap
+([Antwortbewertung der Hauptmessung](#antwortbewertung-der-hauptmessung-e27-e56-09122026)).
 
 ### Extraktionsqualität (TF1)
 
@@ -857,8 +856,8 @@ allen, W 0.25 / 0.67 / 0.67.
 mehr erwartete und weniger ungültige Werte als V3, gegenüber V1 etwa gleich viele erwartete und
 weniger ungültige. Die Prüfung ist grob: Ein alter Wert, der korrekt als Vorgeschichte genannt
 wird, zählt als Fehler, Umschreibungen werden nicht erkannt. Kein Bootstrap, keine Aussage über
-Richtigkeit. Weil die Regel aus Testfehlern stammt, gilt auch hier nur ein Hinweis. Offen: dieselbe
-Antwortbewertung nach E27 wie für V1–V3 auf die V3-T-Antworten anwenden.
+Richtigkeit. Weil die Regel aus Testfehlern stammt, gilt auch hier nur ein Hinweis. Die Bewertung
+nach E27 steht unter [Antwortbewertung der Ablationen](#antwortbewertung-der-ablationen-v3-t-und-v3-g-e59-11122026).
 
 Auswertung: `zusammenfassen.sh v3t-antworten test` im Ablationsordner (Ergebnis in
 `v3t-antworten/gesamt/v3t`, SHA-256 von `retrieval.jsonl` beginnt mit `48690df904c1`).
@@ -945,15 +944,184 @@ nicht.
 
 **Einordnung V3-G.** Der Gewinn liegt in weniger ungültigen Dokumenten im Kontext, ohne dass Ranking
 und Muss-Recall leiden. Der Preis ist ein kleinerer Kontext und etwas weniger Recall@5. Ob der
-Versionskontext die Antworten verbessert, zeigt erst die Antwortbewertung nach E27; sie ist für beide
-Antwortläufe noch nicht erfolgt. Auswertungen: `zusammenfassen.sh v3g-test test`,
+Versionskontext die Antworten verbessert, zeigt die Antwortbewertung nach E27 (siehe
+[Antwortbewertung der Ablationen](#antwortbewertung-der-ablationen-v3-t-und-v3-g-e59-11122026)). Auswertungen: `zusammenfassen.sh v3g-test test`,
 `v3g-antworten-ohne test`, `v3g-antworten test`, `v3g-erag erag`; Bootstrap mit
 `scripts/bootstrap_retrieval.py` (`--reference v1` bzw. `--reference v3t`); Ergebnisse als
 `ci.json` in `v3g-test` und `v3g-erag` auf dem Server.
 
-**Offen:** Antwortbewertung der Hauptmessung nach E27; Fragetypen, die den Graphen fordern
+**Offen:** Fragetypen, die den Graphen fordern
 (Versionslisten, Änderungsfragen, Fragen über mehrere Verträge) bräuchten einen neuen, getrennt
 ausgewiesenen Datensatz im Redwood-Repository.
+
+### Antwortbewertung der Hauptmessung (E27, E56, 09.12.2026)
+
+Verfahren: [Antwortbewertung](antwortbewertung.md), Abschluss E57. Bewertet sind alle 2'088
+Testantworten (Redwood 3 × 196, EnterpriseRAG 3 × 500) ohne technische Ausfälle. Die Automatik war
+vor der menschlichen Bewertung eingefroren (Konfigurations-ID `699f78514169…`).
+
+**Menschliche Referenz.** Verblindete Stichprobe mit 75 Antworten (25 Fragen mit je drei Varianten).
+Bruno bewertete alle, Cyrill unabhängig 30. Übereinstimmung auf diesen 30:
+
+- Korrektheit 27 von 27 gleich (Kappa 1.0).
+- Quellenstützung 24 von 27 gleich. Das Kappa ist nicht aussagekräftig, weil Cyrill überall 2 vergab.
+- Enthaltung 27 von 30 gleich, Erfolg (2/2) 29 von 30.
+
+Abweichungen gab es bei drei Fragen: qst_0115 (B08, B52) und Z2-COL-PDX-06 V1 (B42) mit
+Quellenstützung 1 gegen 2 sowie qst_0242 (B20, B28, B66) mit `unnoetig` gegen `berechtigt`. Im Konsens
+gelten bei der Quellenstützung Cyrills Werte. Bei qst_0242 gilt nach der Regel `unnoetig`, weil die
+Frage beantwortbar ist. Cyrill bewertete vermutlich gegen den Kontext. Dort fehlte das Gold-Dokument
+(Recall 0), die Antworten verweigern also ehrlich. Die Referenz ist der Konsens bei den 30 und Brunos
+Bewertung bei den übrigen 45.
+
+Nachträge zu Brunos Bogen. Seine Quellen waren auf 1'500 Zeichen gekürzt (Cyrill erhielt den vollen
+Text). B07 und B64 korrigierte er während der Bewertung nach Einsicht in den vollen Quelltext auf 2/2.
+Zwei Paare identischer Antworten hatte er unterschiedlich bewertet (qst_0409 B10/B13, qst_0357
+B04/B48). Er setzte beide Paare nach der ersten Validierung einheitlich auf 1/1. Erfolg und Kappa der
+Korrektheit bleiben dadurch gleich. Die Quellenstützung bei EnterpriseRAG sinkt gegenüber der ersten
+Validierung von 32 auf 30 gleiche Werte (Kappa 0.28 auf 0.19), mit dem Konsens auf 28.
+
+**Validierung der Automatik** (gegen die Referenz, Intervalle Wilson 95 %):
+
+| | Redwood | EnterpriseRAG |
+|---|---|---|
+| Antworten | 30 | 45 |
+| Falsche Erfolge | 1 von 22 (4.5 %, [0.8, 21.8]) | 2 von 10 (20 %, [5.7, 51.0]) |
+| Falsche Misserfolge | 3 von 8 (37.5 %, [13.7, 69.4]) | 11 von 35 (31.4 %, [18.6, 48.0]) |
+| Korrektheit gleich, Kappa | 29 von 30, 0.97 | 18 von 41, 0.38 |
+| Quellenstützung gleich, Kappa | 22 von 30, 0.00 | 28 von 41, −0.03 |
+| Schwelle (höchstens 10 % falsche Erfolge, Kappa ab 0.6) | erfüllt | verletzt |
+
+Nach der vorab festgelegten Regel berichtet Redwood die Automatik. EnterpriseRAG berichtet die
+Stichprobe. Offizielle Metriken und Automatik sind dort ergänzend.
+
+- **Redwood.** Die Korrektheit stimmt fast immer. Die Automatik ist bei der Quellenstützung strenger,
+  weil die Regel ein zitiertes Muss- oder Darf-Dokument verlangt. Beide Personen bewerteten nach dem
+  Inhalt. Die Erfolgsquoten der Automatik sind daher eher zu tief (Stichprobe 22 gegen 24 Erfolge).
+- **EnterpriseRAG.** Von 23 Abweichungen bei der Korrektheit liegt die Automatik 20-mal eine Stufe
+  tiefer, einmal zwei Stufen tiefer (B38) und zweimal eine Stufe höher. Die offizielle Bewertung gibt
+  2 nur bei 100 % Vollständigkeit. Eine falsche Antwort unter 50 % Vollständigkeit wird 0, die
+  Personen gaben hier 1. Die zwei falschen Erfolge stammen von qst_0493 (`info_not_found`, B53 und
+  B60). Die Antwort sagt, die Angabe stehe nicht in den Quellen. Die offizielle Bewertung wertet das
+  als korrekt und vollständig, Bruno gab Korrektheit 1. Cyrills fünf Abweichungen liegen alle eine
+  Stufe tiefer.
+- **Identische Antworten** (Hinweis von Cyrill, PR #34). Bei EnterpriseRAG fällt V3 immer auf V1
+  zurück, alle 500 Antworten sind identisch. In der Stichprobe sind 59 der 75 Antworten verschieden.
+  Die 16 Duplikate sind alle EnterpriseRAG-Antworten (14 Paare V1/V3, eine Dreiergruppe mit V2). Zählt
+  jede verschiedene Antwort einmal, hat EnterpriseRAG 1 von 5 falschen Erfolgen und Kappa 0.32
+  (Vertreter: erste Blindkennung). Mit V1 als Vertreter sind es 1 von 6 und Kappa 0.36. Die Schwelle
+  bleibt in beiden Fällen verletzt, Redwood bleibt gleich.
+- **Rauschen der Automatik.** Für die 500 identischen Antwortpaare V1/V3 unterscheidet sich das
+  offizielle Urteil richtig/falsch 11-mal. Die daraus abgeleitete Korrektheit unterscheidet sich
+  21-mal, der Erfolg 10-mal.
+
+**Redwood-Test** (Automatik, Erfolgsquote 2/2 in %, gepaarter Bootstrap über 8 Familien, 2'000
+Ziehungen, 95 %):
+
+| Klasse | Fragen | V1 | V2 | V3 |
+|---|---:|---:|---:|---:|
+| Z2 | 100 | 89.0 | 82.0 | 61.0 |
+| Z1 | 25 | 56.0 | 72.0 | 76.0 |
+| Z3 | 28 | 39.3 | 50.0 | 75.0 |
+| F | 19 | 73.7 | 68.4 | 84.2 |
+| K | 18 | 88.9 | 88.9 | 94.4 |
+| W | 6 | 33.3 | 50.0 | 83.3 |
+| **Alle** | 196 | **74.5** | **74.5** | **70.9** |
+
+Differenzen: V3 − V1 −3.6 Prozentpunkte [−19.1, +12.4], V3 − V2 −3.6 [−19.2, +12.9], V2 − V1 0.0
+[−2.2, +2.0]. In der Stichprobe (10 Fragen, menschliche Referenz) liegen V1, V2 und V3 bei 60, 90 und
+90 %.
+
+V3 ist in allen Klassen ausser Z2 besser als V1. Bei Z2 verliert V3 32 Fragen und gewinnt 4. In 27
+der 32 fehlt das Muss-Dokument im Kontext. Das V3-Protokoll nennt jedes Mal den harten
+`document_type`-Filter als einzigen Ausschlussgrund. Betroffen sind 18 Nachträge, 5
+Equipment-Lease-Basisverträge, 3 Order Forms und eine gescannte Anpassungsmitteilung. Das ist
+derselbe Befund wie bei der Ablation V3-T. V3-T erzeugt keine Antworten, ihr Effekt auf die Antworten
+ist daher nicht gemessen.
+
+**EnterpriseRAG** (500 Fragen, in %):
+
+| | V1 | V2 | V3 |
+|---|---:|---:|---:|
+| Correctness (offiziell) | 44.0 | 53.2 | 44.2 |
+| Completeness (offiziell) | 44.2 | 52.0 | 43.5 |
+| Gesamtwert (offiziell, Completeness wenn korrekt) | 34.1 | 42.7 | 33.9 |
+| Erfolg 2/2, Stichprobe (15 Fragen, menschliche Referenz) | 40.0 | 46.7 | 40.0 |
+| Erfolg 2/2, Automatik (ergänzend) | 19.6 | 24.2 | 18.8 |
+
+Gepaarter Bootstrap über Fragen: Correctness V2 − V1 +9.2 Prozentpunkte [+5.2, +13.0], V3 − V1 +0.2
+[−1.2, +1.4]. Die Differenz V3 − V1 ist reines Rauschen der Bewertung, weil die Antworten identisch
+sind. Massgeblich ist nach der vorab festgelegten Regel die Stichprobe. Dort erzielt V2 einen Erfolg
+mehr als V1 und V3 (7 gegen 6 von 15, gegenüber V1 zwei Fragen gewonnen und eine verloren).
+
+**Bezug zu H1.** In der eingefrorenen Form ist H1 nicht bestätigt. Auf Redwood ist V3 insgesamt nicht
+besser als V1, der Unterschied ist nicht gesichert. Auf EnterpriseRAG ist V3 gleich V1. In der
+Stichprobe erzielt V2 einen Erfolg mehr, auch die ergänzende offizielle Bewertung ergibt für V2 die
+höchsten Werte.
+
+**Grenzen.** Die zweite Person bewertete nur 30 Antworten. Die EnterpriseRAG-Stichprobe umfasst 15
+Fragen, Redwood 8 Familien. Die Intervalle sind deshalb breit. Die Wilson-Intervalle behandeln jede
+Antwort als unabhängig. Die drei Varianten einer Frage und die identischen Texte hängen aber
+zusammen.
+
+Dateien unter `results/hauptmessung/antwortbewertung/` (nicht im Repository): `ergebnis.json`,
+`konsens.csv`, `referenz.csv`, `auto/`. Aufruf:
+
+```bash
+A=results/hauptmessung/antwortbewertung
+python scripts/answer_rating.py auswerten $A/schluessel/schluessel.json \
+  --questions ../wipro-rag-datasets/datasets/redwood-contracts-ext/build/questions.jsonl \
+  --questions data/enterpriserag-full/questions.jsonl \
+  --bewertung $A/bogen-bruno/bewertung.csv --bewertung $A/bogen-cyrill/bewertung.csv \
+  --konsens $A/konsens.csv --auto $A/auto/auto.csv --out $A/ergebnis.json
+```
+
+### Antwortbewertung der Ablationen V3-T und V3-G (E59, 11.12.2026)
+
+Vor der Bewertung festgelegt (E59). Bewertet wurden die drei Antwortläufe auf den 196 Redwood-Testfragen:
+V3-T (E58), V3-G ohne und V3-G mit Versionskontext (E53). Nur die eingefrorene Automatik
+(`699f78514169…`, unverändert), keine Handbewertung. V1–V3 aus der Hauptmessung kommen vollständig
+aus dem Cache. 83 neue LLM-Urteile, keine technischen Fehler. Erfolg heisst K 2 und Q 2.
+
+*Erfolgsquote der Automatik in %, Redwood-Test (196 Fragen).*
+
+| Klasse | n | V1 | V2 | V3 | V3-T | V3-G ohne | V3-G mit |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| Z1 | 25 | 56.0 | 72.0 | 76.0 | 92.0 | 92.0 | 88.0 |
+| Z2 | 100 | 89.0 | 82.0 | 61.0 | 85.0 | 88.0 | 90.0 |
+| Z3 | 28 | 39.3 | 50.0 | 75.0 | 75.0 | 75.0 | 71.4 |
+| F | 19 | 73.7 | 68.4 | 84.2 | 94.7 | 94.7 | 89.5 |
+| K | 18 | 88.9 | 88.9 | 94.4 | 94.4 | 88.9 | 88.9 |
+| W | 6 | 33.3 | 50.0 | 83.3 | 83.3 | 83.3 | 83.3 |
+| **alle** | 196 | 74.5 | 74.5 | 70.9 | 86.2 | 87.2 | 86.7 |
+
+*Gepaarter Bootstrap über die acht Familien (2'000 Ziehungen, Seed 0, 95 %-Intervall, Prozentpunkte)
+und Fragen besser / schlechter.*
+
+| Vergleich | Differenz | Intervall | besser / schlechter |
+|---|---:|---|---:|
+| V3-T − V3 | +15.3 | [+6.2, +24.1] | 31 / 1 |
+| V3-T − V1 | +11.7 | [+3.4, +20.6] | 36 / 13 |
+| V3-G ohne − V3-T | +1.0 | [0.0, +2.2] | 5 / 3 |
+| V3-G mit − V3-G ohne | −0.5 | [−3.3, +1.9] | 2 / 3 |
+| V3-G mit − V1 | +12.2 | [+5.4, +19.5] | – |
+
+- **Der Typfilter war der Hauptfehler von V3.** V3-T holt in Z2 24 Punkte auf (61 → 85) und verliert
+  nur eine Frage gegenüber V3. Gegenüber V1 ist V3-T insgesamt besser, vor allem in Z1, Z3, F und W.
+  In Z2 bleibt V1 knapp vorne (89 gegen 85).
+- **V3-G bringt bei den Antworten kaum etwas.** Weniger ungültige Dokumente im Kontext (E53) ändern
+  die Erfolgsquote nur um +1.0 Punkt. Der Versionskontext ändert 112 Antworttexte, die Erfolgsquote
+  aber nicht (−0.5, Intervall über 0).
+- **Einordnung.** Nachanalyse, keine Bestätigung von H1: Die Regel von V3-T stammt aus Fehlern auf
+  denselben Testfragen. Die Intervalle beruhen auf nur acht Familien.
+- **Grenzen.** Die Automatik ist nur an V1–V3 validiert (Redwood 4.5 % falsche Erfolge, E57). Für
+  Antworten mit Versionskontext ist sie nicht eigens geprüft. Eine Zufallsstichprobe von Hand wäre zu
+  klein gewesen, um die 10 %-Grenze zu prüfen (E59).
+
+Ergebnisse in `results/ablationen/antwortbewertung/` (`auto.csv`, `auto.json`, `ergebnis.json`, Cache
+`llm-urteile.jsonl`). Eingaben: SHA-256 V3-T `48690df904c1…`, V3-G ohne `4cc898d69139…`, V3-G mit
+`5e73dc1e6b54…`. Befehl wie in der Hauptmessung (`answer_rating.py auto` mit den Labels `rw-v1` bis
+`rw-v3`, `rw-v3t`, `rw-v3g`, `rw-v3gv`), Zusammenfassung mit `auto_summary`.
 
 ## Arbeitsstand Messumgebung und Akzeptanzgrenzen (09.11.2026)
 
