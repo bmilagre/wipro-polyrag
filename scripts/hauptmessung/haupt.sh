@@ -6,7 +6,11 @@
 #   WIPRO_RUN=~/wipro-runs/ablation-v3t haupt.sh v3t-antworten   (Antworten zu V3-T auf den Testfragen, E58)
 #   WIPRO_RUN=~/wipro-runs/ablation-v3g haupt.sh v3g-entwicklung | v3g-test | v3g-erag | v3g-antworten-ohne | v3g-antworten
 #     (Ablation V3-G, E53: v3g-* = V3-T + --fill-graph-only; Antworten: ohne / mit --version-context)
-# Optional: NO_NEW_JOB_AFTER=HH:MM (keinen neuen Auftrag mehr nach dieser Uhrzeit beginnen).
+# Optional: NO_NEW_JOB_AFTER=HH:MM (keinen neuen Auftrag mehr nach dieser Uhrzeit beginnen). Gemeint ist das
+#   nächste Auftreten nach dem Start, z. B. abends gestartet mit 07:30 = 07:30 am nächsten Morgen, mit 23:00 =
+#   23:00 am selben Abend. kette.sh legt die Frist einmal für alle Phasen fest (NO_NEW_JOB_DEADLINE, Epoch-Sekunden);
+#   auch "JJJJ-MM-TT HH:MM" ist möglich.
+# Optional: WIPRO_DB_CONTAINER=<name> (Datenbank-Container für environment.txt, Standard wipro-polyrag-db-1).
 # Optional: EVAL_EXTRA="--slm-timeout 1800" (technische Zusatzoptionen für `wipro evaluate`, landen in command.txt).
 set -uo pipefail
 H=${WIPRO_RUN:-$HOME/wipro-runs/haupt}; SHA=$(cat $H/COMMIT); SRC=~/wipro-runs/src/wipro-polyrag-$SHA; F=$H/fragen
@@ -17,21 +21,42 @@ export PGOPTIONS="-c default_transaction_read_only=on"
 PY=.venv/bin/python
 PHASE=${1:?Phase fehlt}; OUT=$H/$PHASE; mkdir -p $OUT
 log() { echo "$(date '+%F %T') $*" | tee -a $H/progress.log; }
+DB=${WIPRO_DB_CONTAINER:-wipro-polyrag-db-1}
 
 environment() {
   { echo "commit $SHA"; ollama --version; nproc; uptime
-    docker exec -e PGPASSWORD=$P wipro-polyrag-db-1 psql -U wipro -d wipro_v3 -Atc \
+    docker exec -e PGPASSWORD=$P $DB psql -U wipro -d wipro_v3 -Atc \
       "SELECT version(), (SELECT string_agg(extname||' '||extversion, ', ') FROM pg_extension)"
-    docker exec -e PGPASSWORD=$P wipro-polyrag-db-1 psql -U wipro -d wipro_v3 -Atc \
+    docker exec -e PGPASSWORD=$P $DB psql -U wipro -d wipro_v3 -Atc \
       "SELECT (SELECT count(*) FROM documents), (SELECT count(*) FROM chunks)"
-    docker exec -e PGPASSWORD=$P wipro-polyrag-db-1 psql -U wipro -d wipro_v3 -Atc \
+    docker exec -e PGPASSWORD=$P $DB psql -U wipro -d wipro_v3 -Atc \
       "LOAD 'age'; SET search_path = ag_catalog, public; SELECT * FROM cypher('wipro_knowledge', \$\$ MATCH ()-[e]->() RETURN count(e) \$\$) AS (kanten agtype);"
   } > $1 2>&1
+  # Pflege-Jobs (E55) sollen während der Messung pausiert sein (E58: von Hand). Nur Warnung, kein Abbruch;
+  # ohne pg_cron (Schema cron fehlt) bleibt die Abfrage leer.
+  local cron
+  cron=$(docker exec -e PGPASSWORD=$P $DB psql -U wipro -d wipro_v3 -Atc \
+    "SELECT string_agg(jobname, ',' ORDER BY jobname) FROM cron.job WHERE active" 2>/dev/null)
+  if [ -n "$cron" ]; then
+    echo "WARNUNG: aktive pg_cron-Jobs ($cron); vor der Messung pausieren, z. B." \
+      "SELECT cron.alter_job(jobid, active := false) FROM cron.job WHERE active" >> $1
+    log "WARNUNG pg_cron-Jobs aktiv ($cron), siehe $1"
+  fi
 }
 
+deadline() {   # nächstes Auftreten von NO_NEW_JOB_AFTER nach jetzt, in Epoch-Sekunden
+  case $NO_NEW_JOB_AFTER in
+    *-*) date -d "$NO_NEW_JOB_AFTER" +%s ;;
+    *) local d; d=$(date -d "today $NO_NEW_JOB_AFTER" +%s) || return 1
+       [ $d -gt $(date +%s) ] && echo $d || date -d "tomorrow $NO_NEW_JOB_AFTER" +%s ;;
+  esac
+}
+if [ -n "${NO_NEW_JOB_AFTER:-}" ] && [ -z "${NO_NEW_JOB_DEADLINE:-}" ]; then
+  NO_NEW_JOB_DEADLINE=$(deadline) || { echo "FEHLER: NO_NEW_JOB_AFTER=$NO_NEW_JOB_AFTER ungültig"; exit 1; }
+fi
 late() {
-  [ -n "${NO_NEW_JOB_AFTER:-}" ] || return 1
-  [ "$(date +%H:%M)" \> "$NO_NEW_JOB_AFTER" ] && [ "$(date +%H:%M)" \< "12:00" ]
+  [ -n "${NO_NEW_JOB_DEADLINE:-}" ] || return 1
+  [ $(date +%s) -gt $NO_NEW_JOB_DEADLINE ]
 }
 
 job() {   # name variant questions answer(0|1)

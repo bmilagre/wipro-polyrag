@@ -2,7 +2,9 @@
 # Gleiches Basisimage wie V1, daher bleibt das bestehende Daten-Volume nutzbar.
 # pg_search, AGE und pg_cron werden über shared_preload_libraries geladen (compose.yaml).
 # Linux-Container: native Builds für amd64 (Intel/AMD) und arm64 (z. B. Apple Silicon).
-FROM pgvector/pgvector:0.8.2-pg18 AS retrieval
+# Debian-Codename gepinnt: pg_search-Paket und pgdg-Archiv unten setzen bookworm voraus.
+# 0.8.2-pg18-bookworm = bisheriges 0.8.2-pg18 (Index-Digest sha256:42e7f6b4e1ec…, geprüft 14.12.2026).
+FROM pgvector/pgvector:0.8.2-pg18-bookworm AS retrieval
 
 ARG PG_SEARCH_VERSION=0.26.3
 ARG PG_SEARCH_SHA256_AMD64=7a3429c998e2bfd8f12b025ff7fc13b02060b3ec96ed2dd416f04713d40a3714

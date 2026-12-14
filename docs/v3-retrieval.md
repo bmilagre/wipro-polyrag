@@ -73,7 +73,8 @@ mit Tests auf synthetischen Kanten und gegen AGE geprüft.
 
 Mit E47 (`sync-graph --rule contract-family-v1`, [Rechnungen und
 Vertragsfamilien](extraktion-rechnungen-vertragsfamilien.md)) verbindet der Graph die
-Vertragsfamilien: 46 `DESCRIBES`, 72 `HAS_PARTY`, 219 `REFERENCES` in `wipro_v3`. E46 bestätigt
+Vertragsfamilien: 46 `DESCRIBES`, 72 `HAS_PARTY`, 219 `REFERENCES` in `wipro_v3` (Stand E47; E49
+ergänzt 15 `REFERENCES` von Tickets, im gemessenen Graphen zusammen 234). E46 bestätigt
 Leistungszeitraum (`service_period`) und Aussteller (`supplier_name`) aller 189
 Redwood-Rechnungen (JSONB).
 

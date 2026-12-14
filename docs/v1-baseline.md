@@ -81,12 +81,31 @@ Zwei unterschiedliche Quellfassungen teilen die ID; die Frage führt dieselbe ID
 zweimal auf. Der Export behält die erste Fassung. Der Evaluator dedupliziert
 korrekt nach ID und vergibt Recall/MRR 1, was die inhaltliche Richtigkeit der
 gewählten Fassung nicht belegt. Ein Textvergleich mit der behaltenen Fassung
-steht aus. Die beiden Quellfassungen wurden nicht als zwei Dokumente bewertet.
+stand aus (nachgeholt, siehe unten). Die beiden Quellfassungen wurden nicht als zwei Dokumente bewertet.
 
 Zusätzliche Sensitivitätsrechnung, ohne Änderung der ursprünglichen Messung:
 469 auswertbare Fragen ohne qst_0413, Recall@5 0,4761430940535418,
 MRR@5 0,42725657427149966. Dies ist eine transparent ausgewiesene Zusatzanalyse,
 kein stilles Entfernen eines unerwünschten Testfalls.
+
+**Textvergleich (14.12.2026).** Verglichen wurden im lokalen Export (Revision `69916e31…`) die
+behaltene Fassung aus `corpus.jsonl` (Quellzeile 189'418, SHA-256 `51868205c18f…`) und die
+verworfene aus `duplicate-conflicts.jsonl` (Quellzeile 191'030, SHA-256 `17f5e84408c4…`) mit
+`qst_0413` in `questions.jsonl` (`conflicting_info`). Es ist dasselbe Jira-Ticket in zwei Ständen:
+
+| Angabe | verworfene Fassung | behaltene Fassung |
+|---|---|---|
+| Wartefrist vor dem Löschen | 72h | 5 Arbeitstage („updated from 72h per infra manager guidance“) |
+| Freigabe | nur Cost-Ops (Priya Desai); Frage nach Infra-Manager offen | Cost-Ops und Infra-Manager (Kommentar Nina Hwang, 2026-03-06) |
+| Monatliche Kosten | ~$1.2k | ~$0.9k („down from initial ~$1.2k estimate“) |
+| Gesicherte Volumes | vol-0a1b2c3d | vol-0a1b2c3d und vol-0d9e8f7a |
+
+Referenzantwort und `answer_facts` passen zur **verworfenen** Fassung (72h, ~$1.2k, keine
+Infra-Manager-Freigabe, nur vol-0a1b2c3d). Für das Retrieval ändert das nichts (gleiche ID). Eine
+Antwort, die sich korrekt auf die behaltene Fassung stützt, widerspricht aber der Referenz
+(„must not claim an infra manager explicitly approved“). `qst_0413` ist weder in der Stichprobe
+noch in der Kalibrierung der Antwortbewertung (E56); betroffen ist nur die automatische und die
+offizielle Bewertung, mit höchstens einer von 500 Fragen je Variante.
 
 ## Interpretation und Grenzen
 

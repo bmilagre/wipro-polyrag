@@ -11,6 +11,7 @@ PY=.venv/bin/python; PHASE=$1; Q=$H/fragen/$2.jsonl; OUT=$H/$PHASE/gesamt
 TK="$SRC/annotations/testkatalog $DS/testkatalog"
 # V3-G mit --version-context (Phase v3g-antworten) trägt eine eigene, einheitliche Antwortkonfiguration (E53).
 OWN=""; [ "$PHASE" = v3g-antworten ] && OWN=--own-config
+FAILED=""
 for v in v1 v2 v3 v3t v3g; do
   parts=$(ls -d $H/$PHASE/$v $H/$PHASE/$v-[0-9][0-9] 2>/dev/null | sort || true)
   [ -n "$parts" ] || continue
@@ -30,8 +31,12 @@ PY2
   [ $n = $want ] || { echo "$v: $n Zeilen, erwartet $want"; exit 1; }
   $PY $SRC/scripts/summarize_retrieval.py $OUT/$v/retrieval.jsonl $Q --out $OUT/$v/summary > $OUT/$v/summary.log 2>&1
   $PY $SRC/scripts/evaluate_testkatalog.py $OUT/$v/retrieval.jsonl $TK --out $OUT/$v/testkatalog.json > /dev/null 2>> $OUT/$v/summary.log || true
+  cfg=""
   if grep -q '"answer_config_id"' $OUT/$v/retrieval.jsonl; then
-    $PY $SRC/scripts/check_answer_config.py $OWN $OUT/$v/retrieval.jsonl | tee $OUT/$v/answer-config.txt
+    # Abweichung (exit 1) nicht abbrechen lassen: übrige Varianten trotzdem zusammenführen, Befund unten melden
+    $PY $SRC/scripts/check_answer_config.py $OWN $OUT/$v/retrieval.jsonl | tee $OUT/$v/answer-config.txt \
+      || { cfg=", ANTWORTKONFIGURATION ABWEICHEND (siehe $OUT/$v/answer-config.txt)"; FAILED="$FAILED $v"; }
   fi
-  echo "$v: $n Fragen zusammengeführt"
+  echo "$v: $n Fragen zusammengeführt$cfg"
 done
+[ -z "$FAILED" ] || { echo "FEHLER: Antwortkonfiguration abweichend bei$FAILED"; exit 1; }

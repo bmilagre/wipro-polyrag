@@ -328,6 +328,24 @@ uv run pytest -q
 Integrationstests erstellen und entfernen eigene zufällig benannte Schemas.
 Niemals eine Produktionsdatenbank als Testziel verwenden.
 
+Wegwerf-Datenbank mit allen Erweiterungen aus dem Projekt-Image, ohne Volume. pg_cron gilt nur für
+die Datenbank in `cron.database_name`; deshalb zeigt sie hier auf die Testdatenbank, damit auch die
+pg_cron-Tests der Pflege (E55) laufen (ohne pg_cron werden sie übersprungen):
+
+```sh
+docker build --target v3 -t wipro-db-test docker
+docker run -d --name wipro-test-db -e POSTGRES_DB=wipro_test -e POSTGRES_USER=wipro \
+  -e POSTGRES_PASSWORD=test -p 127.0.0.1:55433:5432 --tmpfs /var/lib/postgresql wipro-db-test \
+  postgres -c shared_preload_libraries=pg_search,age,pg_cron -c cron.database_name=wipro_test
+docker exec wipro-test-db psql -U wipro -d wipro_test -c "CREATE EXTENSION vector; \
+  CREATE EXTENSION pg_search; CREATE EXTENSION age; CREATE EXTENSION pg_cron;"
+export WIPRO_TEST_DATABASE_URL='postgresql://wipro:test@127.0.0.1:55433/wipro_test'
+uv run pytest -q                     # nur die Datenbanktests: uv run pytest -q -m integration
+docker rm -f wipro-test-db
+```
+
+Stand 14.12.2026: 720 Tests bestanden, keiner übersprungen (davon 55 mit `integration` markiert).
+
 Die Tests verwenden synthetische Vektoren und einen simulierten Ollama-Client.
 Sie prüfen Implementierungsverhalten, keine semantische Qualität von
 embeddinggemma. Ein echter Modell- und Benchmarklauf bleibt erforderlich.

@@ -49,7 +49,7 @@ Fehltreffer zählen aus positiven und negativen Dokumenten (Entwurf, reiner Verw
 
 ## Regel `version-edges-v1`
 
-Code: `src/wipro/version_edges.py`. Sie ist opt-in im `Resolver` und wird mit `wipro sync-graph --rule version-edges-v1` aktiviert; ohne `--rule` bleibt alles wie bisher. Sie gilt nur für AMENDS/SUPERSEDES mit dem aktuellen Dokument als Quelle.
+Code: `src/wipro/version_edges.py`. Sie war opt-in im `Resolver` und wurde mit `wipro sync-graph --rule version-edges-v1` aktiviert; ohne `--rule` bleibt alles wie bisher. Seit E48 ersetzt `version-edges-v2` die Regel (siehe [unten](#regel-version-edges-v2-e48-26112026)); `version-edges-v1` ist in der CLI nicht mehr wählbar. Sie gilt nur für AMENDS/SUPERSEDES mit dem aktuellen Dokument als Quelle.
 
 1. **Kennung im Zieltext:** `Order Form OF-RWC-MSA-2025-0731-01` wird aufgelöst, wenn darin genau eine bestätigte Dokumentkennung als ganzes Token vorkommt.
 2. **Teilablösung oder -änderung einer Bestimmung:** Ist das Ziel eine Klausel, ein Anhang oder ein Schedule, oder steht der Zieltext nicht im Beleg, dann nennt der Titel den betroffenen Vertrag (`to the Model License Agreement ORL-LIC-2025-04`, genau eine solche Zeile in den ersten 400 Zeichen). Die Bestimmung wird zum Geltungsbereich, und die Titelzeile wird als zweiter Beleg an die Kante gehängt.
@@ -104,13 +104,15 @@ In EnterpriseRAG wird keine Versionskante bestätigt, obwohl es dort 184 AMENDS/
 
 Vorher Backup. `sync-graph` schreibt den ganzen Lauf in einer Transaktion. Mit den Indizes aus E40 dauerte der letzte vollständige Lauf 2 h 29 min. Unveränderte Kanten werden nicht neu geschrieben.
 
+Historisch (E44) mit `--rule version-edges-v1` ausgeführt; diese Regel ist durch v2 ersetzt (E48) und in der CLI nicht mehr wählbar. Heute mit den Regeln des Messstands (ohne `--dry-run` wie in der [Reproduktion](reproduktion.md), Schritt 4):
+
 ```bash
-uv run wipro sync-graph runs/full-e24-v2b/relations/merged/relations.jsonl --rule version-edges-v1 --dry-run
 PGOPTIONS='-c enable_seqscan=off -c enable_mergejoin=off -c enable_hashjoin=off' \
-  uv run wipro sync-graph runs/full-e24-v2b/relations/merged/relations.jsonl --rule version-edges-v1
+  uv run wipro sync-graph runs/full-e24-v2b/relations/merged/relations.jsonl \
+  --rule version-edges-v2 --rule contract-family-v1 --rule ticket-references-v1 --dry-run
 ```
 
-Erwartet: 12 neue Kanten (`edges_inserted`), übrige Kanten unverändert, `jsonb_updated` bei den Dokumenten mit geänderten Kandidaten.
+Erwartet beim damaligen Lauf mit v1: 12 neue Kanten (`edges_inserted`), übrige Kanten unverändert, `jsonb_updated` bei den Dokumenten mit geänderten Kandidaten. Mit v2 kommt die Kante der Kaldera-Mitteilung hinzu (13 Versionskanten, siehe unten).
 
 Nach E45 (`scope_kind`) wird derselbe Befehl nochmals ausgeführt. Erwartet: `edges_updated` 12 (neue Eigenschaft), sonst keine Änderung.
 

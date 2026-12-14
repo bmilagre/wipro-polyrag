@@ -156,7 +156,10 @@ Pro Klasse (Anzahl, Muss-Recall, Fragen mit ungültigem Dokument):
 - Zeitanteile (Median): Interpretation 30.9 s, Graphsuche 0.1 s, Filter 1.2 s, Vektorsuche 0.8 s.
   Die Interpretation auf der CPU bestimmt die Latenz.
 - Offen: Klasse W fällt (ein Muss-Dokument weniger); Z1/Z3 und F behalten in jeder Frage ein
-  ungültiges Dokument. Ursachen noch nicht pro Frage untersucht.
+  ungültiges Dokument. Ursachen noch nicht pro Frage untersucht. Nachtrag: Ursachen im nächsten
+  Abschnitt untersucht; W nach Korrektur W wieder auf dem Stand von V1 (0.50), das fehlende Ticket
+  ergänzt E49 (V3 Muss-Recall der W-Fragen 0.5 → 1.0, siehe
+  [E49](extraktion-rechnungen-vertragsfamilien.md#e49-tickets-verweisen-auf-die-genannten-dokumente)).
 
 ### Ursachen in A' (Analyse 26.11.2026, mit Zweitmeinung GPT)
 
@@ -250,7 +253,7 @@ Schon vorhanden und daher nicht übernommen: Entwürfe ausschliessen, Laufzeiten
 Dokumente (bei uns zusätzlich nur im Präsens), Datum des ändernden Dokuments für undatierte
 Kanten, kein Fachtyp-Filter bei Vergleichsfragen (bei uns über Vergleichswörter statt zweier
 genannter Typen), Prompt-Präzisierung zu Organisationen. Ein Lauf mit Antworten auf diesem Stand
-steht aus.
+stand zunächst aus; nachgeholt im folgenden Abschnitt (Code `498ece1`, `v3-retrieval-v7`).
 
 ## Alle Varianten mit Antworten (27.–29.11.2026)
 

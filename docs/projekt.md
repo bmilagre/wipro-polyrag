@@ -2,7 +2,7 @@
 
 Projektteam: Cyrill Ettlin und Bruno Ricardo Milagre
 
-Stand: 8. Dezember 2026 · V1, V2 und V3 implementiert, Hauptmessung durchgeführt (E51), Ablation V3-T abgeschlossen (E52), Ablation V3-G offen (E53)
+Stand: 11. Dezember 2026 · V1, V2 und V3 implementiert, Hauptmessung durchgeführt (E51), Ablationen V3-T (E52, E58) und V3-G (E53) gemessen, Antwortbewertung der Hauptmessung (E57) und der Ablationen (E59) abgeschlossen
 
 ## Umsetzung V1
 

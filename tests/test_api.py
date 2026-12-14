@@ -328,6 +328,7 @@ def test_list_documents_passes_validated_filters(api_client):
     assert client.get("/documents?limit=101").status_code == 400
 
 
+@pytest.mark.integration
 def test_store_document_read_and_filter_against_postgres():
     dsn = os.environ.get("WIPRO_TEST_DATABASE_URL")
     if not dsn:

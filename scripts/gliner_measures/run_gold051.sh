@@ -1,10 +1,13 @@
 #!/usr/bin/env bash
 # Rescore the compared runs on Redwood 0.5.1 gold (product annotation rule product-v2), test, with CIs.
 set -euo pipefail
+# Exactly one directory per glob; several or no matches would silently build wrong paths.
+one_dir() { [ $# -eq 1 ] && [ -d "$1" ] || { echo "ERROR: expected exactly one directory, got: $*" >&2; exit 1; }; echo "$1"; }
 EXP=$HOME/wipro-gliner-exp; PY=$HOME/wipro-polyrag/.venv/bin/python; export PYTHONPATH=$EXP/src
 GOLD=$EXP/gold-0.5.1/extraktion
 D=$HOME/wipro-runs/gliner/measures-20261114T134444Z/split-0.5.0/daterule
-V2=$(ls -d $HOME/wipro-runs/slm/official-redwood-0.5.0-tf1-v2-*)/redwood-test/daterule
+V2DIR=$(one_dir "$HOME"/wipro-runs/slm/official-redwood-0.5.0-tf1-v2-*)
+V2="$V2DIR/redwood-test/daterule"
 OUT=$HOME/wipro-runs/gliner/measures-20261114T134444Z/gold-0.5.1; mkdir -p $OUT
 RUNS=(--run gliner-tf1-v1=$D/gliner-date-cue-v1.jsonl --run gliner-tf1-v1-en=$D/gliner-en-date-cue-v1.jsonl
       --run slm-tf1-v1=$D/slm-date-cue-v1.jsonl --run slm-tf1-v2=$V2/slm-tf1-v2-rules-date-cue-v1.jsonl)

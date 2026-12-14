@@ -181,17 +181,19 @@ class GraphReader:
 
     def _read(self, queries):
         """Run [(query, parameters)] in one read transaction; returns one result list per query."""
-        with self.conn.transaction():
-            if not self.conn.execute("SELECT 1 FROM pg_extension WHERE extname='age'").fetchone():
-                raise ValueError('AGE is not installed; run wipro init-graph first.')
-            self.conn.execute("LOAD 'age'")
-            self.conn.execute("SELECT set_config('search_path', 'ag_catalog,' || current_setting('search_path'), true)")
-            if not self.store._exists():
-                raise ValueError(f'Graph {self.store.graph} does not exist; run wipro init-graph first.')
-            try:
+        # Cleanup after the transaction, as in GraphStore.sync: prepared statements survive a rollback,
+        # and a DEALLOCATE inside an aborted transaction would replace the actual AGE error.
+        try:
+            with self.conn.transaction():
+                if not self.conn.execute("SELECT 1 FROM pg_extension WHERE extname='age'").fetchone():
+                    raise ValueError('AGE is not installed; run wipro init-graph first.')
+                self.conn.execute("LOAD 'age'")
+                self.conn.execute("SELECT set_config('search_path', 'ag_catalog,' || current_setting('search_path'), true)")
+                if not self.store._exists():
+                    raise ValueError(f'Graph {self.store.graph} does not exist; run wipro init-graph first.')
                 return [self.store._cypher(query, parameters) for query, parameters in queries]
-            finally:
-                self.store._cleanup()
+        finally:
+            self.store._cleanup()
 
     @staticmethod
     def _labels(kind: str, types) -> list[str]:

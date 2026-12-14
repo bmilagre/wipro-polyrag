@@ -587,7 +587,8 @@ vorhandenen Laufzeitdaten separat berichtet. Sie gelten nicht als fachlich
 unbeantwortbare Fragen und werden nicht stillschweigend aus dem Laufprotokoll
 entfernt. Die Entscheidung über eine H3-Akzeptanzgrenze ist bis zur gemeinsamen
 Prüfung der Messumgebung zurückgestellt. Soll H3 anhand einer solchen Grenze
-bewertet werden, muss diese vor der Hauptmessung begründet und festgelegt sein.
+bewertet werden, muss diese vor der Hauptmessung begründet und festgelegt sein. Ergebnisse:
+[Latenz der Hauptmessung](#latenz-der-hauptmessung-e29-ausgewertet-14122026).
 
 ### Pflegbarkeit
 
@@ -688,6 +689,34 @@ Ein Auftrag gilt erst mit `DONE` als erledigt; ein abgebrochener Auftrag wird be
 vollständig neu gerechnet. `zusammenfassen.sh` führt die Teile je Variante zusammen und wertet
 Retrieval und Testkatalog aus. Die Aufwärmfragen sind die ersten fünf Entwicklungsfragen und
 zählen nicht zur Messung.
+
+#### Latenz der Hauptmessung (E29, ausgewertet 14.12.2026)
+
+Retrievalzeit je Frage (`elapsed_seconds`, bei V3 einschliesslich Anfrageinterpretation und aller
+Suchstufen) aus den drei Latenzdurchläufen, je 196 Testfragen, nur Retrieval, nach fünf
+Aufwärmfragen, Commit `d4659f6`, Ollama 0.40.13, keine technischen Fehler. Median und p95 wie
+`scripts/summarize_retrieval.py` (p95 linear interpoliert); Quelle auf dem Server
+`~/wipro-runs/haupt/test-latenz-*/gesamt/<variante>/summary/analysis.json`.
+
+*Retrieval, Median / p95 in Sekunden.*
+
+| Durchlauf | Reihenfolge | V1 | V2 | V3 |
+|---|---|---:|---:|---:|
+| `test-latenz-1` | V1–V2–V3 | 0.74 / 0.84 | 0.78 / 0.86 | 29.6 / 35.0 |
+| `test-latenz-2` | V2–V3–V1 | 0.75 / 0.84 | 0.80 / 0.90 | 29.7 / 34.9 |
+| `test-latenz-3` | V3–V1–V2 | 0.78 / 0.87 | 0.81 / 0.90 | 29.7 / 34.8 |
+| alle drei (588) | | 0.75 / 0.85 | 0.80 / 0.89 | 29.7 / 35.0 |
+
+V3-Stufen über alle drei Durchläufe (Median / p95): Interpretation 27.4 / 32.4 s, Filter 1.17 /
+1.26 s, Vektorsuche 0.88 / 0.99 s, Entitätsauflösung 0.16 / 0.25 s, Graph 0.095 / 0.144 s, Embedding
+0.085 / 0.118 s. Die Reihenfolge ändert die Werte kaum; die Anfrageinterpretation des SLM auf der CPU
+macht den Unterschied zu V1 fast vollständig aus.
+
+Gesamtablauf (Retrieval plus `answer_seconds`) gibt es nur aus dem einen Antwortlauf
+`test-antworten` (196 Fragen, gleiche Berechnung): Median / p95 V1 41.6 / 52.7 s, V2 36.8 / 50.5 s,
+V3 100.5 / 113.6 s. Im Antwortlauf braucht das Retrieval von V3 im Median 42.4 s statt 29.7 s; die
+Ursache ist nicht untersucht, die Werte sind nur beschreibend. Eine H3-Akzeptanzgrenze wurde vor der
+Hauptmessung nicht festgelegt (E29); die Zahlen belegen deshalb keine interaktive Akzeptabilität.
 
 ### Ablation V3-T: Typfilter mit Vertragsfamilie (E52, 05.12.2026)
 
@@ -870,8 +899,8 @@ sich auf die Kurzfassungen der Arbeiten, nicht auf eine Volltextprüfung.
 
 - **V3 ist ein Kandidatenfilter mit Graph-Vorauswahl, kein GraphRAG im Sinn der Arbeiten.** Der Graph
   liefert keinen Inhalt für die Antwort (Anti-Ziel E16), die Rangfolge ist die Cosine-Suche von V1.
-  Der Graph ist dünn: 46 `DESCRIBES`, 72 `HAS_PARTY`, 219 `REFERENCES`, 13 Versionskanten. Bei 79
-  (V3) bzw. 67 (V3-T) von 196 Testfragen liefert er keinen Treffer. Versionen sind Kanten mit
+  Der Graph ist dünn: 46 `DESCRIBES`, 72 `HAS_PARTY`, 234 `REFERENCES` (219 aus E47, 15 Tickets aus
+  E49), 13 Versionskanten. Bei 79 (V3) bzw. 67 (V3-T) von 196 Testfragen liefert er keinen Treffer. Versionen sind Kanten mit
   `changed_terms`, nicht abrufbare Änderungsinhalte wie in VersionRAG.
 - **Redwood prüft kaum, was ein Graph besser kann.** Jede Frage nennt eine Entität und fragt nach einem
   Wert zu einem Stichtag innerhalb einer Zeitachse (Z1–Z3, W, F, K). Das ist ein Intervallfilter auf
@@ -888,7 +917,9 @@ V3-T: `--fill-graph-only` (kein Auffüllen von ausserhalb, sobald die Graphsuche
 erreicht) und `--version-context` (bestätigte `AMENDS`/`SUPERSEDES`-Kanten der Kontextdokumente als
 Zusatzblock im Antwortprompt, eigene Antwortkonfiguration). Ablauf: V3-G = V3-T + `--fill-graph-only`,
 Retrieval auf Entwicklung, Test und EnterpriseRAG; Antworten auf den 196 Testfragen ohne und mit
-`--version-context`. Phasen `v3g-*` in `scripts/hauptmessung/haupt.sh`, Einrichtung
+`--version-context`. Der Faktenblock zählt nicht zum Kontextbudget der Quellen (so gemessen; seit
+14.12.2026 steht seine Grösse als `facts_tokens` im Antwortrecord). Die CLI lehnt `--version-context`
+ohne `--answer`, mit `--no-graph` oder ausserhalb von `--variant v3` ab. Phasen `v3g-*` in `scripts/hauptmessung/haupt.sh`, Einrichtung
 `ablation-einrichten.sh <commit> <tar> v3g`. Bericht neben V3 und V3-T, nicht als Ersatz. Die Regel
 wurde vor dem Lauf festgelegt und nach den Ergebnissen nicht angepasst.
 
@@ -1036,8 +1067,9 @@ V3 ist in allen Klassen ausser Z2 besser als V1. Bei Z2 verliert V3 32 Fragen un
 der 32 fehlt das Muss-Dokument im Kontext. Das V3-Protokoll nennt jedes Mal den harten
 `document_type`-Filter als einzigen Ausschlussgrund. Betroffen sind 18 Nachträge, 5
 Equipment-Lease-Basisverträge, 3 Order Forms und eine gescannte Anpassungsmitteilung. Das ist
-derselbe Befund wie bei der Ablation V3-T. V3-T erzeugt keine Antworten, ihr Effekt auf die Antworten
-ist daher nicht gemessen.
+derselbe Befund wie bei der Ablation V3-T. Zum Zeitpunkt dieser Bewertung hatte V3-T keine Antworten;
+sie wurden mit E58 nachgerechnet und mit E59 bewertet (siehe
+[Antwortbewertung der Ablationen](#antwortbewertung-der-ablationen-v3-t-und-v3-g-e59-11122026)).
 
 **EnterpriseRAG** (500 Fragen, in %):
 
@@ -1124,6 +1156,11 @@ Ergebnisse in `results/ablationen/antwortbewertung/` (`auto.csv`, `auto.json`, `
 `rw-v3`, `rw-v3t`, `rw-v3g`, `rw-v3gv`), Zusammenfassung mit `auto_summary`.
 
 ## Arbeitsstand Messumgebung und Akzeptanzgrenzen (09.11.2026)
+
+> Historischer Stand. Überholt sind die offenen Punkte zu Modellvariante und Messumgebung: Das
+> Antwortmodell ist mit E50 eingefroren (`gemma4:e4b`, Q4_K_M, Ollama 0.40.13), gemessen wurde auf
+> dem Projektserver (Linux, 8 CPU-Kerne, keine GPU, 15 GB RAM; siehe [Reproduktion](reproduktion.md)
+> und [Performance](performance.md)). Weiterhin offen ist die H3-Akzeptanzgrenze (E29).
 
 Der lokale Entwicklungsrechner hat einen Apple M1 Max mit 32 GiB gemeinsamem
 Arbeitsspeicher. Das ist kein Nachweis der Leistungsdaten der Ziel-VM.

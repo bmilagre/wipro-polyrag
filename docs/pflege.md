@@ -35,6 +35,11 @@ Jobs (Zeiten in `cron.timezone` = Europe/Zurich):
 
 Schritte von `wipro_maintain(trigger, ann_growth = 0.10, analyze_share = 0.05)`:
 
+0. Verpasste Einmal-Jobs entfernen (Aktion `job_expired`): ein `wipro-reindex-*`/`wipro-index-*`-Job
+   ohne Lauf, dessen fester Zeitpunkt seit mehr als 10 Minuten vorbei ist (`wipro_schedule_expired`).
+   Die Schritte 4–6 planen ihn im selben Lauf neu ein. Ohne diesen Schritt liefe ein Job, dessen
+   Zeitpunkt beim Commit der Pflege schon vorbei war, erst ein Jahr später, und bis dahin blockierte
+   er den Neubau des Index.
 1. Eingeplante Neubauten abschliessen: Ergebnis aus `cron.job_run_details` übernehmen, Aufbaustand
    aktualisieren, einmaligen Job entfernen.
 2. `ANALYZE` für Tabellen mit mehr als 5 % geänderten Zeilen seit der letzten Analyse oder ohne
@@ -81,7 +86,9 @@ ist keine dieser Anweisungen eine eigenständige Anweisung auf oberster Ebene. B
 **pg_cron** ist ein Hintergrundprozess des Servers. Zur geplanten Zeit öffnet er eine eigene
 Verbindung und sendet den Befehl als einfache Anweisung im Autocommit, also auf oberster Ebene.
 Deshalb plant `wipro_maintain()` Neubauten nur ein (`wipro_schedule_once`: einmaliger Job in ca.
-2 Minuten) und pg_cron führt sie aus. Die Alternative `dblink` (Prozedur öffnet eine zweite
+2 Minuten, gerechnet ab `clock_timestamp()`, nicht ab dem Start der Pflege-Transaktion) und pg_cron
+führt sie aus. Sichtbar wird der Job erst mit dem Commit der Prozedur; dauert sie länger, greift
+Schritt 0 beim nächsten Lauf. Die Alternative `dblink` (Prozedur öffnet eine zweite
 Verbindung zu sich selbst) wurde verworfen: Die zweite Sitzung wartet in Phase 2 auf die Transaktion
 der aufrufenden Prozedur, während diese auf das Ergebnis der zweiten Sitzung wartet. Diese
 gegenseitige Wartesituation erkennt der Deadlock-Detektor nicht, weil eine Seite auf eine

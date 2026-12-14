@@ -1,4 +1,5 @@
 import argparse
+from datetime import date
 import json
 import os
 from pathlib import Path
@@ -19,6 +20,34 @@ from .store import (DEFAULT_DOCUMENT_BATCH_SIZE, DEFAULT_HNSW_EF_SEARCH, DEFAULT
 
 def emit(value):
     print(json.dumps(value, ensure_ascii=False, allow_nan=False))
+
+
+def check_as_of(value, where="--as-of"):
+    """Reference date as in the API: None or YYYY-MM-DD; anything else is an error, not silently 'no date'."""
+    if value is None:
+        return None
+    try:
+        if not isinstance(value, str) or len(value) != 10:
+            raise ValueError
+        date.fromisoformat(value)
+    except ValueError:
+        raise ValueError(f"{where}: reference date must be a valid YYYY-MM-DD, got {value!r}.") from None
+    return value
+
+
+V3_ONLY_FLAGS = ("no_interval_filter", "no_graph", "type_family", "fill_graph_only", "version_context")
+
+
+def check_v3_flags(parser, args):
+    """V3 ablation flags have no effect on other variants; refuse them instead of labelling a run wrongly."""
+    used = [name for name in V3_ONLY_FLAGS if getattr(args, name, False)]
+    if used and args.variant != "v3":
+        parser.error(f"{', '.join('--' + n.replace('_', '-') for n in used)} only apply to --variant v3.")
+    if getattr(args, "version_context", False):
+        if not args.answer:
+            parser.error("--version-context only changes the answer prompt; use it with --answer.")
+        if args.no_graph:
+            parser.error("--version-context needs the graph; it cannot be combined with --no-graph.")
 
 
 def with_maintenance(store, result, *, dry_run=False):
@@ -62,7 +91,7 @@ def retrieve(variant, query, store, embedder, manifest, *, as_of=None, v3=None):
                   **details}
 
 
-def _make_v3(cfg, store, args):
+def _make_v3(cfg, store, args, *, refresh_on_change=False):
     from .graph_store import GraphReader
     from .llm_backend import make_client
     from .query_interpretation import SlmInterpreter
@@ -78,7 +107,7 @@ def _make_v3(cfg, store, args):
     graph = None if args.no_graph else GraphReader(store.conn, args.graph)
     return V3Retriever(store, interpreter, interval_filter=not args.no_interval_filter, graph=graph,
                        type_family=args.type_family, fill_graph_only=args.fill_graph_only,
-                       version_context=args.version_context)
+                       version_context=args.version_context, refresh_on_change=refresh_on_change)
 
 
 def _make_answerer(cfg, args):
@@ -221,6 +250,13 @@ def main(argv=None):
         command.add_argument("--probes", type=int, default=DEFAULT_IVFFLAT_PROBES,
                              help="ivfflat: lists searched per query (recall vs. speed)")
     args = parser.parse_args(argv)
+    if args.command in ("search", "evaluate"):
+        check_v3_flags(parser, args)
+    if args.command == "search":
+        try:
+            check_as_of(args.as_of)
+        except ValueError as exc:
+            parser.error(str(exc))
     if args.command == "ingest":
         try:
             validate_batch_size(args.batch_size)
@@ -397,6 +433,7 @@ def main(argv=None):
                         or not row["query"].strip() or not isinstance(row.get("relevant_doc_ids"), list)
                         or any(not isinstance(x, str) for x in row["relevant_doc_ids"])):
                     raise ValueError("Invalid question or duplicate query_id.")
+                check_as_of(row.get("as_of"), f"{row['query_id']}: as_of")
                 ids.add(row["query_id"])
             scores = []
             for row in rows:
@@ -427,7 +464,7 @@ def main(argv=None):
             graph_reader = None if args.no_graph else GraphReader(store.conn, args.graph)
             service = SearchService(
                 store, embedder, manifest,
-                v3_factory=lambda: _make_v3(cfg, store, args),
+                v3_factory=lambda: _make_v3(cfg, store, args, refresh_on_change=True),
                 answerer_factory=None if args.no_answer else (lambda: _make_answerer(cfg, args)),
                 graph_reader=graph_reader,
                 slm_model=args.slm_model,

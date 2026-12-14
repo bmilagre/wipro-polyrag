@@ -233,5 +233,6 @@ Am 21. Oktober 2026 wurde auch der vollständige Dokumentexport der Revision
 geprüft: 511'962 Quellzeilen, 511'958 eindeutige IDs, vier widersprüchliche
 ID-Dubletten und 37 wegen NUL-Text ausgeschlossene Dokumente. Exportiert wurden
 511'921 Dokumente und sämtliche 500 Fragen. Einer der vier ID-Konflikte betrifft
-eine Gold-ID; diese Quelle ist vor der Bewertung der zugehörigen Fragen zu prüfen.
+eine Gold-ID; diese Quelle ist vor der Bewertung der zugehörigen Fragen zu prüfen (geprüft am
+14.12.2026, siehe [Gold-ID-Konflikt](v1-baseline.md#gold-id-konflikt-und-sensitivität)).
 Ein echter Embeddinglauf wurde damit noch nicht durchgeführt.

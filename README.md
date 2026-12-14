@@ -25,9 +25,13 @@ Stand:
   nicht eingesetzt.
 - **Hauptmessung (E51):** V1, V2 und V3 auf Redwood (Split 0.5.0: 100 Entwicklungs-, 196
   Testfragen) und den 500 EnterpriseRAG-Fragen gemessen, abgeschlossen am 05.12.2026.
-- **Ablation V3-T (E52):** Typfilter mit Vertragsfamilie, nur Retrieval, gemessen.
-- **Ablation V3-G (E53):** Graph als Kontextquelle; Messung läuft, Ergebnisse ausstehend.
-- **Offen:** Antwortbewertung der Hauptmessung nach E27.
+- **Ablation V3-T (E52):** Typfilter mit Vertragsfamilie, Retrieval gemessen am 05.12.2026,
+  Antworten auf den Testfragen am 09.12.2026 (E58).
+- **Ablation V3-G (E53):** Graph als Kontextquelle, gemessen am 08.12.2026.
+- **Antwortbewertung:** Hauptmessung nach E27 abgeschlossen (E56, E57, 09.12.2026), Ablationen
+  V3-T und V3-G mit der eingefrorenen Automatik bewertet (E59, 11.12.2026).
+- **Offen:** H3-Akzeptanzgrenze (E29); die Latenz ist ausgewertet, siehe
+  [offene Punkte](docs/entscheidungen.md#offene-technische-punkte).
 
 ## Dokumentation
 
@@ -55,7 +59,7 @@ Evaluation und Betrieb:
 
 - [Evaluation](docs/evaluation.md), darin [Hauptmessung](docs/evaluation.md#hauptmessung-ablauf-02122026),
   [Ablation V3-T](docs/evaluation.md#ablation-v3-t-typfilter-mit-vertragsfamilie-e52-05122026) und
-  [Ablation V3-G](docs/evaluation.md#einordnung-gegenüber-der-literatur-und-ablation-v3-g-e53-07122026)
+  [Ablation V3-G](docs/evaluation.md#einordnung-gegenüber-der-literatur-und-ablation-v3-g-e53-07122026-gemessen-08122026)
 - [Performance der Datenbankzugriffe](docs/performance.md) (E54)
 - [Pflege der Datenbank im Betrieb](docs/pflege.md) (E55)
 

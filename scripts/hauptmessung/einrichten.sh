@@ -9,7 +9,8 @@ ERAG=~/wipro-data/enterpriserag-full/questions.jsonl
 H=~/wipro-runs/haupt
 if [ ! -d $SRC ]; then mkdir -p $SRC; tar -xzf $TAR -C $SRC; fi
 mkdir -p $H/fragen
-cp "$(dirname "$0")"/haupt.sh "$(dirname "$0")"/zusammenfassen.sh $H/
+# waechter.sh startet $H/kette.sh, kette.sh ruft $H/haupt.sh, ram-waechter.sh läuft daneben: alle aus $H
+cp "$(dirname "$0")"/{haupt,kette,waechter,zusammenfassen,ram-waechter}.sh $H/
 chmod +x $H/*.sh
 echo $SHA > $H/COMMIT; echo $DS > $H/DATASET_DIR; echo $ERAG > $H/ERAG_QUESTIONS
 python3 - $DS $ERAG $H/fragen <<'PY'

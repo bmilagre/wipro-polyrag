@@ -41,7 +41,8 @@ def check_run(path: str, own_config: bool = False) -> bool:
         count['ohne_zitat'] += bool(a.get('without_citation'))
         count['ungueltige_zitate'] += bool(a.get('invalid_citations'))
     if own_config:   # V3-G (E53): own, uniform configuration that differs from E50
-        count['andere_konfiguration'] += 0 if len(ids) == 1 and FROZEN_CONFIG_ID not in ids else max(len(answers), 1)
+        uniform = len(ids) == 1 and not ids & {FROZEN_CONFIG_ID, None}
+        count['andere_konfiguration'] += 0 if uniform else max(len(answers), 1)
     missing = len(questions) - len(answers)
     ok = missing == 0 and count['andere_konfiguration'] == 0
     print(f"{path}: Fragen {len(questions)}, ohne Antwort {missing}, "
