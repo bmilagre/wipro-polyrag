@@ -30,8 +30,10 @@ Stand:
 - **Ablation V3-G (E53):** Graph als Kontextquelle, gemessen am 08.12.2026.
 - **Antwortbewertung:** Hauptmessung nach E27 abgeschlossen (E56, E57, 09.12.2026), Ablationen
   V3-T und V3-G mit der eingefrorenen Automatik bewertet (E59, 11.12.2026).
-- **Offen:** H3-Akzeptanzgrenze (E29); die Latenz ist ausgewertet, siehe
-  [offene Punkte](docs/entscheidungen.md#offene-technische-punkte).
+- **Latenz (H3):** ausgewertet und beschreibend berichtet, ohne nachträgliche Akzeptanzgrenze (E60):
+  Retrieval im Median V1 0.75 s, V3 29.7 s, siehe [Evaluation](docs/evaluation.md#latenz-der-hauptmessung-e29-ausgewertet-14122026).
+- **Aufgabenstellung:** mit der v1 abgeglichen (E61), siehe [Projektkontext](docs/projekt.md#abgleich-mit-der-aufgabenstellung-v1).
+  Keine offenen technischen Punkte; Grenzen unter [Abnahmekriterien und Grenzen](docs/evaluation.md#abnahmekriterien-und-grenzen).
 
 ## Dokumentation
 

@@ -4,7 +4,7 @@
 
 Zu prüfen ist, ob dokumenten- und graphgestützte Aufbereitung fachlich und zeitlich passende Quellen besser auswählt als rein vektorbasiertes RAG, und welcher Aufwand dadurch entsteht.
 
-Die lokal gelesene Aufgabenstellung v2, Seiten 1–2, verlangt den Vergleich hinsichtlich Abfragequalität, Latenz und Pflegbarkeit sowie einen Vergleich von Informationsextraktionsverfahren. Der abschliessende Abgleich mit der angeforderten v1 bleibt offen; siehe [Quellenstatus](projekt.md#quellenstatus).
+Grundlage ist die Aufgabenstellung v1 (E61). Sie stellt die Forschungsfrage, inwieweit eine dokumenten- und graphbasierte Aufbereitung gegenüber rein vektorbasiertem RAG die Auswahl der fachlich und zeitlich gültigen Dokumente sowie die quellenbasierte Beantwortung von Fragen unter gleichen On-Premises-Bedingungen verbessert, und verlangt messbare Vergleiche zu Abfragequalität, Latenz und Pflegbarkeit gegenüber der Vektor-Baseline sowie einen Vergleich von Informationsextraktionsverfahren (NER gegen LLM/SLM). Der Abgleich Punkt für Punkt steht im [Projektkontext](projekt.md#abgleich-mit-der-aufgabenstellung-v1).
 
 ## Hypothesen und Hauptvergleich
 
@@ -12,7 +12,7 @@ Der primäre wissenschaftliche Vergleich ist V1 vs V3. V2 wird ergänzend ausgew
 
 - **H1:** Bei Fragen mit Zeit- oder Versionsbezug liefert V3 bessere Ergebnisse als V1.
 - **Kontrollgruppe einfache Faktenfragen (bisher H2):** Recall@5 von V1 und V3 auf denselben einfachen EnterpriseRAG-Faktenfragen beschreibend vergleichen und die gepaarten Differenzen berichten. Gemäss Festlegung vom 09.11.2026 entfällt H2 als formale Nichtunterlegenheitshypothese. Es gibt keine feste Verlustgrenze und keinen statistischen Nichtunterlegenheitsnachweis; aus kleinen oder nicht signifikanten Unterschieden wird keine Gleichwertigkeit abgeleitet.
-- **H3 (Akzeptanzbewertung zurückgestellt):** Zunächst Median und p95 von Retrieval und Gesamtablauf für V1 und V3 vergleichen und den zusätzlichen V3-Aufwand berichten. Gemäss Festlegung vom 09.11.2026 wird eine konkrete Akzeptanzgrenze erst gemeinsam mit der Messumgebung besprochen. Die vorgeschlagenen 5 Sekunden sind nicht übernommen; ohne begründete Grenze wird keine bestätigte interaktive Akzeptabilität behauptet.
+- **H3 (beschreibend, E29/E60):** Median und p95 von Retrieval und Gesamtablauf für V1 und V3 vergleichen und den zusätzlichen V3-Aufwand berichten. Eine Akzeptanzgrenze wurde vor der Hauptmessung nicht festgelegt; eine nachträgliche Grenze wird nicht eingeführt (E60). H3 wird deshalb nur beschreibend berichtet, eine interaktive Akzeptabilität wird nicht behauptet. Ergebnis: V3 braucht im Median 29.7 s für das Retrieval (V1 0.75 s) und 100.5 s mit Antwort (V1 41.6 s), fast ausschliesslich wegen der Anfrageinterpretation des SLM auf der CPU ([Latenz der Hauptmessung](#latenz-der-hauptmessung-e29-ausgewertet-14122026)).
 
 ## Versuchsgruppen
 
@@ -585,9 +585,8 @@ einmaliger Aufbereitungsaufwand separat gemessen.
 Abbrüche und Zeitüberschreitungen werden mit ihrer Häufigkeit und den
 vorhandenen Laufzeitdaten separat berichtet. Sie gelten nicht als fachlich
 unbeantwortbare Fragen und werden nicht stillschweigend aus dem Laufprotokoll
-entfernt. Die Entscheidung über eine H3-Akzeptanzgrenze ist bis zur gemeinsamen
-Prüfung der Messumgebung zurückgestellt. Soll H3 anhand einer solchen Grenze
-bewertet werden, muss diese vor der Hauptmessung begründet und festgelegt sein. Ergebnisse:
+entfernt. Eine H3-Akzeptanzgrenze wurde vor der Hauptmessung nicht festgelegt;
+H3 wird deshalb nur beschreibend berichtet, ohne nachträgliche Grenze (E60). Ergebnisse:
 [Latenz der Hauptmessung](#latenz-der-hauptmessung-e29-ausgewertet-14122026).
 
 ### Pflegbarkeit
@@ -611,8 +610,8 @@ dargestellt. Das Experteninterview ergänzt diese Messungen, ersetzt sie aber ni
 7. Primär gepaarte Qualitätsdifferenzen V3 minus V1 über dieselben Fragen berichten; V2-Vergleiche und V3-Ablationen separat ergänzend ausweisen. Bei Redwood Werte je Geschäftsszenario berichten und die Abhängigkeit der Fragen derselben Zeitachse offenlegen. Zwei Testszenarien rechtfertigen keine breite statistische Verallgemeinerung. Ein geeignetes Unsicherheitsverfahren für weitergehende Aussagen wird vor der Hauptmessung festgelegt; Chunks werden nicht als unabhängige Versuchseinheiten behandelt.
 8. Fehlerfälle nach Ursache analysieren: Anfrageinterpretation, Entitätsauflösung, Extraktion, Gruppierung, Zeitnormalisierung, Retrieval, Graph oder Antwortgenerierung. Technische Ausfälle separat von fachlich unzureichenden Belegen ausweisen.
 
-Die Entscheidung über eine H3-Latenzgrenze wird gemeinsam mit der Messumgebung
-besprochen; bis dahin ist der Laufzeitvergleich beschreibend vorgesehen.
+Der Laufzeitvergleich zu H3 ist beschreibend; eine Latenzgrenze wurde nicht vor der
+Hauptmessung festgelegt und wird nicht nachträglich gesetzt (E60).
 Für die Kontrollgruppe einfacher Faktenfragen ist keine Akzeptanzgrenze vorgesehen.
 
 ### Hauptmessung: Ablauf (02.12.2026)
@@ -716,7 +715,8 @@ Gesamtablauf (Retrieval plus `answer_seconds`) gibt es nur aus dem einen Antwort
 `test-antworten` (196 Fragen, gleiche Berechnung): Median / p95 V1 41.6 / 52.7 s, V2 36.8 / 50.5 s,
 V3 100.5 / 113.6 s. Im Antwortlauf braucht das Retrieval von V3 im Median 42.4 s statt 29.7 s; die
 Ursache ist nicht untersucht, die Werte sind nur beschreibend. Eine H3-Akzeptanzgrenze wurde vor der
-Hauptmessung nicht festgelegt (E29); die Zahlen belegen deshalb keine interaktive Akzeptabilität.
+Hauptmessung nicht festgelegt (E29); H3 wird deshalb nur beschreibend berichtet (E60), die Zahlen
+belegen keine interaktive Akzeptabilität.
 
 ### Ablation V3-T: Typfilter mit Vertragsfamilie (E52, 05.12.2026)
 
@@ -1160,7 +1160,7 @@ Ergebnisse in `results/ablationen/antwortbewertung/` (`auto.csv`, `auto.json`, `
 > Historischer Stand. Überholt sind die offenen Punkte zu Modellvariante und Messumgebung: Das
 > Antwortmodell ist mit E50 eingefroren (`gemma4:e4b`, Q4_K_M, Ollama 0.40.13), gemessen wurde auf
 > dem Projektserver (Linux, 8 CPU-Kerne, keine GPU, 15 GB RAM; siehe [Reproduktion](reproduktion.md)
-> und [Performance](performance.md)). Weiterhin offen ist die H3-Akzeptanzgrenze (E29).
+> und [Performance](performance.md)). Eine H3-Akzeptanzgrenze wurde nicht festgelegt; H3 ist beschreibend (E60).
 
 Der lokale Entwicklungsrechner hat einen Apple M1 Max mit 32 GiB gemeinsamem
 Arbeitsspeicher. Das ist kein Nachweis der Leistungsdaten der Ziel-VM.
@@ -1190,9 +1190,8 @@ als Kontrollgruppe, um mögliche Nachteile der zusätzlichen V3-Verarbeitung
 sichtbar zu machen. Der bisherige Vorschlag von 5 Prozentpunkten wird verworfen.
 Recall@5 und die gepaarten Differenzen V3 minus V1 werden beschreibend berichtet.
 Ein formaler Nichtunterlegenheitsnachweis oder die Behauptung nachgewiesener
-Gleichwertigkeit ist damit nicht verbunden. Der abschliessende Abgleich mit
-der angeforderten Aufgabenstellung v1 bleibt offen; diese wurde nicht als
-Grundlage für eine verpflichtende formale H2-Prüfung verifiziert.
+Gleichwertigkeit ist damit nicht verbunden. Die Aufgabenstellung v1 (E61) verlangt
+keine formale H2-Prüfung.
 
 **Gemeinsame Festlegung vom 09.11.2026 (E29):** Für H3 werden zunächst
 Median und p95 von Retrieval und Gesamtablauf zwischen V1 und V3 verglichen;
@@ -1204,6 +1203,7 @@ Messumgebung besprochen. Bis dahin bleibt die Akzeptanzbewertung offen;
 Laufzeitwerte allein belegen keine interaktive Akzeptabilität. Falls eine
 formale Bewertung anhand einer Grenze vorgesehen wird, ist diese vor der
 Hauptmessung festzulegen und nicht nachträglich an Testresultate anzupassen.
+Nachtrag 14.12.2026: Eine solche Grenze wurde nicht festgelegt; H3 bleibt beschreibend (E60).
 
 ## Abnahmekriterien und Grenzen
 
@@ -1211,4 +1211,12 @@ Vor einem gültigen Vergleich müssen Importkonsistenz, Tokenizerprüfung, einhe
 
 Ein Qualitätsgewinn ist erst nach Messung zu behaupten. Höhere Antwortqualität mit grösserem Kontextbudget ist kein fairer Hauptvergleich. Ein besserer allgemeiner Recall belegt noch keine korrekte zeitliche Versionsauswahl. V3 muss seine zusätzlichen Laufzeit- und Pflegekosten ausweisen.
 
-Zeitplanbezug: Experiment und Metriken in KW 43 (`Tabelle1!D10`), erste Messung in KW 45 (`D12`), Feature Freeze in KW 48 (`D15`), Hauptbenchmark in KW 49 (`D16`). Aufgabenstellung v1, endgültiger Evaluationsbestand, die gemeinsame Klärung von H3 und Zielkompatibilität bleiben offene Voraussetzungen.
+Zeitplanbezug: Experiment und Metriken in KW 43 (`Tabelle1!D10`), erste Messung in KW 45 (`D12`), Feature Freeze in KW 48 (`D15`), Hauptbenchmark in KW 49 (`D16`). Ist-Stand je Woche steht seit 14.12.2026 in `Zeitplan.xlsx` (Spalte F); Aufgabenstellung v1 (E61) und H3 (E60) sind geklärt.
+
+Grenzen, die nur neue Experimente klären könnten:
+
+- Die automatische Antwortbewertung ist für Antworten mit Versionskontext (V3-G) nicht eigens validiert (E59).
+- Es gibt keinen eigenen Fragensatz, der den Graphen zwingend braucht (Versionslisten, Änderungsfragen, mehrere Verträge); der Nutzen des Graphen ist nur indirekt gemessen.
+- Die Schwelle von 10 % für den IVFFlat-Neubau ist gesetzt, nicht gemessen (E55); im Betrieb ist HNSW vorgesehen.
+- Die Tokenzählung ist unter Windows mit GPU und Ollama nicht geprüft ([Fehlersuche](troubleshooting-token-counts.md)).
+- V1 Recall@5 auf dem Redwood-Test: 0.699 in [Performance](performance.md) gegenüber 0.696 in der Hauptmessung, Ursache nicht geklärt.
