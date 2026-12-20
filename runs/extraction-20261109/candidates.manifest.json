@@ -1,0 +1,18 @@
+{
+  "checkpoint_directory": "/Users/bmilagre/.cache/huggingface/hub/models--fastino--gliner2.5-multi-v1/snapshots/cf5593a5d45e3bbf204b9df621b13b1c0cf25ee3",
+  "checkpoint_revision": "cf5593a5d45e3bbf204b9df621b13b1c0cf25ee3",
+  "checkpoint_config_sha256": "3e4a96bf01da1094180f2d8998411c1a9fd6e2ae4b5b3e4bc6950318cee95bb7",
+  "runtime": {
+    "gliner2": "2.1.0",
+    "torch": "2.14.1",
+    "transformers": "5.21.0"
+  },
+  "threshold": 0.5,
+  "word_window": 384,
+  "word_overlap": 64,
+  "device": "cpu",
+  "model_load_seconds": 6.842644333955832,
+  "documents": 2,
+  "output_sha256": "1b73ca14ff65a0877d2cb81fa70feea5aa5bbf4e1d1504bc0976cd4b27cb55da",
+  "status": "development; technical evidence validation only; no confirmed attributes or edges"
+}

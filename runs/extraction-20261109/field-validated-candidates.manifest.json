@@ -1,0 +1,27 @@
+{
+  "checkpoint_directory": "/Users/bmilagre/.cache/huggingface/hub/models--fastino--gliner2.5-multi-v1/snapshots/cf5593a5d45e3bbf204b9df621b13b1c0cf25ee3",
+  "checkpoint_revision": "cf5593a5d45e3bbf204b9df621b13b1c0cf25ee3",
+  "checkpoint_config_sha256": "3e4a96bf01da1094180f2d8998411c1a9fd6e2ae4b5b3e4bc6950318cee95bb7",
+  "runtime": {
+    "gliner2": "2.1.0",
+    "torch": "2.14.1",
+    "transformers": "5.21.0"
+  },
+  "threshold": 0.5,
+  "word_window": 384,
+  "word_overlap": 64,
+  "device": "cpu",
+  "model_load_seconds": 7.323696750099771,
+  "documents": 2,
+  "output_sha256": "5fe2d8ca77abb9fb356cb9e2f5deada81d58ab47bad920ee0db66f0dab24f3f4",
+  "validation_rules": "field-context-v1",
+  "processor_sha256": {
+    "extraction.py": "61099a6bbfb85f3bd0bf73a102e475510e8463fb700a846bbe3142025d5f3c18",
+    "extraction_validation.py": "c82c576089595d1d9c28c369a911c81284c61ac80bcd63e425867d9a16a2f5d7"
+  },
+  "input_documents": {
+    "wipro_b054be8b1e535d408c22b41dfe66687a": "9e531d53f96db66bda730cd57bf80d8ed5eb1abb80c35e86746fc44c9a906dae",
+    "wipro_926548b6d09f5689aef0764660979941": "bf5b5c24fb3652371ea8984b324bd591129279a7f6a0d3d698cb081bc51d92fc"
+  },
+  "status": "development; conservative field validation; no database writes or graph edges"
+}
