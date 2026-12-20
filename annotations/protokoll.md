@@ -27,6 +27,6 @@ Ein Eintrag pro Sitzung: Datum, Person, bearbeitete Dateien, Unklarheiten (siehe
 - F-15: Allgemeiner Webhook-Vertrag nicht eindeutig einem ausgeschlossenen Szenario zuordenbar, daher nicht in `darf_nicht`.
 - Z1-05: kein `referenzdatum`, da keines der beiden Dokumente ein explizites Datum nennt (in `begruendung` erläutert).
 
-### Offen
+### Nicht mehr bearbeitet (Arbeit abgeschlossen am 20.12.2026)
 
-- 23 Extraktionsdateien noch komplett `unreviewed` (Z1-03: 6df5; Z1-10: 4e65, 7b2f; Z1-11 bis Z1-20 je zwei Dokumente).
+- 23 Extraktionsdateien blieben komplett `unreviewed` und gingen nicht in die Auswertung ein (Z1-03: 6df5; Z1-10: 4e65, 7b2f; Z1-11 bis Z1-20 je zwei Dokumente).

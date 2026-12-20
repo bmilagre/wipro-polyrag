@@ -69,7 +69,7 @@ daher keine neue Schemaversion. Praktische Anleitung: [annotations/ANLEITUNG.md]
   `organization_name`.
 - Notizen und Begründungen auf Englisch (Sprache des Korpus).
 
-Offen, bis zur Klärung als `ambiguous` markiert:
+Bis zum Abschluss nicht abschliessend geklärt, als `ambiguous` markiert (Arbeit abgeschlossen am 20.12.2026):
 
 - Labelliste für `document_type` (bisher verwendet: `support_ticket`, `working_notes`).
   Für die Auswertung geklärt durch E42: Formlabels (Chat, Mail, Ticket …) bedeuten „kein Fachtyp“;

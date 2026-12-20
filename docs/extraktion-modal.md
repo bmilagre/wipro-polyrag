@@ -104,7 +104,7 @@ WIPRO_HOST=server uv run python scripts/run_shards.py run runs/full-e24-v2b-onpr
 $env:WIPRO_HOST = "laptop"; uv run python scripts/run_shards.py run runs/full-e24-v2b-onprem --device laptop --corpus data/search-corpus-e24-v2/corpus.jsonl
 ```
 
-Die Teile 5–256 bleiben offen. Der Lauf dient nur der Messung und dem Vergleich, nicht dem Import.
+Die Teile 5–256 wurden on-prem nicht gerechnet. Der Lauf dient nur der Messung und dem Vergleich, nicht dem Import; importiert ist `full-e24-v2b` (E40).
 
 ## Zusammenführen (Hauptlauf, auf dem Server)
 

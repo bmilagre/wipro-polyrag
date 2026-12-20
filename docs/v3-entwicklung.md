@@ -109,7 +109,7 @@ Geändert gegenüber `155f83f` (nicht übernommen):
   den Graph-Kandidaten.
 - Der niedrige Anteil ungültiger Dokumente (14 %) ist deshalb **kein Erfolg**, sondern Folge davon,
   dass kaum noch Redwood-Vertragsdokumente im Kontext stehen.
-- Filter langsamer (4.3 s): Die Zahl der Ausschlüsse ist unverändert; vermutlich Umgebung. Offen.
+- Filter langsamer (4.3 s): Die Zahl der Ausschlüsse ist unverändert; vermutlich Umgebung. Nicht weiter untersucht; in A' lag der Filter bei 1.2 s.
 
 ## Folgerungen
 

@@ -4,6 +4,8 @@ Der Lauf `full-e24-v2b` hat alle 256 Shards mit beiden Extraktionsschritten abge
 
 Die Unterlagen sind vorbereitet, noch nicht fachlich geprüft. Es gab keinen Datenbankimport. Die ursprünglichen Ausgaben behalten ihren bisherigen Vollständigkeitsstatus.
 
+Nachtrag: Die Nacharbeit ist abgeschlossen und zusammen mit dem Hauptlauf importiert (E40, `runs/nacharbeit-20261119-review/`).
+
 ## ZIP übernehmen und prüfen
 
 Bruno übergibt `nacharbeit-20261119.zip` separat. Dokumenttexte, Rohantworten und Kandidaten gehören zum ZIP und werden nicht in Git eingecheckt. Die festgelegten Prüfsummen und Mengen stehen in [der Übergabedatei](manifeste/nacharbeit-20261119.json).

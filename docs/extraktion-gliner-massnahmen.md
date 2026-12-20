@@ -441,7 +441,9 @@ scripts/gliner_measures/run_gliner_en_daterule.sh     # GLiNER tf1-v1-en + Datum
 scripts/gliner_measures/run_qwen_official.sh          # Qwen3-4B wie der offizielle Stand bewertet
 ```
 
-## Offen
+## Stand bei Abschluss (Arbeit abgeschlossen am 20.12.2026)
+
+Erledigte Punkte sind vermerkt. Die übrigen wurden nicht mehr umgesetzt und gelten als Ausblick.
 
 - Erledigt mit Redwood 0.5.0 und offiziellem Lauf (siehe oben).
 - SLM auf 0.5.0 mit `tf1-v2` gerechnet (erledigt).
@@ -450,7 +452,9 @@ scripts/gliner_measures/run_qwen_official.sh          # Qwen3-4B wie der offizie
 - Zweites SLM (Qwen3-4B): erledigt (Abschnitt „Zweites SLM: Qwen3-4B“).
 - GLiNER mit einzelnen Feldern oder kleinen Gruppen pro Durchlauf (Labelkonkurrenz in Pass 2):
   zuerst klären, ob Brunos Experimente 1–5 das schon geprüft haben; sonst nur auf Entwicklung.
+  Nicht umgesetzt (Ausblick).
 - Rollenmarker erweitern (`Licensee`, `Buyer`, …) nur zusammen mit einem bewerteten Rollenfeld
-  auf CUAD.
+  auf CUAD. Nicht umgesetzt (Ausblick).
 - Produktgold überarbeitet: Redwood 0.5.1 (Regel product-v2); `product-lenient-v1` offiziell (15.11.2026).
-- Feinabstimmung (LoRA) mit synthetischen Familien, die nicht im Test vorkommen.
+- Feinabstimmung (LoRA) mit synthetischen Familien, die nicht im Test vorkommen. Nicht umgesetzt
+  (Ausblick).

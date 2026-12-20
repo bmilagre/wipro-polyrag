@@ -84,7 +84,7 @@ Test vorgesehen. Es ergänzt zwei gleichzeitig gültige Order Forms für
 unterschiedliche Pools. Nimbusforge bleibt Entwicklung; nach dem geprüften
 Build sind damit drei Testszenarien vorgesehen. Die nötige Generatorerweiterung
 für mehrere gleichzeitige Gegenstände sowie Spezifikation, Build und
-Referenzprüfung stehen noch aus. Corvina-Dokument- und Fragenzahlen sind offen.
+Referenzprüfung standen zu diesem Zeitpunkt noch aus (→ umgesetzt in Redwood 0.4.0, E35).
 Testreferenzen dürfen nicht zum Tuning der Retrieval-Pipeline dienen;
 Erstellungs-/Prüfkenntnis wird offengelegt. Corvina ist in 0.4.0 umgesetzt;
 die Begrenzung auf vier Szenarien ist durch E35 ersetzt.
@@ -322,8 +322,8 @@ Varianten, dass jede Antwort diese ID trägt.
 
 Als Modellfamilie für Anfrageinterpretation und Antwortgenerierung ist
 Gemma 4 vorläufig vorgesehen (09.11.2026, E30). Die konkrete Variante, Revision,
-Quantisierung und Runtime bleiben bis zur gemeinsamen Prüfung der Messumgebung
-offen. Für V3 zählt die Anfrageinterpretation einschliesslich Prüfung,
+Quantisierung und Runtime blieben bis zur gemeinsamen Prüfung der Messumgebung
+offen; festgelegt mit E50 (`gemma4:e4b`, Q4_K_M, Ollama). Für V3 zählt die Anfrageinterpretation einschliesslich Prüfung,
 Entitätsauflösung, Graphsuche und Filterung vollständig zur Retrieval- und
 Gesamtlatenz. Einmalige Dokumentaufbereitung wird separat gemessen. Strukturierte
 Angaben und Graphinformationen dienen Auswahl und Protokollierung; sie werden
@@ -689,6 +689,19 @@ vollständig neu gerechnet. `zusammenfassen.sh` führt die Teile je Variante zus
 Retrieval und Testkatalog aus. Die Aufwärmfragen sind die ersten fünf Entwicklungsfragen und
 zählen nicht zur Messung.
 
+#### Retrieval der Hauptmessung: gepaarter Bootstrap (Redwood-Test, nachgerechnet 16.12.2026)
+
+`scripts/bootstrap_retrieval.py --cluster family --reference v1` (Quelle `11ae65497ddb`, 2'000
+Ziehungen, Seed 0, 95 %) auf `~/wipro-runs/haupt/test-antworten/gesamt/<variante>/retrieval.jsonl`,
+196 Fragen in acht Familien. Werte wie im Bericht (Tabelle Retrieval-Qualität).
+
+| Kennzahl | V1 | V2 | V3 | V2 − V1 | V3 − V1 |
+|---|---:|---:|---:|---|---|
+| Recall@5 | 0.696 | 0.681 | 0.481 | −0.015 [−0.032, +0.007] | −0.215 [−0.312, −0.126] |
+| MRR@5 | 0.717 | 0.642 | 0.711 | −0.075 [−0.133, −0.028] | −0.006 [−0.142, +0.119] |
+| Muss-Recall@5 | 0.857 | 0.793 | 0.737 | −0.064 [−0.174, +0.025] | −0.120 [−0.239, −0.013] |
+| Anteil Fragen mit „darf nicht“ in Top 5 | 0.847 | 0.770 | 0.735 | −0.077 [−0.170, −0.005] | −0.112 [−0.225, −0.029] |
+
 #### Latenz der Hauptmessung (E29, ausgewertet 14.12.2026)
 
 Retrievalzeit je Frage (`elapsed_seconds`, bei V3 einschliesslich Anfrageinterpretation und aller
@@ -981,7 +994,7 @@ Versionskontext die Antworten verbessert, zeigt die Antwortbewertung nach E27 (s
 `scripts/bootstrap_retrieval.py` (`--reference v1` bzw. `--reference v3t`); Ergebnisse als
 `ci.json` in `v3g-test` und `v3g-erag` auf dem Server.
 
-**Offen:** Fragetypen, die den Graphen fordern
+**Ausblick (nicht umgesetzt):** Fragetypen, die den Graphen fordern
 (Versionslisten, Änderungsfragen, Fragen über mehrere Verträge) bräuchten einen neuen, getrennt
 ausgewiesenen Datensatz im Redwood-Repository.
 
@@ -1183,7 +1196,7 @@ vorgesehen; Qwen bleibt lediglich ein zuvor geprüfter Kandidat. Im TF1-Extrakti
 vom 01.12.2026 lag `qwen3:4b-instruct-2507` gesichert hinter Gemma 4 E4B (siehe
 [Qwen3-4B im TF1-Vergleich](extraktion-gliner-massnahmen.md#zweites-slm-qwen3-4b-lauf-01122026-bewertung-02122026)). Die konkrete
 Gemma-4-Variante samt Revision, Quantisierung, Runtime und Tokenizer bleibt bis
-zur gemeinsamen VM-Prüfung offen. Ein Download grosser Gewichte erfolgte nicht.
+zur gemeinsamen VM-Prüfung offen (→ festgelegt mit E50: `gemma4:e4b`, Digest `dc35e8d9c606…`, Q4_K_M, Ollama).
 
 **Gemeinsame Festlegung vom 09.11.2026 (E28):** Einfache Faktenfragen dienen
 als Kontrollgruppe, um mögliche Nachteile der zusätzlichen V3-Verarbeitung

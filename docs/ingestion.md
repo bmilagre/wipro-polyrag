@@ -532,3 +532,6 @@ Als Nächstes folgen die Auflösung von Vertragsgegenstand/Geltungsbereich,
 JSONB-Speicherung, Zielauflösung und bestätigte Kanten. GLiREL bleibt für die
 vorgesehene Relationsextraktion offen. Der Gesamtbestand wird erst nach diesen
 Entwicklungsprüfungen automatisch aufbereitet.
+
+Nachtrag: GLiREL entfiel, Entitäten und Relationen extrahiert das SLM (E37); der Gesamtbestand
+ist mit `full-e24-v2b` und Nacharbeit aufbereitet und importiert (E40).
