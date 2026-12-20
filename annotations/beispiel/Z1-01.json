@@ -42,7 +42,7 @@
   "begruendung": "Jira ticket (old) proposes 20% under suggested_next_steps. Drive note (new) calls itself the \"newer truth vs the older ticket narrative\" (source ticket SUP-864999) and states 30% as the applied value under \"Config change (applied on 2026-03-12 call)\", with 20% as the previous suggestion. SUP-864999 does not appear in the Jira text; matched via identical logs, customer, pool and reproduction steps. Reference date 2026-03-20: last dated event; 30% applies since the customer call on 2026-03-12. The benchmark lists both documents as relevant; per test class Z1 only the newer one counts. Proposed by Claude, reviewed by CE.",
   "review_status": "present",
   "reviewer": [
-    "Cyrill Ettlin"
+    "CE"
   ],
   "review_datum": "2026-10-28"
 }

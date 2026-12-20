@@ -52,3 +52,25 @@ def test_console_entry_reports_failure_and_exits_with_1(offline, capsys):
 def test_console_script_uses_error_handling_entry_point():
     pyproject = tomllib.loads((Path(__file__).parents[1] / "pyproject.toml").read_text(encoding="utf-8"))
     assert pyproject["project"]["scripts"]["wipro"] == "wipro.cli:run"
+
+
+@pytest.mark.parametrize("argv,message", [
+    (["evaluate", "q.jsonl", "--variant", "v1", "--type-family"], "only apply to --variant v3"),
+    (["search", "Q?", "--variant", "v2", "--no-graph", "--fill-graph-only"], "only apply to --variant v3"),
+    (["evaluate", "q.jsonl", "--variant", "v3", "--version-context"], "use it with --answer"),
+    (["evaluate", "q.jsonl", "--variant", "v3", "--answer", "--version-context", "--no-graph"], "--no-graph"),
+    (["search", "Q?", "--as-of", "2026-02-30"], "valid YYYY-MM-DD"),
+    (["search", "Q?", "--as-of", "7 May 2026"], "valid YYYY-MM-DD"),
+])
+def test_ineffective_v3_flags_and_invalid_reference_dates_are_refused(offline, capsys, argv, message):
+    with pytest.raises(SystemExit) as exc:
+        cli.main(argv)
+    assert exc.value.code == 2 and message in capsys.readouterr().err
+    assert offline == []                                     # refused before Ollama or the database
+
+
+def test_reference_date_check_matches_the_api():
+    assert cli.check_as_of(None) is None and cli.check_as_of("2026-05-07") == "2026-05-07"
+    for bad in ("2026-13-01", "2026-5-7", 20260507, ""):
+        with pytest.raises(ValueError, match="q1: as_of"):
+            cli.check_as_of(bad, "q1: as_of")

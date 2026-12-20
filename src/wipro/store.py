@@ -182,18 +182,25 @@ class Store:
 
         An extension adds documents to a finished import; stored documents stay unchanged.
         Its file hash is recorded in ``corpus_extensions`` and becomes part of the corpus state.
+        An interrupted extension can only be resumed with the same file; until then no other
+        import may start, so ``finish_corpus`` never marks a partial extension as complete.
         """
         with self.conn.transaction():
             row = self.conn.execute("SELECT * FROM v1_manifest FOR UPDATE").fetchone()
             if row["config_id"] != digest(manifest):
                 raise ValueError("Configuration mismatch.")
+            pending = [e["sha256"] for e in (row.get("corpus_extensions") or []) if e.get("status") != "complete"]
             if not extend:
                 if row["corpus_sha256"] not in (None, corpus_hash):
                     raise ValueError("This database is pinned to a different corpus snapshot.")
+                if pending:
+                    raise ValueError(f"Corpus extension {pending[0]} is unfinished; resume it with --extend.")
                 self.conn.execute(
                     "UPDATE v1_manifest SET corpus_sha256=%s, corpus_ready=false", (corpus_hash,))
                 return
-            if row["corpus_sha256"] is None or not row["corpus_ready"]:
+            if pending and corpus_hash not in pending:
+                raise ValueError(f"Corpus extension {pending[0]} is unfinished; resume it first.")
+            if row["corpus_sha256"] is None or not (row["corpus_ready"] or pending):
                 raise ValueError("A corpus extension requires a finished base import.")
             if corpus_hash == row["corpus_sha256"]:
                 raise ValueError("This file is the base corpus; import it without --extend.")
@@ -475,6 +482,8 @@ class Store:
                 SELECT am.amname, pg_get_indexdef(i.indexrelid) AS definition
                 FROM pg_index i JOIN pg_class c ON c.oid = i.indexrelid JOIN pg_am am ON am.oid = c.relam
                 WHERE i.indrelid = to_regclass('chunks') AND am.amname IN ('hnsw', 'ivfflat') AND i.indisvalid
+                  -- REINDEX CONCURRENTLY (maintenance.sql) briefly keeps a valid copy *_ccnew / *_ccold
+                  AND c.relname !~ '_cc(new|old)[0-9]*$'
             """).fetchall()
             mode = self.vector_search.mode
             matching = [row["definition"] for row in rows if row["amname"] == mode]
@@ -551,6 +560,12 @@ class Store:
             return self._vector_query(vector, limit, "WHERE NOT (doc_id = ANY(%s::text[]))", (list(exclude),))
         return self._vector_query(vector, limit, "WHERE doc_id = ANY(%s::text[]) AND NOT (doc_id = ANY(%s::text[]))",
                                   (include, list(exclude)))
+
+    def v3_data_stamp(self, graph: str | None = None) -> int:
+        """Cheap change counter (rows written to documents and the graph tables) for long-running serve."""
+        return self.conn.execute(
+            "SELECT coalesce(sum(n_tup_ins + n_tup_upd + n_tup_del), 0)::bigint AS n FROM pg_stat_user_tables "
+            "WHERE relid = to_regclass('documents') OR schemaname = %s", (graph,)).fetchone()["n"]
 
     def v3_catalog_rows(self) -> dict:
         """Names the question may refer to: document identities and confirmed customers."""

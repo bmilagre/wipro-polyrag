@@ -73,8 +73,12 @@ def build_catalog(rows: dict, nodes: list[dict] = ()) -> Catalog:
 
 class V3Retriever:
     def __init__(self, store, interpreter: SlmInterpreter, *, interval_filter: bool = True, graph=None,
-                 type_family: bool = False, fill_graph_only: bool = False, version_context: bool = False):
+                 type_family: bool = False, fill_graph_only: bool = False, version_context: bool = False,
+                 refresh_on_change: bool = False):
         self.store, self.interpreter, self.interval_filter = store, interpreter, interval_filter
+        # serve: reload catalog and parties after imports/graph syncs; evaluate keeps one load per run
+        self.refresh_on_change = refresh_on_change
+        self._stamp = None
         self.graph = graph          # GraphReader; None = ablation A2
         self.type_family = type_family   # ablation V3-T (E52); False = frozen V3 (E51)
         self.fill_graph_only = fill_graph_only    # ablation V3-G (E53): no filling from outside the graph candidates
@@ -104,6 +108,18 @@ class V3Retriever:
     def config_id(self) -> str:
         return digest(self.config())
 
+    def refresh_if_changed(self) -> bool:
+        """Drop cached catalog and parties when documents or the graph were written since the last load."""
+        stamp_of = getattr(self.store, 'v3_data_stamp', None)
+        if not self.refresh_on_change or stamp_of is None:
+            return False
+        stamp = stamp_of(self.graph.graph if self.graph else None)
+        changed = self._stamp is not None and stamp != self._stamp
+        if changed:
+            self._catalog = self._parties = None
+        self._stamp = stamp
+        return changed
+
     def catalog(self) -> Catalog:
         if self._catalog is None:
             nodes = self.graph.nodes() if self.graph else []
@@ -127,6 +143,7 @@ class V3Retriever:
                                             if self.fill_graph_only or self.version_context else {})},
                             'fallback': []}
         candidates = None
+        self.refresh_if_changed()
         started = time.perf_counter()
         interpretation, raw = self.interpreter.interpret(query, as_of)
         timings['interpretation_seconds'] = time.perf_counter() - started

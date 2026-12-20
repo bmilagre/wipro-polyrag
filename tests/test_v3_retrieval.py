@@ -291,6 +291,7 @@ def _doc(store, doc_id, *, valid=None, customer=None, doc_type=None, vector=(1.0
         (doc_id + '-0', doc_id, text, len(text), text_hash(text), json.dumps(list(vector))))
 
 
+@pytest.mark.integration
 def test_exclusions_use_confirmed_values_only_and_scoped_search_respects_them(db, monkeypatch):
     store, manifest = db
     _doc(store, 'old', valid=(date(2025, 1, 1), date(2026, 4, 1)), customer='Redwood Inference, Inc.')
@@ -307,6 +308,7 @@ def test_exclusions_use_confirmed_values_only_and_scoped_search_respects_them(db
     assert [h['doc_id'] for h in store.search_scoped([1.0, 0.0], manifest, include=['unknown'])] == ['unknown']
 
 
+@pytest.mark.integration
 def test_service_period_drafts_and_term_end_exclusions(db):
     store, _ = db
     _doc(store, 'inv-apr', doc_type='invoice', service_period='2026-04-01/2026-05-01', supplier='Fjordhall Data Centers AS')
@@ -644,6 +646,7 @@ def test_short_organization_name_also_starts_from_its_one_full_name():
 
 # --- AGE integration -----------------------------------------------------------------------------
 
+@pytest.mark.integration
 def test_graph_reader_against_age(db):
     from wipro.graph_store import GraphReader
     store, _ = db
@@ -675,6 +678,13 @@ def test_graph_reader_against_age(db):
         [edge] = reader.version_edges(['base'])
         assert (edge['type'], edge['source_doc_id'], edge['target_doc_id']) == ('SUPERSEDES', 'a1', 'base')
         assert edge_exclusions([edge], MAY, None)[0] == {'base': ['superseded']}
+        # A failing Cypher query reports the AGE error, not 'transaction is aborted', and leaves nothing prepared.
+        with pytest.raises(Exception) as failure:
+            reader._read([('MATCH (n) RETURN n.no_such_function()', {})])
+        assert 'transaction is aborted' not in str(failure.value)
+        assert not reader.store.prepared and not store.conn.execute(
+            'SELECT 1 FROM pg_prepared_statements WHERE name LIKE %s', (reader.store.prefix + '%',)).fetchone()
+        assert {n['name'] for n in reader.nodes()} == {'Fjordhall Data Centers AS', 'FJH-CSA-2026-0007'}
     finally:
         store.conn.execute('SELECT ag_catalog.drop_graph(%s, true)', (graph,))
 
@@ -764,6 +774,7 @@ def test_v3_config_marks_only_an_ann_vector_index():
     assert V3Retriever(store, FakeInterpreter(output)).config()['vector_index'] == {'mode': 'hnsw', 'ef_search': 200}
 
 
+@pytest.mark.integration
 def test_ann_modes_need_their_index_and_rank_like_exact(db, monkeypatch):
     from wipro.store import VectorSearch
     store, manifest = db
@@ -797,7 +808,15 @@ def test_ann_modes_need_their_index_and_rank_like_exact(db, monkeypatch):
     store._vector_index_definition = None
     assert store.search_scoped([1.0, 0.0], manifest, exclude=['b']) == exact
 
+    # REINDEX CONCURRENTLY (maintenance.sql) briefly keeps a second valid copy; it is not a second index.
+    store.conn.execute('CREATE INDEX chunks_embedding_ivfflat_ccnew ON chunks USING ivfflat '
+                       '(embedding vector_cosine_ops) WITH (lists = 1)')
+    store._vector_index_definition = None
+    assert store.search_scoped([1.0, 0.0], manifest, exclude=['b']) == exact
+    assert 'chunks_embedding_ivfflat ON' in store.vector_search_config()['index']
 
+
+@pytest.mark.integration
 def test_exclusions_and_customer_filter_are_unchanged_through_the_indexes(db):
     store, _ = db
     _doc(store, 'old', valid=(date(2025, 1, 1), date(2026, 4, 1)), customer='Redwood Inference, Inc.')
@@ -819,6 +838,7 @@ def test_exclusions_and_customer_filter_are_unchanged_through_the_indexes(db):
     assert after == before
 
 
+@pytest.mark.integration
 def test_performance_sql_keeps_every_chunk_column_but_the_text_inline(db):
     """With the 3 KB vector inline the row stays above the TOAST threshold; any column left
     EXTENDED (e.g. doc_id) would then be moved out and read from TOAST on every doc_id filter."""
@@ -829,3 +849,34 @@ def test_performance_sql_keeps_every_chunk_column_but_the_text_inline(db):
         "AND attnum > 0 AND NOT attisdropped AND attlen = -1")}
     assert storage.pop('chunk_text') == 'x'
     assert storage and set(storage.values()) == {'p'}, storage
+
+
+# --- serve: catalog and parties follow imports -------------------------------------------------------
+
+def test_serve_reloads_catalog_and_parties_only_after_writes():
+    output = raw(times=[{'text': '7 May 2026', 'role': 'validity'}])
+    store = FakeStore()
+    loads = []
+    rows = store.v3_catalog_rows
+    store.v3_catalog_rows = lambda: loads.append(1) or rows()
+    store.stamp = 1
+    store.v3_data_stamp = lambda graph: store.stamp
+    retriever = V3Retriever(store, FakeInterpreter(output), refresh_on_change=True)
+    retriever.catalog(); retriever.refresh_if_changed(); retriever.catalog()
+    assert len(loads) == 1                                               # unchanged: cached
+    store.stamp = 2
+    assert retriever.refresh_if_changed() is True
+    retriever.catalog()
+    assert len(loads) == 2
+    frozen = V3Retriever(store, FakeInterpreter(output))                 # evaluate: one load per run
+    frozen.catalog(); store.stamp = 3
+    assert frozen.refresh_if_changed() is False and len(loads) == 3
+
+
+@pytest.mark.integration
+def test_data_stamp_counts_writes_to_documents(db):
+    store, _ = db
+    before = store.v3_data_stamp(None)
+    _doc(store, 'stamp')
+    store.conn.execute('SELECT pg_stat_force_next_flush()')
+    assert store.v3_data_stamp(None) > before

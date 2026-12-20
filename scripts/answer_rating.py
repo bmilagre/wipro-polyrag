@@ -569,12 +569,29 @@ class Judge:
             self.calls += 1
         return row
 
+    @staticmethod
+    def _parse(row: dict) -> dict | None:
+        """JSON object of a raw reply, or None if the reply contains none (then it counts as missing)."""
+        match = re.search(r'\{.*\}', row.get('raw') or '', re.S)
+        if match is None:
+            return None
+        try:
+            parsed = json.loads(match.group(0))
+        except json.JSONDecodeError:
+            return None
+        return parsed if isinstance(parsed, dict) else None
+
+    def _usable(self, key: str) -> bool:
+        row = self.stored.get(key)
+        return row is not None and self._parse(row) is not None
+
     def prefetch(self, prompts, workers: int = 8) -> int:
-        """Fill the cache for all missing prompts in parallel; returns the number of new calls."""
+        """Fill the cache for all missing prompts in parallel; returns the number of new calls.
+        Cached replies without a JSON object are fetched again (the newer cache row wins on load)."""
         import threading
         from concurrent.futures import ThreadPoolExecutor
         self._lock = threading.Lock()
-        todo = list(dict.fromkeys(p for p in prompts if self._key(p) not in self.stored))
+        todo = list(dict.fromkeys(p for p in prompts if not self._usable(self._key(p))))
         with ThreadPoolExecutor(max_workers=workers) as pool:
             for n, _ in enumerate(pool.map(self._fetch, todo), 1):
                 if n % 100 == 0:
@@ -584,11 +601,13 @@ class Judge:
     def ask(self, prompt: str, required: tuple[str, ...]) -> dict:
         key = self._key(prompt)
         row = self.stored.get(key)
-        if row is None:
+        if row is None or self._parse(row) is None:          # a cached reply without JSON counts as missing
             if self.call is None:
                 raise MissingJudgement(key)
             row = self._fetch(prompt)
-        parsed = json.loads(re.search(r'\{.*\}', row['raw'], re.S).group(0))
+        parsed = self._parse(row)
+        if parsed is None:
+            raise ValueError(f'judgement {key[:12]} has no JSON object: {(row["raw"] or "")[:200]!r}')
         missing = [k for k in required if k not in parsed]
         if missing:
             raise ValueError(f'judgement {key[:12]} lacks {missing}: {row["raw"][:200]}')
@@ -802,13 +821,24 @@ def _bootstrap_module():
     return module
 
 
+# Direction of the paired differences: later minus earlier variant in this order, so that the
+# pre-registered comparisons read as declared (E27: V3 − V1, V3 − V2; E59: V3-T − V3, V3-T − V1,
+# V3-G ohne − V3-T, V3-G mit − V3-G ohne, V3-G mit − V1). Unknown labels follow, alphabetically.
+VARIANT_ORDER = ('v1', 'v2', 'v3', 'v3t', 'v3g', 'v3gv')
+
+
+def _variant_rank(variant: str) -> tuple[int, str]:
+    return (VARIANT_ORDER.index(variant), '') if variant in VARIANT_ORDER else (len(VARIANT_ORDER), variant)
+
+
 def auto_summary(auto: dict[tuple[str, str], dict], questions: dict, resamples: int = 2000,
                  seed: int = 0) -> dict:
     """Success rates of the automatic rating per data set, run and class, with paired bootstrap.
 
     Runs are labelled `<data set>-<variant>` (rw-v1, erag-v3 …). Redwood is clustered by contract
     family, EnterpriseRAG by question (as E51). A run's rate refers to all its rows; rows with status
-    `fehler` or `technischer_ausfall` count as no success.
+    `fehler` or `technischer_ausfall` count as no success. Differences are `later - earlier` in
+    VARIANT_ORDER (e.g. `v3g - v3t`), not in alphabetical order.
     """
     boot = _bootstrap_module()
     by_set = collections.defaultdict(dict)
@@ -840,12 +870,13 @@ def auto_summary(auto: dict[tuple[str, str], dict], questions: dict, resamples: 
         if len(runs) < 2:
             result[data_set] = block
             continue
-        for reference in sorted(runs)[:-1]:
+        order = sorted(runs, key=_variant_rank)
+        for reference in order[:-1]:
             b = boot.bootstrap(runs, cluster, reference, resamples=resamples, seed=seed, metrics=('erfolg',))
             info = {k: b[k] for k in ('cluster', 'clusters', 'questions', 'resamples', 'level', 'seed')}
             block['bootstrap'].setdefault('_', info)
             for name, d in b['metrics']['erfolg']['differences'].items():
-                if name.split(' - ')[0] > reference:
+                if _variant_rank(name.split(' - ')[0]) > _variant_rank(reference):
                     block['bootstrap'][name] = d
         block['bootstrap']['einstellungen'] = block['bootstrap'].pop('_')
         result[data_set] = block
@@ -978,7 +1009,7 @@ def main(argv=None):
                     missing.append(prompt)
                     return {'enthaltung': False, 'korrektheit': None, 'quellenstuetzung': None}
             judge.ask = ask
-        if not args.ohne_llm and judge.call is not None:
+        if not args.ohne_llm:
             pending = []
             collect = Judge(args.cache, call=None, model=judge.model, effort=judge.effort)
             orig_collect = collect.ask
@@ -991,6 +1022,10 @@ def main(argv=None):
                     return {'enthaltung': False, 'korrektheit': None, 'quellenstuetzung': None}
             collect.ask = gather
             run_auto(runs, args.katalog, erag_questions, official, collect, only)
+            if pending and judge.call is None:
+                parser.exit(2, f'FEHLER: {len(set(pending))} LLM-Urteile fehlen im Cache {args.cache}, aber weder '
+                               'OPENAI_API_KEY noch LLM_API_KEY ist gesetzt. Schlüssel setzen oder mit --ohne-llm '
+                               'nur den Cache auswerten.\n')
             print(f'{len(set(pending))} fehlende LLM-Urteile, {args.parallel} parallel', file=sys.stderr)
             judge.prefetch(pending, workers=args.parallel)
         rows = run_auto(runs, args.katalog, erag_questions, official, judge, only)

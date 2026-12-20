@@ -77,3 +77,16 @@ def test_version_facts_reach_the_prompt_only_in_the_v3g_mode_with_their_own_conf
     on, record = make(True)
     assert 'Confirmed links' in seen[-1]['messages'][1]['content'] and record['facts_used'] == 1
     assert on.config_id() != off.config_id() and 'version_context' not in off.config()
+
+
+def test_facts_block_size_is_recorded_outside_the_context_budget():
+    def handler(request):
+        return httpx.Response(200, json={'message': {'content': 'x [S1]'}})
+
+    client = httpx.Client(transport=httpx.MockTransport(handler), base_url='http://ollama')
+    g = AnswerGenerator(client, 'gemma4:e4b', count, tokenizer_id='test', model_digest='abc', facts_mode=True)
+    facts = ['document a1 amends document base', 'document a2 supersedes document a1']
+    record = g.answer('Q?', None, [hit(1)], facts)
+    assert record['facts_used'] == 2 and record['facts_tokens'] == count('- ' + facts[0] + '\n- ' + facts[1])
+    assert record['context_tokens'] == count(source_block(1, hit(1)))    # budget counts the sources only
+    assert g.answer('Q?', None, [hit(1)], [])['facts_tokens'] == 0

@@ -276,7 +276,7 @@ Zahlen aus den verlinkten Dokumenten prüfen.
 
 Kontrolle: Die Hauptmessung schreibt Dokument-, Chunk- und Kantenzahl je Auftrag in
 `environment.txt`. Beschreibung des Graphen zum Messzeitpunkt:
-[Evaluation, Einordnung V3-G](evaluation.md#einordnung-gegenüber-der-literatur-und-ablation-v3-g-e53-07122026).
+[Evaluation, Einordnung V3-G](evaluation.md#einordnung-gegenüber-der-literatur-und-ablation-v3-g-e53-07122026-gemessen-08122026).
 
 ## 10. Spätere Datenbankmigrationen (E54, E55)
 

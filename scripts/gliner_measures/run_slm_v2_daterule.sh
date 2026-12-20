@@ -1,8 +1,10 @@
 #!/usr/bin/env bash
 # Apply the shared date rule (date-cue-v1, chosen on development) to the SLM tf1-v2 run and compare.
 set -euo pipefail
+# Exactly one directory per glob; several or no matches would silently build wrong paths.
+one_dir() { [ $# -eq 1 ] && [ -d "$1" ] || { echo "ERROR: expected exactly one directory, got: $*" >&2; exit 1; }; echo "$1"; }
 EXP=$HOME/wipro-gliner-exp; PY=$HOME/wipro-polyrag/.venv/bin/python; export PYTHONPATH=$EXP/src
-RUN=$(ls -d $HOME/wipro-runs/slm/official-redwood-0.5.0-tf1-v2-*); OUT=$RUN/redwood-test/daterule; mkdir -p $OUT
+RUN=$(one_dir "$HOME"/wipro-runs/slm/official-redwood-0.5.0-tf1-v2-*); OUT="$RUN/redwood-test/daterule"; mkdir -p "$OUT"
 C=$HOME/wipro-rag-datasets/datasets/redwood-contracts-ext/build/corpus.jsonl; GOLD=$EXP/gold-0.5.0/extraktion
 M=$HOME/wipro-runs/gliner/measures-20261114T134444Z/split-0.5.0/daterule
 $PY $EXP/scripts/postprocess_candidates.py $RUN/redwood-test/final.jsonl $C --rule date-cue-v1 --output $OUT/slm-tf1-v2-rules-date-cue-v1.jsonl

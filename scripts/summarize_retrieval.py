@@ -9,7 +9,7 @@ from statistics import mean, median
 
 
 def read(path):
-    return [json.loads(line) for line in path.read_text().splitlines() if line.strip()]
+    return [json.loads(line) for line in path.read_text(encoding='utf-8').splitlines() if line.strip()]
 
 
 def main():
@@ -63,8 +63,8 @@ def main():
         if abs(result[name] - raw[-1]['summary'][name]) > 1e-12:
             raise ValueError('Aggregate summary mismatch')
     args.out.mkdir(parents=True, exist_ok=True)
-    (args.out/'analysis.json').write_text(json.dumps(result, indent=2)+'\n')
-    with (args.out/'by_question_type.csv').open('w', newline='') as f:
+    (args.out/'analysis.json').write_text(json.dumps(result, indent=2)+'\n', encoding='utf-8')
+    with (args.out/'by_question_type.csv').open('w', newline='', encoding='utf-8') as f:
         writer = csv.writer(f)
         writer.writerow(['question_type','questions','eligible','recall_at_5','mrr_at_5','zero_recall'])
         for category, values in sorted(groups.items()):

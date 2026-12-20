@@ -5,13 +5,15 @@
 -- psql "$DATABASE_URL" -v embedding_dim="$CONFIRMED_EMBEDDING_DIM" -f database/schema.sql
 -- Dimension zuerst am tatsächlich eingesetzten lokalen Modell bestätigen.
 -- Pro Datenbank genau ein Korpusstand und eine Embedding-/Chunking-Konfiguration.
--- Keine Migration, keine AGE-Installation, kein ANN-Index. BM25: database/bm25.sql.
+-- Keine Migration, keine AGE-Installation, kein ANN-Index in dieser Datei.
+-- BM25: database/bm25.sql; AGE: wipro init-graph (database/relations.sql).
 -- V1: pgvector-Hauptbaseline. V2: BM25 + pgvector mit RRF, ergänzend.
 -- V3: JSONB + Apache AGE zur Kandidatenauswahl, danach pgvector; primär V1 vs V3.
 -- Alle Varianten liefern Text-Chunks mit doc_id/chunk_id.
--- Ziel: AGE als physischer KG-Speicher, keine parallelen relationalen Graphtabellen.
+-- AGE ist der physische KG-Speicher, keine parallelen relationalen Graphtabellen.
 -- AGE-Knoten/Kanten verweisen auf documents.doc_id und Beleg-Chunks.chunk_id.
--- Diese Referenzprüfung und AGE-Synchronisierung sind noch zu implementieren.
+-- Referenzprüfung und transaktionale Synchronisierung: wipro sync-graph
+-- (src/wipro/relation_resolution.py, src/wipro/graph_store.py).
 -- Neue Versionen: eigene doc_id/Chunks; logical_doc_id gruppiert belegte Familien.
 -- JSONB enthält Attribute/Evidenz; die typisierten Versions-/Gültigkeitsfelder
 -- sind konsistent zu pflegende Projektionen. Diese Konsistenz ist Anwendungspflicht.
@@ -186,8 +188,8 @@ COMMIT;
 -- LIMIT 5;
 --
 -- V2/BM25: separat in database/bm25.sql (pg_search), angewendet über wipro init-bm25.
--- OFFEN KG/AGE: Kompatibilität mit PostgreSQL 18, Graphschema, bestätigte Kanten,
--- Provenienz und transaktionale Synchronisierung implementieren.
+-- KG/AGE: separat über wipro init-graph (database/relations.sql) und wipro sync-graph;
+-- Graphindizes in database/graph-indexes.sql. Siehe docs/graph-erstellung.md.
 --
 -- Anwendungsprüfungen, NICHT durch dieses Schema garantiert:
 -- korrekter SHA-256, Tokenzählung, Modelllimit, einheitliche Konfiguration,

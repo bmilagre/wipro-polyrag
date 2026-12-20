@@ -449,6 +449,33 @@ def test_corpus_extension_adds_documents_and_keeps_base(store):
 
 
 @pytest.mark.integration
+def test_interrupted_corpus_extension_resumes_and_blocks_other_imports(store):
+    s, manifest = store
+    s.ingest(Document("base", "Original"), manifest, FakeEmbedder())
+    s.finish_corpus()
+    s.begin_corpus(manifest, "extension", extend=True)
+    s.ingest(Document("wipro_half", "Added"), manifest, FakeEmbedder())
+    # Interrupted here: no finish_corpus. A base re-import must not mark the half extension complete.
+    with pytest.raises(ValueError, match="extension is unfinished|unfinished; resume it with --extend"):
+        s.begin_corpus(manifest, "test-corpus")
+    with pytest.raises(ValueError, match="unfinished; resume it first"):
+        s.begin_corpus(manifest, "other-extension", extend=True)
+    row = s.conn.execute("SELECT * FROM v1_manifest").fetchone()
+    assert row["corpus_ready"] is False
+    assert row["corpus_extensions"] == [{"sha256": "extension", "status": "importing"}]
+    s.begin_corpus(manifest, "extension", extend=True)  # resume
+    assert s.ingest(Document("wipro_half", "Added"), manifest, FakeEmbedder()) != "inserted"
+    s.ingest(Document("wipro_rest", "Added too"), manifest, FakeEmbedder())
+    s.finish_corpus()
+    row = s.conn.execute("SELECT * FROM v1_manifest").fetchone()
+    assert row["corpus_ready"] is True
+    assert row["corpus_extensions"] == [{"sha256": "extension", "status": "complete"}]
+    assert {h["doc_id"] for h in s.search([1, 0, 0], manifest)} == {"base", "wipro_half", "wipro_rest"}
+    s.begin_corpus(manifest, "test-corpus")  # base re-import is allowed again once nothing is pending
+    s.finish_corpus()
+
+
+@pytest.mark.integration
 def test_project_attributes_fills_typed_columns_from_confirmed_values_only(store):
     from psycopg.types.json import Jsonb
     s, manifest = store

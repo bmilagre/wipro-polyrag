@@ -129,6 +129,15 @@ Wirkung auf die V1-Kennzahlen (Dokumentebene, `retrieval_metrics`, Top 5):
 | | HNSW 800 | 0.653 | 0.617 | 468 |
 | | IVFFlat 80 | 0.646 | 0.610 | 443 |
 
+Lokale Nachrechnung an der Kopie des Server-Clusters, nicht die Hauptmessung. Recall@5 und MRR@5
+zählen wie dort nur Fragen mit Relevanzlabels; bei E-RAG sind das 470 der 500 Fragen
+([Originalbenchmark](baseline-e24-v2.md#originalbenchmark-500-fragen-470-mit-relevanzlabels)), die Werte
+gleichen der Hauptmessung (0.658 / 0.621). Auf dem Redwood-Test weicht Recall@5 leicht ab (0.699
+statt 0.696 in der [Hauptmessung](evaluation.md#ablation-v3-t-typfilter-mit-vertragsfamilie-e52-05122026),
+MRR@5 gleich 0.717). Die Ursache ist nicht geklärt; die Fragen des Splits 0.5.0 sind seither
+unverändert (Redwood 0.5.1 laut Commit bytegleich).
+Massgebend für Vergleiche bleibt die Hauptmessung.
+
 Folgerungen:
 
 - HNSW ist IVFFlat bei gleicher Zeit klar überlegen; IVFFlat bleibt nur als Vergleich im Repo.

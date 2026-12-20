@@ -27,12 +27,29 @@ def db():
     manifest = {'dimension': 2, 'model': 'fake', 'model_digest': 'test', 'chunking': {'version': 'test'}}
     store.initialize(Path('database/schema.sql'), manifest)
     store.conn.execute(_script('database/maintenance.sql'))
+    jobs_before = _cron_job_ids(store)
     try:
         yield store, name
     finally:
+        if _has_cron(store):        # jobs this test scheduled must not run against the dropped schema
+            for job_id in _cron_job_ids(store) - jobs_before:
+                store.conn.execute('SELECT cron.unschedule(%s::bigint)', (job_id,))
         store.conn.execute('SET search_path TO public')
         store.conn.execute(f'DROP SCHEMA "{name}" CASCADE')
         store.close()
+
+
+def _has_cron(store) -> bool:
+    return store.conn.execute("SELECT to_regnamespace('cron') IS NOT NULL AS ok").fetchone()['ok']
+
+
+def _cron_job_ids(store) -> set:
+    return {r['jobid'] for r in store.conn.execute('SELECT jobid FROM cron.job').fetchall()} if _has_cron(store) else set()
+
+
+def _needs_cron(store):
+    if not _has_cron(store):
+        pytest.skip('pg_cron is not installed in the test database (cron.database_name must point to it).')
 
 
 def _chunks(store, count: int):
@@ -61,6 +78,7 @@ def _actions(rows, action):
     return [r for r in rows if r['action'] == action]
 
 
+@pytest.mark.integration
 def test_script_is_repeatable_and_logs_metrics_per_run(db):
     store, _ = db
     store.conn.execute(_script('database/maintenance.sql'))              # second application
@@ -71,6 +89,7 @@ def test_script_is_repeatable_and_logs_metrics_per_run(db):
         metrics[0]['details']['tables']['chunks'])
 
 
+@pytest.mark.integration
 def test_ivfflat_rebuild_is_due_after_growth_but_hnsw_is_not(db):
     store, _ = db
     _chunks(store, 10)
@@ -81,7 +100,8 @@ def test_ivfflat_rebuild_is_due_after_growth_but_hnsw_is_not(db):
     assert not _actions(_run(store), 'rebuild_due')
 
     store.conn.execute("UPDATE wipro_index_state SET rows_at_build = 8")  # 25 % growth since the build
-    due = _actions(_run(store), 'rebuild_due')
+    # without pg_cron the rebuild is only reported, with pg_cron it is scheduled (see the cron tests below)
+    due = _actions(_run(store), 'rebuild_scheduled' if _has_cron(store) else 'rebuild_due')
     assert len(due) == 1 and due[0]['details']['command'] == 'REINDEX INDEX CONCURRENTLY chunks_embedding_ivfflat'
     assert due[0]['details']['growth'] == 0.25
 
@@ -94,6 +114,7 @@ def test_ivfflat_rebuild_is_due_after_growth_but_hnsw_is_not(db):
     assert not _actions(_run(store), 'rebuild_due')                       # HNSW is maintained incrementally
 
 
+@pytest.mark.integration
 def test_chunk_columns_outside_storage_plain_are_reported(db):
     store, _ = db
     warnings = {r['target'] for r in _actions(_run(store), 'warning')}
@@ -104,6 +125,7 @@ def test_chunk_columns_outside_storage_plain_are_reported(db):
     assert not _actions(_run(store), 'warning')
 
 
+@pytest.mark.integration
 def test_analyze_after_many_changes_and_import_trigger(db):
     store, _ = db
     _run(store)                                                           # first run analyzes everything new
@@ -115,6 +137,7 @@ def test_analyze_after_many_changes_and_import_trigger(db):
                               "AND trigger = 'import'").fetchone()
 
 
+@pytest.mark.integration
 def test_concurrent_run_is_skipped(db):
     store, schema = db
     other = psycopg.connect(os.environ['WIPRO_TEST_DATABASE_URL'], autocommit=True)
@@ -126,6 +149,7 @@ def test_concurrent_run_is_skipped(db):
     assert 'metrics' in {r['action'] for r in _run(store)}
 
 
+@pytest.mark.integration
 def test_store_maintain_reports_the_run_and_is_a_noop_without_the_procedure(db):
     store, _ = db
     _chunks(store, 3)
@@ -154,3 +178,72 @@ def test_import_commands_attach_maintenance_only_after_a_real_run():
     assert with_maintenance(store, {'inserted': 1}, dry_run=True) == {'inserted': 1}
     assert store.calls == ['import']
     assert with_maintenance(FakeStore(None), {'inserted': 1}) == {'inserted': 1}   # not installed
+
+
+# --- pg_cron (E55): planning, missed one-off jobs and taking over the result --------------------------
+
+@pytest.mark.integration
+def test_schedule_expired_reads_only_fixed_one_off_schedules(db):
+    store, _ = db
+    def expired(schedule):
+        return store.conn.execute('SELECT wipro_schedule_expired(%s) AS e', (schedule,)).fetchone()['e']
+    now = store.conn.execute("SELECT clock_timestamp() AT TIME ZONE coalesce(current_setting('cron.timezone', true), "
+                             "'GMT') AS t").fetchone()['t']
+    def at(delta_minutes):
+        from datetime import timedelta
+        t = now + timedelta(minutes=delta_minutes)
+        return f'{t.minute} {t.hour} {t.day} {t.month} *'
+    assert expired(at(-30)) is True                                       # missed half an hour ago
+    assert expired(at(-2)) is False                                       # still within the grace period
+    assert expired(at(+2)) is False                                       # planned, not yet due
+    assert expired('7 * * * *') is False and expired('*/5 * * * *') is False   # recurring jobs never expire
+    assert expired('0 0 31 2 *') is False and expired('garbage') is False
+
+
+@pytest.mark.integration
+def test_ivfflat_rebuild_is_scheduled_then_a_missed_job_is_rescheduled_and_a_finished_one_taken_over(db):
+    store, _ = db
+    _needs_cron(store)
+    job_name = 'wipro-reindex-chunks_embedding_ivfflat'
+    _chunks(store, 10)
+    store.conn.execute('CREATE INDEX chunks_embedding_ivfflat ON chunks USING ivfflat (embedding vector_cosine_ops) '
+                       'WITH (lists = 1)')
+    _run(store)
+    store.conn.execute("UPDATE wipro_index_state SET rows_at_build = 8")
+    [scheduled] = _actions(_run(store), 'rebuild_scheduled')
+    job = store.conn.execute('SELECT jobid, schedule FROM cron.job WHERE jobname = %s', (job_name,)).fetchone()
+    assert job and store.conn.execute('SELECT pending_job FROM wipro_index_state').fetchone()['pending_job'] == job_name
+    assert not _actions(_run(store), 'rebuild_scheduled')                # pending: not planned twice
+
+    # The commit came too late: the fixed time has passed without a run -> removed and planned anew.
+    store.conn.execute("SELECT cron.alter_job(%s, schedule := '0 0 1 1 *')", (job['jobid'],))
+    rows = _run(store)
+    assert [r['target'] for r in _actions(rows, 'job_expired')] == [job_name]
+    assert len(_actions(rows, 'rebuild_scheduled')) == 1
+    job = store.conn.execute('SELECT jobid, schedule FROM cron.job WHERE jobname = %s', (job_name,)).fetchone()
+    assert job['schedule'] != '0 0 1 1 *'
+
+    # pg_cron ran the job: the result is taken over and the job removed.
+    store.conn.execute("INSERT INTO cron.job_run_details (jobid, runid, database, username, command, status, "
+                       "return_message, start_time, end_time) VALUES (%s, nextval('cron.runid_seq'), "
+                       "current_database(), current_user, 'REINDEX', 'succeeded', 'REINDEX', now(), now())",
+                       (job['jobid'],))
+    rows = _run(store)
+    assert [r['target'] for r in _actions(rows, 'rebuild_done')] == ['chunks_embedding_ivfflat']
+    state = store.conn.execute('SELECT rows_at_build, pending_job FROM wipro_index_state').fetchone()
+    assert state == {'rows_at_build': 10, 'pending_job': None}
+    assert not store.conn.execute('SELECT 1 FROM cron.job WHERE jobname = %s', (job_name,)).fetchone()
+
+
+@pytest.mark.integration
+def test_schedule_once_plans_two_minutes_from_the_current_clock(db):
+    store, _ = db
+    _needs_cron(store)
+    store.conn.execute("SELECT wipro_schedule_once('wipro-index-probe', 'SELECT 1')")
+    schedule = store.conn.execute("SELECT schedule FROM cron.job WHERE jobname = 'wipro-index-probe'").fetchone()['schedule']
+    minute, hour, day, month, weekday = schedule.split()
+    assert weekday == '*' and not store.conn.execute('SELECT wipro_schedule_expired(%s) AS e',
+                                                     (schedule,)).fetchone()['e']
+    later = store.conn.execute("SELECT wipro_schedule_expired(%s, interval '-5 minutes') AS e",
+                               (schedule,)).fetchone()['e']
+    assert later is True                                                  # at most ~2-3 minutes ahead

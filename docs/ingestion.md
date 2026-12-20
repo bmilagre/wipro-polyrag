@@ -238,8 +238,8 @@ die unveränderten Bestimmungen relevant.
 Die Bestätigung des im Text genannten Verweises und die Auflösung seines Ziels
 werden getrennt nachvollziehbar gespeichert. Fehlende Zielauflösung macht einen
 belegten Verweistext nicht falsch; sie verhindert seine Übernahme als bestätigte
-Graphkante. Die konkrete Repräsentation der Beziehung und ihres Geltungsbereichs
-wird im Datenmodell festgelegt.
+Graphkante. Die Beziehung wird als AGE-Kante mit Geltungsbereich und Zeitbezug
+gespeichert; Typen und Pflichtangaben stehen im [Datenmodell](#datenmodell).
 
 ## 6. Gültigkeit und Gruppierung
 
@@ -291,7 +291,7 @@ nicht in eine pauschale Dokumentgültigkeit umgedeutet.
 
 #### Graphknoten und Beziehungen
 
-Vorgesehen sind Dokumentknoten mit Referenz auf `doc_id` und Business Entities,
+Der Graph enthält Dokumentknoten mit Referenz auf `doc_id` und Business Entities,
 beispielsweise Organisation, Vertrag, Produkt oder Standort. Ein Vertrag als
 fachlicher Gegenstand wird von den Dokumenten unterschieden, die ihn beschreiben.
 Entitätsidentitäten werden nach den Regeln aus E18 aufgelöst.

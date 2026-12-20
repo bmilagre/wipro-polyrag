@@ -127,8 +127,12 @@ class AnswerGenerator:
                              {'role': 'user', 'content': user_prompt(question, as_of, chosen, facts)}]}
         if self.think is not None:
             body['think'] = self.think
+        # The facts block lies outside CONTEXT_BUDGET (E53, unchanged for reproducibility); its size is
+        # recorded separately so prompts over the budget stay visible.
         record = {'answer_config_id': self.config_id(), 'context_tokens': used, 'chunks_used': len(chosen),
-                  **({'facts_used': len(facts or [])} if self.facts_mode else {}),
+                  **({'facts_used': len(facts or []),
+                      'facts_tokens': self.count_tokens('\n'.join(f'- {f}' for f in facts)) if facts else 0}
+                     if self.facts_mode else {}),
                   'sources': [{'label': f'S{i}', 'doc_id': h['doc_id'], 'chunk_id': h['chunk_id']}
                               for i, h in enumerate(chosen, 1)]}
         started = time.perf_counter()

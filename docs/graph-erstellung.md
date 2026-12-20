@@ -22,7 +22,9 @@ Die Extraktion verarbeitet den angegebenen Korpus; mit `--doc-id` auf einzelne D
 
 Vertragsfamilien: `--rule contract-family-v1` leitet DESCRIBES, HAS_PARTY und REFERENCES aus dem Kopf von Verträgen, Nachträgen und Rechnungen ab ([Rechnungen und Vertragsfamilien](extraktion-rechnungen-vertragsfamilien.md), E47).
 
-Versionskanten: `--rule version-edges-v1` löst ausgeführte AMENDS/SUPERSEDES-Aussagen zu ihrem Zieldokument auf ([Versionskanten](extraktion-versionskanten.md), E44).
+Versionskanten: `--rule version-edges-v2` löst ausgeführte AMENDS/SUPERSEDES-Aussagen zu ihrem Zieldokument auf und schreibt Datum und `changed_terms` an die Kante ([Versionskanten](extraktion-versionskanten.md), E44, E48). Die frühere Regel `version-edges-v1` ist durch v2 ersetzt und in der CLI nicht mehr wählbar.
+
+Tickets: `--rule ticket-references-v1` verbindet Tickets mit den Dokumenten, deren Kennung sie nennen (E49). Die Regeln des Messstands und die Reihenfolge stehen in der [Reproduktion](reproduktion.md).
 
 ## Prüfung und Speicherung
 

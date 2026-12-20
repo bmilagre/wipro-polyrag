@@ -459,3 +459,55 @@ def test_auto_summary_with_one_variant_has_no_bootstrap():
     auto = {('rw-v1', 'Z1-AAA-BBB-01'): {'korrektheit': '2', 'quellenstuetzung': '2', 'enthaltung': '', 'status': 'regel'}}
     result = ar.auto_summary(auto, {'Z1-AAA-BBB-01': {'klasse': 'Z1'}}, resamples=10)['rw']
     assert result['bootstrap'] == {} and result['varianten']['v1']['alle']['erfolgsquote'] == 1
+
+
+def test_cached_reply_without_json_is_fetched_again_not_a_crash(tmp_path):
+    cache = tmp_path / 'c.jsonl'
+    ar.Judge(cache, call=FakeLLM(['Sorry, I cannot help with that.']), model='m')._fetch('p')
+    with pytest.raises(ar.MissingJudgement):                         # cache only: counts as missing
+        ar.Judge(cache, call=None, model='m').ask('p', ('quellenstuetzung',))
+    fake = FakeLLM(['{"quellenstuetzung": 1}'])
+    judge = ar.Judge(cache, call=fake, model='m')
+    assert judge.prefetch(['p']) == 1 and len(fake.prompts) == 1
+    assert ar.Judge(cache, call=None, model='m').ask('p', ('quellenstuetzung',))['quellenstuetzung'] == 1
+    with pytest.raises(ValueError, match='no JSON'):                 # a fresh reply without JSON: clear error
+        ar.Judge(tmp_path / 'd.jsonl', call=FakeLLM(['no json']), model='m').ask('p', ('quellenstuetzung',))
+
+
+def test_auto_summary_differences_follow_the_declared_direction():
+    qids = ['Z1-AAA-BBB-01', 'W-CCC-DDD-01']
+    auto = {}
+    for variant, ok in (('v1', 0), ('v3', 1), ('v3t', 1), ('v3g', 2), ('v3gv', 2)):
+        for i, qid in enumerate(qids):
+            k = '2' if i < ok else '1'
+            auto[(f'rw-{variant}', qid)] = {'korrektheit': k, 'quellenstuetzung': '2', 'enthaltung': '', 'status': 'regel'}
+    result = ar.auto_summary(auto, {q: {'klasse': q.split('-')[0]} for q in qids}, resamples=20)['rw']['bootstrap']
+    for name in ('v3 - v1', 'v3t - v3', 'v3t - v1', 'v3g - v3t', 'v3gv - v3g', 'v3gv - v1'):   # E27, E59
+        assert name in result
+    assert 'v3t - v3g' not in result and result['v3g - v3t']['difference'] == 0.5
+
+
+def test_auto_without_api_key_stops_early_when_judgements_are_missing(tmp_path, monkeypatch, capsys):
+    case = {**CASE, 'frage': 'What is the committed power?', 'benchmark_antwort': '180 kW',
+            'answer_facts': ['The answer must state 180 kW.'], 'referenzdatum': '2026-06-15'}
+    katalog = tmp_path / 'katalog'
+    katalog.mkdir()
+    (katalog / f'{CASE["id"]}.json').write_text(json.dumps(case), encoding='utf-8')
+    run = tmp_path / 'v3.jsonl'
+    chunks = {'S1': ('dm', 'Committed power 180 kW, previously 240 kW.')}
+    run.write_text(json.dumps(rw_record('180 kW, previously 240 kW [S1].', ['S1'], chunks)) + '\n', encoding='utf-8')
+    erag = tmp_path / 'erag.jsonl'
+    erag.write_text('', encoding='utf-8')
+    args = ['auto', '--run', f'rw-v3={run}', '--katalog', str(katalog), '--erag-fragen', str(erag),
+            '--cache', str(tmp_path / 'cache.jsonl'), '--out', str(tmp_path / 'auto.csv')]
+    monkeypatch.delenv('OPENAI_API_KEY', raising=False)
+    monkeypatch.delenv('LLM_API_KEY', raising=False)
+    with pytest.raises(SystemExit) as exc:
+        ar.main(args)
+    assert exc.value.code == 2 and 'OPENAI_API_KEY' in capsys.readouterr().err
+    assert not (tmp_path / 'auto.csv').exists()
+    # with a complete cache no key is needed
+    monkeypatch.setattr(ar, 'openai_call', lambda: FakeLLM(['{"enthaltung": false, "korrektheit": 2}']))
+    assert ar.main(args) == 0
+    monkeypatch.setattr(ar, 'openai_call', lambda: None)
+    assert ar.main(args) == 0 and (tmp_path / 'auto.csv').exists()

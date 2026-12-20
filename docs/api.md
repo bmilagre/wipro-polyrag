@@ -17,6 +17,11 @@ Wichtige Optionen:
 - `--no-interval-filter`: V3 ohne Intervallfilter (entspricht Ablation A1)
 - `--no-answer`: deaktiviert `--answer` auf `/search`
 
+Katalog (Dokumentnamen, Kunden, Graph-Entitäten) und Vertragsparteien für V3 lädt `serve` beim ersten
+V3-Aufruf. Vor jeder V3-Anfrage vergleicht er die Schreibzähler von `documents` und den Graphtabellen
+(`pg_stat_user_tables`); nach `ingest`, `import-extractions` oder `sync-graph` lädt er beide neu, ohne
+Neustart. `wipro evaluate` lädt sie wie bisher einmal pro Lauf.
+
 ## Endpunkte
 
 | Methode & Pfad | Zweck |

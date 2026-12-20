@@ -111,7 +111,9 @@ uv run wipro search --variant bm25 "NFC-CRA-2025-0042"   # Treffer müssen wipro
 - Nur die neuen Dokumente werden gechunkt und eingebettet. Eine vorhandene `doc_id` mit anderem Text
   bricht den Import ab.
 - Der Datei-Hash wird in `v1_manifest.corpus_extensions` protokolliert. Während des Imports ist
-  Retrieval gesperrt; ein abgebrochener Import kann mit demselben Befehl wiederholt werden.
+  Retrieval gesperrt; ein abgebrochener Import kann mit demselben Befehl wiederholt werden. Bis dahin
+  lehnt die Datenbank jeden anderen Import ab (auch den Basisimport ohne `--extend`), damit eine halb
+  importierte Erweiterung nie als `complete` gilt.
 - Die Laufzeit steht in `ingestion_stats` (Pflegbarkeit: „neues Dokument importieren“).
 - pg_search führt den BM25-Index bei INSERT nach; `--repin` aktualisiert nur den gebundenen Korpusstand.
 

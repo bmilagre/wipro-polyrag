@@ -64,7 +64,9 @@ BEGIN
     IF to_regnamespace('cron') IS NULL THEN
         RETURN NULL;
     END IF;
-    at := date_trunc('minute', now() AT TIME ZONE coalesce(current_setting('cron.timezone', true), 'GMT'))
+    -- clock_timestamp(), nicht now(): now() ist der Start der Pflege-Transaktion. Sichtbar wird der Job
+    -- für pg_cron erst mit deren Commit; ein verpasster Zeitpunkt wird von wipro_schedule_expired erkannt.
+    at := date_trunc('minute', clock_timestamp() AT TIME ZONE coalesce(current_setting('cron.timezone', true), 'GMT'))
           + interval '2 minutes';
     -- Fester Zeitpunkt (Minute Stunde Tag Monat): läuft einmal; die nächste Pflege räumt den Job ab.
     PERFORM cron.schedule(job_name,
@@ -72,6 +74,35 @@ BEGIN
                                  extract(day FROM at)::int, extract(month FROM at)::int),
                           command);
     RETURN job_name;
+END;
+$$;
+
+
+-- Ist der feste Zeitpunkt eines Einmal-Jobs ("Minute Stunde Tag Monat *", wipro_schedule_once) seit mehr
+-- als p_grace verstrichen? Dann hat pg_cron ihn verpasst (z. B. Commit der Pflege erst danach) und er
+-- liefe erst in einem Jahr. Andere Zeitpläne: false.
+CREATE OR REPLACE FUNCTION wipro_schedule_expired(schedule text, p_grace interval DEFAULT '10 minutes')
+RETURNS boolean
+LANGUAGE plpgsql STABLE AS $$
+DECLARE
+    part text[] := regexp_split_to_array(trim(schedule), '\s+');
+    local_now timestamp := clock_timestamp() AT TIME ZONE coalesce(current_setting('cron.timezone', true), 'GMT');
+    at timestamp;
+BEGIN
+    IF array_length(part, 1) <> 5 OR part[5] <> '*' OR NOT (part[1] ~ '^\d+$' AND part[2] ~ '^\d+$'
+                                                             AND part[3] ~ '^\d+$' AND part[4] ~ '^\d+$') THEN
+        RETURN false;
+    END IF;
+    BEGIN
+        at := make_timestamp(extract(year FROM local_now)::int, part[4]::int, part[3]::int,
+                             part[2]::int, part[1]::int, 0);
+    EXCEPTION WHEN datetime_field_overflow OR invalid_datetime_format THEN
+        RETURN false;
+    END;
+    IF at > local_now + interval '1 day' THEN      -- Jahreswechsel: eingeplant im Vorjahr
+        at := at - interval '1 year';
+    END IF;
+    RETURN at < local_now - p_grace;
 END;
 $$;
 
@@ -97,6 +128,20 @@ BEGIN
         INSERT INTO wipro_maintenance_log (run_id, trigger, action, details)
         VALUES (run, p_trigger, 'skipped', '{"reason": "anderer Pflegelauf aktiv"}');
         RETURN;
+    END IF;
+
+    -- 0) Verpasste Einmal-Jobs (nie gelaufen, Zeitpunkt vorbei) entfernen; die Schritte 4-6 planen sie neu ein.
+    IF has_cron THEN
+        FOR job IN EXECUTE $q$
+            SELECT j.jobname, j.schedule FROM cron.job j
+            WHERE (j.jobname LIKE 'wipro-reindex-%' OR j.jobname LIKE 'wipro-index-%')
+              AND NOT EXISTS (SELECT 1 FROM cron.job_run_details d WHERE d.jobid = j.jobid)$q$ LOOP
+            CONTINUE WHEN NOT wipro_schedule_expired(job.schedule);
+            EXECUTE 'SELECT cron.unschedule($1)' USING job.jobname;
+            UPDATE wipro_index_state SET pending_job = NULL WHERE pending_job = job.jobname;
+            INSERT INTO wipro_maintenance_log (run_id, trigger, action, target, details)
+            VALUES (run, p_trigger, 'job_expired', job.jobname, jsonb_build_object('schedule', job.schedule));
+        END LOOP;
     END IF;
 
     -- 1) Eingeplante Neubauten abschliessen: Ergebnis aus pg_cron übernehmen, Job entfernen.

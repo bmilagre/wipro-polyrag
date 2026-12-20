@@ -22,6 +22,22 @@ BEGIN
     END IF;
 END $$;
 
+-- pg_cron 1.6.7 (Dockerfile) meldet die SQL-Version 1.6. Die Erweiterung legt erst
+-- database/maintenance-jobs.sql an; geprüft werden daher Image, Vorladen und, falls angelegt, die Version.
+SELECT name, default_version, installed_version FROM pg_available_extensions WHERE name = 'pg_cron';
+DO $$
+BEGIN
+    IF (SELECT default_version FROM pg_available_extensions WHERE name = 'pg_cron') IS DISTINCT FROM '1.6' THEN
+        RAISE EXCEPTION 'pg_cron 1.6 nicht im Image';
+    END IF;
+    IF NOT 'pg_cron' = ANY (string_to_array(replace(current_setting('shared_preload_libraries'), ' ', ''), ',')) THEN
+        RAISE EXCEPTION 'pg_cron fehlt in shared_preload_libraries';
+    END IF;
+    IF EXISTS (SELECT 1 FROM pg_extension WHERE extname = 'pg_cron' AND extversion <> '1.6') THEN
+        RAISE EXCEPTION 'Unerwartete pg_cron-Version';
+    END IF;
+END $$;
+
 CREATE TABLE public.environment_probe_chunks (chunk_id text PRIMARY KEY, chunk_text text);
 INSERT INTO public.environment_probe_chunks VALUES
     ('probe-doc-v1:0', 'Document probe-doc-v1: GPU capacity is 128 B200 from 2025-07-01.'),
@@ -86,4 +102,4 @@ SELECT * FROM cypher('wipro_environment_probe', $$
 $$) AS (new_doc_id agtype, relation agtype, old_doc_id agtype, evidence_chunk_id agtype);
 
 ROLLBACK;
-\echo 'OK: pgvector, BM25 und AGE-Versionsbeziehung; Testdaten zurückgerollt.'
+\echo 'OK: pgvector, BM25, AGE-Versionsbeziehung und pg_cron; Testdaten zurückgerollt.'

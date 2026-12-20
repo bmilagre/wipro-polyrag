@@ -27,7 +27,9 @@ Thesis schliesst eine alleinige, unvalidierte LLM-Bewertung aus (`hslu_thesis.te
 - Keine neue Messung, keine neuen Antworten. Grundlage sind die eingefrorenen Läufe von E51.
 - Keine Änderung an Fragen, Referenzen oder `answer_facts`.
 - V3-T erzeugt keine Antworten (E52). Die Antworten von V3-G (E53) werden später mit demselben,
-  dann eingefrorenen Verfahren bewertet, sind aber nicht Teil dieses Designs.
+  dann eingefrorenen Verfahren bewertet, sind aber nicht Teil dieses Designs. Nachtrag: Die
+  Antworten zu V3-T wurden mit E58 nachgerechnet; V3-T und V3-G sind mit E59 bewertet
+  ([Ergebnisse](evaluation.md#antwortbewertung-der-ablationen-v3-t-und-v3-g-e59-11122026)).
 
 ## Anti-Ziele
 

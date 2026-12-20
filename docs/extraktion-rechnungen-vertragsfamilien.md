@@ -147,6 +147,8 @@ PGOPTIONS='-c enable_seqscan=off -c enable_mergejoin=off -c enable_hashjoin=off'
 - `import-extractions`: 50'281 Dokumente, davon 189 mit neuem Leistungszeitraum und Aussteller.
 - `sync-graph`: 327 neue Kanten (36 DESCRIBES, 72 HAS_PARTY, 219 REFERENCES); die 12 SUPERSEDES und alle `MENTIONS` bleiben unverändert.
 
+Historischer Befehl (25.11.2026): `version-edges-v1` ist durch v2 ersetzt (E48) und in der CLI nicht mehr wählbar. Für den heutigen Stand `sync-graph` mit `--rule version-edges-v2 --rule contract-family-v1 --rule ticket-references-v1` ausführen wie in der [Reproduktion](reproduktion.md) (Schritt 4).
+
 ## E49: Tickets verweisen auf die genannten Dokumente
 
 Stand: 01.12.2026.
